@@ -576,7 +576,7 @@ async function mouseDrag(page,from,to,mid){
       ok(name+' title: no interaction with the board while the title is up',!(await page.evaluate(()=>AriaChessApp.isBusy()))&&(await page.locator('.sel').count())===0);
       await sleep(1500);
       let g=await geoOf(page);
-      ok(name+' title: Play vs Bot, Two Players, Themes, each >= 64px tall',g.bs.map(b=>b.id).join()==='tBot,tTwo,tThemes'&&g.bs.every(b=>b.h>=64),g.bs);
+      ok(name+' title: Dress Up, Play vs Bot, Two Players, Themes, each >= 64px tall',g.bs.map(b=>b.id).join()==='tDress,tBot,tTwo,tThemes'&&g.bs.every(b=>b.h>=64),g.bs);
       ok(name+' title: buttons do not overlap the logo, the mute button or each other',apart(g),g);
       ok(name+' title: logo, buttons and mute button all inside the viewport',fits(g),g);
       const st=await page.evaluate(()=>AriaChessApp.titleFx());
@@ -619,7 +619,7 @@ async function mouseDrag(page,from,to,mid){
         await page.click('#homeBtn'); await sleep(1500);
         ok('Home button returns to the title, with Keep Playing',await page.locator('#title').isVisible()&&await page.locator('#tKeep').isVisible()&&(await page.evaluate(()=>AriaChessApp.titleFx().running)));
         g=await geoOf(page);
-        ok('title with Keep Playing: 4 buttons, apart from the logo, inside the viewport',g.bs.length===4&&g.bs[0].id==='tKeep'&&g.bs.every(b=>b.h>=64)&&apart(g)&&fits(g),g);
+        ok('title with Keep Playing: 5 buttons (Keep Playing, Dress Up, 3 more), apart from the logo, inside the viewport',g.bs.length===5&&g.bs[0].id==='tKeep'&&g.bs.every(b=>b.h>=64)&&apart(g)&&fits(g),g);
         await page.click('#tKeep'); await idle(page);
         ok('Keep Playing goes back to the same game',(await fen(page))===f1&&await page.locator('#title').isHidden()&&(await page.evaluate(()=>AriaChessApp.getMoveLog().length))===2);
         await mv(page,'g1','f3');
@@ -668,7 +668,7 @@ async function mouseDrag(page,from,to,mid){
       await sleep(7000);
       ok(name+' reduced motion: shimmer never sweeps',(await page.evaluate(()=>AriaChessApp.titleFx().sweeps))===0);
       const g=await geoOf(page);
-      ok(name+' reduced motion: buttons still laid out and clear of the logo',g.bs.length===3&&apart(g)&&fits(g),g);
+      ok(name+' reduced motion: buttons still laid out and clear of the logo',g.bs.length===4&&apart(g)&&fits(g),g);
       await startTwo(page);
       ok(name+' reduced motion: Two Players still starts a game',await page.locator('#title').isHidden()&&(await page.evaluate(()=>AriaChessApp.getMode()))==='two');
       await ctx.close();
@@ -836,6 +836,137 @@ async function mouseDrag(page,from,to,mid){
     ok('an unknown saved level falls back to easy',(await page.evaluate(()=>AriaChessApp.getLevel()))==='easy');
     await ctx.close(); }
 
+
+  // ===== Avatars: picker, dressing room, small avatar, unlocks =====
+  { const AVL=JSON.parse(require('fs').readFileSync(path+'assets/avatars/avatars.json','utf8'));
+    async function avPage(vp,opts,init){
+      const o=Object.assign({},opts||{}); const ctx=await browser.newContext(Object.assign({viewport:vp,deviceScaleFactor:1},o)); const tag='avatar '+vp.width+'x'+vp.height;
+      await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('__fxinit')){sessionStorage.setItem('__fxinit','1');localStorage.setItem('ariaChess.effects','full');}}catch(e){}});
+      if(init) await ctx.addInitScript(init);
+      const page=await ctx.newPage(), reqs=[];
+      page.on('request',r=>reqs.push(r.url()));
+      page.on('console',m=>{if((m.type()==='error'||m.type()==='warning')&&!absentTheme(m.location().url))errors.push(tag+': '+m.text()+' '+m.location().url);});
+      page.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message));
+      page.on('requestfailed',r=>{if(!absentTheme(r.url()))errors.push(tag+' reqfail: '+r.url());});
+      await page.goto(url); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await sleep(500);
+      return {ctx,page,reqs};
+    }
+    const layersOf=(page)=>page.evaluate(()=>[...document.querySelectorAll('#avStage .avl')].map(l=>({id:l.dataset.layer,z:+l.dataset.z,zi:+l.style.zIndex,front:l.classList.contains('front'),src:l.getAttribute('src')})));
+    const stageReady=(page,id)=>page.waitForFunction((id)=>document.querySelector('#avStage .avl[data-layer="'+id+'"]'),id,{timeout:6000}).catch(()=>{});
+    const unlockAll=(page,ids)=>page.evaluate((ids)=>{const s=AriaAvatar.save();ids.forEach(i=>{if(!s.unlocked.includes(i))s.unlocked.push(i);});AriaAvatar._load(s);},ids);
+
+    // --- lazy loading + the small avatar
+    { const {ctx,page,reqs}=await avPage({width:1180,height:820});
+      const big=reqs.filter(u=>/assets\/avatars\/(hd|sd)\//.test(u)), mini=reqs.filter(u=>/assets\/avatars\/mini\//.test(u)), ic=reqs.filter(u=>/assets\/avatars\/icons\//.test(u));
+      ok('avatars: on launch only the 256px head-and-torso crops load - no 2048 or 1024 layers, no tray icons ('+mini.length+' crops)',big.length===0&&mini.length>=2&&ic.length===0,{big:big.slice(0,3),ic:ic.slice(0,3)});
+      ok('avatars: the Dress Up button on the title shows the avatar',await page.evaluate(()=>{const c=document.querySelector('#tDress canvas.avmini');return !!c&&+c.dataset.n>=2&&c.width===256&&c.getBoundingClientRect().width>=30;}));
+      await ctx.close(); }
+
+    // --- picker: full-screen character, layer order (horn last), switching
+    for (const [name,vp,o,res] of [['ipad-landscape',{width:1180,height:820},{deviceScaleFactor:2,hasTouch:true},'hd'],['phone',{width:390,height:844},{deviceScaleFactor:2,hasTouch:true,isMobile:true},'sd']]) {
+      const {ctx,page,reqs}=await avPage(vp,o); await page.click('#tDress'); await stageReady(page,'unicorn-front'); await sleep(300);
+      const L=await layersOf(page), st=await page.evaluate(()=>{const s=document.getElementById('avStage').getBoundingClientRect(),r=document.getElementById('avRoom').getBoundingClientRect();return {w:s.width,h:s.height,x:s.x,y:s.y,vw:innerWidth,vh:innerHeight,name:document.getElementById('avName').textContent,rv:r.width>0};});
+      ok(name+' picker: opens full screen with the character (Baby Unicorn) big ('+Math.round(st.w)+'px) and inside the viewport',st.rv&&st.name==='Baby Unicorn'&&st.w>=Math.min(st.vw*0.8,st.vh-260)&&st.x>=0&&st.y>=0&&st.x+st.w<=st.vw+1&&st.y+st.h<=st.vh+1,st);
+      ok(name+' picker: layers are in z order with the unicorn horn (front overlay) drawn last, above the crown',L.length===3&&L.map(l=>l.id).join()==='unicorn,flower-crown,unicorn-front'&&L[2].front&&L[2].zi>L[1].zi&&L[1].zi>L[0].zi,L);
+      const bigReq=reqs.filter(u=>/assets\/avatars\/(hd|sd)\/c\/unicorn\.webp/.test(u));
+      ok(name+' picker: loads the '+res+' layers only now, and only that size',bigReq.length>=1&&bigReq.every(u=>u.includes('/'+res+'/'))&&!reqs.some(u=>u.includes('/'+(res==='hd'?'sd':'hd')+'/')),bigReq);
+      const n0=await page.evaluate(()=>document.getElementById('avName').textContent); await page.click('#avNext'); await sleep(500);
+      const n1=await page.evaluate(()=>document.getElementById('avName').textContent+'|'+document.querySelector('#avStage').dataset.char); await page.click('#avPrev'); await sleep(400);
+      ok(name+' picker: arrows switch characters and wrap',n1.split('|')[0]!==n0&&(await page.evaluate(()=>document.getElementById('avName').textContent))===n0);
+      if(name==='ipad-landscape'){ const b=await page.locator('#avStage').boundingBox(); await page.mouse.move(b.x+b.width*0.7,b.y+b.height/2); await page.mouse.down(); await page.mouse.move(b.x+b.width*0.2,b.y+b.height/2,{steps:6}); await page.mouse.up(); await sleep(500);
+        ok('picker: swiping the character switches to the next one',(await page.evaluate(()=>document.getElementById('avName').textContent))===n1.split('|')[0]);
+        const seen=new Set(); for(let k=0;k<10;k++){ seen.add(await page.evaluate(()=>document.getElementById('avStage').dataset.char)); await page.click('#avNext'); await sleep(150); }
+        ok('picker: all '+AVL.characters.length+' characters can be reached and it wraps around',seen.size===AVL.characters.length&&AVL.characters.length===10); }
+      await ctx.close(); }
+
+    // --- dressing room: tray, locked silhouettes, one item per slot, toggling, persistence
+    { const {ctx,page}=await avPage({width:1180,height:820},{deviceScaleFactor:2,hasTouch:true}); await page.click('#tDress'); await page.click('#avDress'); await stageReady(page,'flower-crown'); await sleep(500);
+      const info=await page.evaluate(()=>({tabs:[...document.querySelectorAll('.avtab')].map(b=>b.dataset.slot),secs:[...document.querySelectorAll('.avsec')].map(s=>s.dataset.slot),
+        items:document.querySelectorAll('.avitem').length,locked:document.querySelectorAll('.avitem.locked').length,lockedImg:[...document.querySelectorAll('.avitem.locked img')].every(i=>/icons\/locked\//.test(i.getAttribute('src'))),badge:[...document.querySelectorAll('.avitem.locked')].every(b=>!!b.querySelector('.lock')),
+        prog:document.getElementById('avProg').textContent}));
+      ok('dressing room: slot tabs + sections follow the data order ('+info.tabs.join(',')+')',info.tabs.join()===AVL.slots.map(s=>s.id).join()&&info.secs.join()===info.tabs.join());
+      ok('dressing room: all '+AVL.items.length+' items listed; 47 locked ones are dark silhouettes with a lock badge; star progress shown',info.items===AVL.items.length&&info.locked===AVL.items.length-3&&info.lockedImg&&info.badge&&/3 \/ 50/.test(info.prog)&&/\u2605/.test(info.prog),info);
+      const sil=JSON.parse(require('child_process').execFileSync('python3',[path+'test-fixtures/check-locked.py',path+'assets/avatars'],{encoding:'utf8'}));
+      ok('dressing room: every locked icon file is one flat dark silhouette colour ('+sil.n+' files)',sil.n===AVL.items.length&&sil.bad===0,sil);
+      await page.locator('.avitem.locked').first().click(); await sleep(150);
+      ok('dressing room: tapping a locked item says "Win games to unlock!" and wears nothing',await page.evaluate(()=>{const h=document.getElementById('avHint');return !h.classList.contains('hidden')&&/Win games to unlock/.test(h.textContent);})&&(await page.evaluate(()=>Object.keys(AriaAvatar.getOutfit()).join()))==='head');
+      const bow=page.locator('.avitem[data-item="rainbow-bow"]'); await bow.click(); await sleep(500);
+      let eq=await page.evaluate(()=>AriaAvatar.getOutfit()); let L=await layersOf(page);
+      ok('dressing room: tapping an unlocked item puts it on (marked, saved, drawn at the data z)',eq.neck==='rainbow-bow'&&L.some(l=>l.id==='rainbow-bow'&&l.zi===50)&&await page.evaluate(()=>document.querySelector('.avitem[data-item="rainbow-bow"]').classList.contains('on')));
+      ok('dressing room: layers stay sorted by z',L.every((l,i)=>i===0||l.zi>=L[i-1].zi),L.map(l=>l.id+':'+l.zi));
+      await bow.click(); await sleep(400); eq=await page.evaluate(()=>AriaAvatar.getOutfit()); L=await layersOf(page);
+      ok('dressing room: tapping it again takes it off',!eq.neck&&!L.some(l=>l.id==='rainbow-bow'));
+      await unlockAll(page,['cupcake-hat']); await page.click('#avFriends'); await page.click('#avDress'); await sleep(500);
+      await page.locator('.avitem[data-item="cupcake-hat"]').click(); await sleep(500); L=await layersOf(page); eq=await page.evaluate(()=>AriaAvatar.getOutfit());
+      ok('dressing room: one item per slot - a second hat replaces the first',eq.head==='cupcake-hat'&&L.filter(l=>l.id==='cupcake-hat'||l.id==='flower-crown').length===1&&!await page.evaluate(()=>document.querySelector('.avitem[data-item="flower-crown"]').classList.contains('on')));
+      await page.click('.avtab[data-slot="back"]'); await sleep(400);
+      ok('dressing room: a slot tab scrolls the tray to its section',await page.evaluate(()=>document.getElementById('avList').scrollTop>200));
+      // persistence
+      await page.evaluate(()=>{AriaAvatar.setMode('pick');}); await page.click('#avNext'); await page.click('#avChoose'); await sleep(300);
+      const keyOk=await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('ariaChess.avatar'));return s.v===1&&s.character!=='unicorn'&&s.equipped.head==='cupcake-hat'&&Array.isArray(s.unlocked)&&localStorage.getItem('ariaChess.theme')!==localStorage.getItem('ariaChess.avatar');});
+      ok('persistence: character + outfit are saved under their own versioned key',keyOk);
+      const ch0=await page.evaluate(()=>AriaAvatar.getChar());
+      for(const t of ['forest','sea','space','meadow','candy']){ await page.evaluate((t)=>AriaChessApp.applyTheme(t),t); }
+      ok('persistence: the same avatar in every theme',await page.evaluate((c)=>AriaAvatar.getChar()===c&&AriaAvatar.getOutfit().head==='cupcake-hat',ch0));
+      await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+      ok('persistence: and after a reload',await page.evaluate((c)=>AriaAvatar.getChar()===c&&AriaAvatar.getOutfit().head==='cupcake-hat'&&AriaAvatar.isUnlocked('cupcake-hat'),ch0));
+      await ctx.close(); }
+
+    // --- layout of the dressing room: iPad landscape, iPad portrait, phone
+    for (const [name,vp,o] of [['ipad-landscape',{width:1180,height:820},{deviceScaleFactor:2}],['ipad-portrait',{width:820,height:1180},{deviceScaleFactor:2}],['phone',{width:390,height:844},{deviceScaleFactor:2,hasTouch:true,isMobile:true}]]) {
+      const {ctx,page}=await avPage(vp,o); await page.click('#tDress'); await page.click('#avDress'); await stageReady(page,'flower-crown'); await sleep(500);
+      const g=await page.evaluate(()=>{const q=(s)=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};const l=document.getElementById('avList');return {stage:q('#avStage'),tray:q('#avTray'),done:q('#avDone'),fr:q('#avFriends'),x:q('#avX'),list:{sh:l.scrollHeight,ch:l.clientHeight},vw:innerWidth,vh:innerHeight};});
+      const inV=(a)=>a.x>=-1&&a.y>=-1&&a.x+a.w<=g.vw+1&&a.y+a.h<=g.vh+1, inter=(a,b)=>a.x<b.x+b.w-1&&b.x<a.x+a.w-1&&a.y<b.y+b.h-1&&b.y<a.y+a.h-1;
+      ok(name+' dressing room: character '+Math.round(g.stage.w)+'px and tray both fit on screen, apart; Done + Friends are big; the tray scrolls',inV(g.stage)&&inV(g.tray)&&!inter(g.stage,g.tray)&&inV(g.done)&&g.done.h>=44&&g.fr.h>=44&&g.list.sh>g.list.ch&&g.stage.w>=Math.min(g.vw,g.vh)*0.4,g);
+      await ctx.close(); }
+
+    // --- bot games: avatar in game, unlock popup, stars, Keep Playing, idempotency, two-player
+    { const {ctx,page}=await avPage({width:1180,height:820},{deviceScaleFactor:2});
+      const hasPix=(sel)=>page.evaluate((sel)=>{const c=document.querySelector(sel);return c?+c.dataset.n*5000:0;},sel);
+      await startBot(page,'easy','w'); await idle(page);
+      ok('avatar in game: the small avatar sits beside the board on Aria\'s tray',(await hasPix('#trayBottom .who.av canvas.avmini'))>2000&&await page.evaluate(()=>document.querySelector('#trayBottom .who.av').getBoundingClientRect().width>=30));
+      await page.evaluate(()=>AriaChessApp.loadFEN('k7/8/1K6/8/8/8/8/7R w - - 0 1')); await idle(page);
+      const gid=await page.evaluate(()=>AriaChessApp.getGameId()); const conf0=await page.evaluate(()=>document.getElementById('confetti').children.length);
+      await mv(page,'h1','h8'); await page.waitForSelector('#unlockPop:not(.hidden)',{timeout:8000});
+      const pop=await page.evaluate(()=>{const s=AriaAvatar.save();return {name:document.getElementById('ulName').textContent,src:document.getElementById('ulIcon').getAttribute('src'),item:document.getElementById('unlockPop').dataset.item,n:s.unlocked.length,rar:document.getElementById('ulRar').textContent,win:document.getElementById('winStars').textContent,wvis:!document.getElementById('winStars').classList.contains('hidden'),conf:document.getElementById('confetti').children.length,wear:document.getElementById('ulWear').getBoundingClientRect().height,later:document.getElementById('ulLater').getBoundingClientRect().height};});
+      ok('unlock: a win vs the bot unlocks one item and shows the popup with its icon, name, rarity, confetti, Wear it now / Later',pop.n===4&&pop.name.length>2&&/icons\/i\/.+\.webp/.test(pop.src)&&pop.src.includes(pop.item)&&pop.rar.length>2&&pop.conf>conf0&&pop.wear>=44&&pop.later>=44,pop);
+      ok('unlock: the win card shows star progress',pop.wvis&&/Win to unlock|more/.test(pop.win),pop.win);
+      ok('unlock: the unlock sound goes through the audio module (event "unlock")',await page.evaluate(()=>{AriaSfx.debug=true;AriaSfx.log.length=0;AriaAvatar.showUnlock(document.getElementById('unlockPop').dataset.item);return AriaSfx.log.includes('unlock');}));
+      const slot=await page.evaluate(()=>AriaAvatar.data.items.find(i=>i.id===document.getElementById('unlockPop').dataset.item).slot), item=pop.item;
+      await page.click('#ulWear'); await sleep(300);
+      ok('unlock: "Wear it now" puts it on and closes the popup',await page.evaluate(([s,i])=>AriaAvatar.getOutfit()[s]===i&&document.getElementById('unlockPop').classList.contains('hidden'),[slot,item]));
+      ok('unlock: the same game cannot award twice (idempotent per game id)',await page.evaluate((g)=>{const n=AriaAvatar.save().unlocked.length;const r=AriaAvatar.award({mode:'bot',id:g,result:'win'});return r.reason==='already'&&!r.item&&AriaAvatar.save().unlocked.length===n;},gid));
+      // effects levels
+      const cf=async(m)=>page.evaluate((m)=>{AriaLite.setMode(m);const c=document.getElementById('confetti');c.innerHTML='';AriaAvatar.showUnlock(document.getElementById('unlockPop').dataset.item);return c.children.length;},m);
+      const cFull=await cf('full'), cLite=await cf('lite'), cOff=await cf('off'); await page.evaluate(()=>{AriaLite.setMode('full');document.getElementById('confetti').innerHTML='';AriaAvatar.hideUnlock();});
+      ok('unlock: confetti follows Effects (full '+cFull+', lite '+cLite+', off '+cOff+')',cFull>cLite&&cLite>0&&cOff===0);
+      // draw -> star
+      await page.click('#winAgain').catch(()=>{}); await page.evaluate(()=>{document.getElementById('win').classList.add('hidden');AriaChessApp.loadFEN('7k/8/5Q2/8/8/8/8/K7 w - - 0 1');}); await idle(page);
+      await mv(page,'f6','f7'); await page.waitForSelector('#win:not(.hidden)'); await sleep(300);
+      const dr=await page.evaluate(()=>({stars:AriaAvatar.save().stars,txt:document.getElementById('winStars').textContent,pop:!document.getElementById('unlockPop').classList.contains('hidden')}));
+      ok('stars: a draw vs the bot gives a star, shown on the win card, no popup',dr.stars===1&&/star/.test(dr.txt)&&!dr.pop,dr);
+      // Keep Playing shows the avatar; resume keeps the game id
+      await page.evaluate(()=>{document.getElementById('win').classList.add('hidden');});
+      await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')); await idle(page); await mv(page,'e2','e4'); await idle(page);
+      const gid2=await page.evaluate(()=>AriaChessApp.getGameId()); await page.click('#homeBtn'); await sleep(800);
+      ok('Keep Playing: the button shows the avatar',await page.locator('#tKeep').isVisible()&&(await hasPix('#tKeep canvas.avmini'))>2000);
+      await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await page.click('#tKeep'); await idle(page);
+      ok('resume: a saved game keeps its id, so resuming cannot award twice',(await page.evaluate(()=>AriaChessApp.getGameId()))===gid2&&gid2.length>5);
+      await ctx.close(); }
+    { const {ctx,page}=await avPage({width:1180,height:820}); await startTwo(page); await page.evaluate(()=>AriaChessApp.loadFEN('k7/8/1K6/8/8/8/8/7R w - - 0 1')); await idle(page);
+      const before=await page.evaluate(()=>AriaAvatar.save().unlocked.length); await mv(page,'h1','h8'); await page.waitForSelector('#win:not(.hidden)'); await sleep(1500);
+      ok('two-player games do not count: no unlock, no popup, no star line',await page.evaluate((b)=>AriaAvatar.save().unlocked.length===b&&document.getElementById('unlockPop').classList.contains('hidden')&&document.getElementById('winStars').classList.contains('hidden')&&AriaAvatar.save().stars===0,before));
+      await ctx.close(); }
+    { const {ctx,page}=await avPage({width:1180,height:820}); const all=AVL.items.map(i=>i.id); await page.evaluate((ids)=>{const s=AriaAvatar.save();s.unlocked=ids;AriaAvatar._load(s);},all);
+      await startBot(page,'easy','w'); await page.evaluate(()=>AriaChessApp.loadFEN('k7/8/1K6/8/8/8/8/7R w - - 0 1')); await idle(page); await mv(page,'h1','h8'); await page.waitForSelector('#win:not(.hidden)'); await sleep(1500);
+      ok('everything unlocked: a win still ends nicely, no popup, no error',await page.evaluate(()=>document.getElementById('unlockPop').classList.contains('hidden')&&/Every treasure/.test(document.getElementById('winStars').textContent)));
+      await page.click('#winLook'); await page.click('#homeBtn'); await page.click('#tDress'); await page.click('#avDress'); await sleep(500);
+      ok('everything unlocked: the dressing room says so and has no locked items',await page.evaluate(()=>/every treasure/i.test(document.getElementById('avProg').textContent)&&document.querySelectorAll('.avitem.locked').length===0));
+      await ctx.close(); }
+    { const {ctx,page}=await avPage({width:820,height:1180},{reducedMotion:'reduce',deviceScaleFactor:1}); await page.evaluate(()=>AriaLite.setMode('lite')); await page.click('#tDress'); await stageReady(page,'unicorn-front'); await sleep(300);
+      const reqs=await layersOf(page); ok('lite + reduced motion: the picker still works and uses the 1024 layers',reqs.length===3&&reqs.every(l=>/\/sd\//.test(l.src)),reqs.map(l=>l.src));
+      await ctx.close(); }
+  }
   // ===== Sound pack: Web Audio engine (served over http, because browsers can't fetch audio from file://) =====
   { const http=require('http'), fsx=require('fs'), pth=require('path');
     const MANIFEST=JSON.parse(fsx.readFileSync(path+'assets/audio/manifest.json','utf8')).sounds;

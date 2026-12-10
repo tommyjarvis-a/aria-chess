@@ -123,6 +123,8 @@
     }
   }
 
+  const humanSide = () => (mode === 'bot' ? side : 'w');     // the small avatar sits on Aria's tray (White in two-player games)
+  const trayAv = AriaAvatar.mini(null);
   function renderTrays() {
     const topSide = orient === 'w' ? 'b' : 'w', botSide = orient === 'w' ? 'w' : 'b';
     const total = (c) => moves.reduce((a, m) => a + (m.capture && Chess.colorOf(m.piece) === c ? VALS[m.capture.toLowerCase()] : 0), 0);
@@ -130,12 +132,13 @@
       const caps = moves.filter((m) => m.capture && Chess.colorOf(m.piece) === c).map((m) => m.capture)
         .sort((a, b) => VALS[b.toLowerCase()] - VALS[a.toLowerCase()]);
       const adv = total(c) - total(Chess.other(c));
-      const sig = c + ':' + caps.join('') + ':' + adv + ':' + artSig();
+      const sig = c + ':' + caps.join('') + ':' + adv + ':' + artSig() + ':' + humanSide();
       if (el._sig === sig) return; el._sig = sig;
       el.className = 'tray ' + pos + (c === 'b' ? ' bk' : '');
       el.innerHTML = '<span class="who"></span><span class="caps">' + (caps.length ? caps.map((p) => '<span class="cap">' + pieceMarkup(codeOf(p), null, true) + '</span>').join('') : '<span class="none"></span>') + '</span>' + (adv > 0 ? '<span class="adv">+' + adv + '</span>' : '');
     };
     fill($('trayTop'), topSide, 'top'); fill($('trayBottom'), botSide, 'bottom');
+    [[$('trayTop'), topSide], [$('trayBottom'), botSide]].forEach((p) => { const w = p[0].querySelector('.who'); if (w && p[1] === humanSide()) { w.classList.add('av'); if (trayAv.parentNode !== w) w.appendChild(trayAv); } });
   }
   function renderAll() { render(); renderChrome(); renderTrays(); }
 
@@ -268,6 +271,7 @@
         { duration: dur, delay: Math.random() * 500, easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' }).finished.catch(() => {}).then(() => d.remove());
     }
   }
+  window.AriaConfetti = confetti;
   const clearConfetti = () => { $('confetti').innerHTML = ''; };
   // brief light flash (capture / check / win). Opacity-only animation, skipped for reduced motion.
   function lightFlash(kind, ms) {
@@ -352,6 +356,13 @@
     $('winEm').textContent = em; candy($('winTitle'), title); $('winText').textContent = text;
     await sleep(reduced() ? 0 : 500);
     $('win').classList.remove('hidden');
+    // avatar treasures: only games against the bot count
+    $('winStars').classList.toggle('hidden', mode !== 'bot');
+    if (mode === 'bot') {
+      const r = AriaAvatar.award({ mode, id: gid, result: s.status === 'checkmate' ? (s.winner === side ? 'win' : 'loss') : 'draw' });
+      $('winStars').textContent = (r.star && !r.item ? '\u2B50 You earned a star!  ' : '') + AriaAvatar.starsText();
+      if (r.item) setTimeout(() => AriaAvatar.showUnlock(r.item), reduced() ? 200 : 900);
+    }
   }
   function hideWin() { $('win').classList.add('hidden'); clearConfetti(); }
 
@@ -413,8 +424,11 @@
   }
 
   // ================= save / load =================
+  // each game has an id, so an avatar treasure is awarded once per game (resume / undo + replay can't award twice)
+  let gid = '';
+  const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   function save() {
-    LS.set(SAVE_KEY, JSON.stringify({ v: 1, mode, level, side, flip, theme: themeId, startFEN, fen: Chess.toFEN(state), moves: moves.map((m) => Chess.moveToUCI(m)), savedAt: Date.now() }));
+    LS.set(SAVE_KEY, JSON.stringify({ v: 1, mode, level, side, flip, theme: themeId, startFEN, fen: Chess.toFEN(state), moves: moves.map((m) => Chess.moveToUCI(m)), gid, savedAt: Date.now() }));
   }
   function loadSave() {
     try {
@@ -427,7 +441,7 @@
   function restore(sv) {
     dispState = null; dispStatus = null;
     const o = sv.o; mode = o.mode === 'bot' ? 'bot' : 'two'; level = ['beginner', 'easy', 'medium', 'hard'].includes(o.level) ? o.level : 'easy'; side = o.side === 'b' ? 'b' : 'w'; flip = !!o.flip;
-    startFEN = o.startFEN; states = sv.ss; moves = sv.ms; keys = sv.ks; state = states[states.length - 1]; lastMove = moves[moves.length - 1] || null;
+    gid = o.gid || newGid(); startFEN = o.startFEN; states = sv.ss; moves = sv.ms; keys = sv.ks; state = states[states.length - 1]; lastMove = moves[moves.length - 1] || null;
     selected = null; targets = []; busy = false; thinking = false; pendingPromo = null; botToken++; status = computeStatus(); orient = computeOrient();
     hideWin(); renderAll();
   }
@@ -435,7 +449,7 @@
   // ================= new game / menu =================
   function resetGame(fen) {
     dispState = null; dispStatus = null;
-    startFEN = fen || Chess.START_FEN; const s0 = Chess.parseFEN(startFEN);
+    gid = newGid(); startFEN = fen || Chess.START_FEN; const s0 = Chess.parseFEN(startFEN);
     states = [s0]; moves = []; keys = [Chess.positionKey(s0)]; state = s0; lastMove = null; selected = null; targets = [];
     busy = false; thinking = false; pendingPromo = null; botToken++; hideWin(); $('promo').classList.add('hidden');
     status = computeStatus(); orient = computeOrient(); renderAll();
@@ -511,6 +525,8 @@
   $('tBot').addEventListener('click', () => openMenu('bot'));
   $('tTwo').addEventListener('click', () => openMenu('two'));
   $('tThemes').addEventListener('click', openThemes);
+  $('tDress').addEventListener('click', () => AriaAvatar.open('pick'));
+  AriaAvatar.mini($('keepAv')); AriaAvatar.mini($('dressAv'));
   $('homeBtn').addEventListener('click', () => { if (!busy) showTitle(); });
   $('tMute').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); syncAudio(); });
   $('menuBtn').addEventListener('click', () => { if (!busy) openMenu(false); });
@@ -520,7 +536,7 @@
   $('winLook').addEventListener('click', () => { hideWin(); renderAll(); });
   $('muteBtn').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); syncAudio(); });
   // the button pip plays for every button except the ones that make a sound of their own
-  const OWN_SOUND = '#menuBtn,#newGame,#closeMenu,#menuX,#themeBtn,#themeDone,#themeX,#tThemes,#tBot,#tTwo,#tKeep,#undoBtn,#homeBtn,#winAgain,.tcard';
+  const OWN_SOUND = '#menuBtn,#newGame,#closeMenu,#menuX,#themeBtn,#themeDone,#themeX,#tThemes,#tBot,#tTwo,#tKeep,#undoBtn,#homeBtn,#winAgain,.tcard,#tDress,#avX,#avDone,#avPrev,#avNext,#avDress,.avitem,#avFriends';
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && !b.matches(OWN_SOUND)) AriaSfx.button(); }, true);
 
   // ================= themes =================
@@ -692,7 +708,7 @@
     getState: () => state, getFEN: () => Chess.toFEN(state), getStatus: () => status, getMoveLog: () => moves.map((m) => Chess.moveToUCI(m)), getStartFEN: () => startFEN,
     loadFEN(fen) { resetGame(fen); closeMenu(true); save(); }, newGame: () => resetGame(), playMove, render: renderAll, startGame, doUndo, undoCount,
     isBusy: () => busy || thinking, isThinking: () => thinking, getMode: () => mode, getLevel: () => level, getSide: () => side, getOrient: () => orient,
-    getTheme: () => themeId, applyTheme, fxLog, showTitle, hideTitle, isTitleOpen: () => titleOpen, titleFx: () => AriaTitleFx.stats(), getEffects: () => ({ mode: AriaLite.mode(), level: AriaLite.level(), reason: AriaLite.reason(), fps: AriaLite.fps(), particleMax: AriaParticles.stats().max, title: AriaTitleFx.stats() }), getAppH: () => parseFloat(root.style.getPropertyValue('--app-h')), aiMode: () => aiMode, getSquarePx: sqPx, hasWorker: () => !!worker, artReady: null, loadAllArt,
+    getTheme: () => themeId, getGameId: () => gid, applyTheme, fxLog, showTitle, hideTitle, isTitleOpen: () => titleOpen, titleFx: () => AriaTitleFx.stats(), getEffects: () => ({ mode: AriaLite.mode(), level: AriaLite.level(), reason: AriaLite.reason(), fps: AriaLite.fps(), particleMax: AriaParticles.stats().max, title: AriaTitleFx.stats() }), getAppH: () => parseFloat(root.style.getPropertyValue('--app-h')), aiMode: () => aiMode, getSquarePx: sqPx, hasWorker: () => !!worker, artReady: null, loadAllArt,
   };
 
   // ================= boot =================

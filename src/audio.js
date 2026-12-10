@@ -194,6 +194,7 @@ const AriaAudio = (function () {
   // ----- wire the game's sound hooks to the engine -----
   const H = AriaSfx.handlers;
   ['select', 'land', 'capture', 'check', 'promote', 'win', 'draw', 'button', 'menu_open', 'menu_close', 'undo', 'illegal', 'theme_switch'].forEach((n) => { H[n] = () => sfx(n); });
+  H.unlock = () => sfx('promote');           // an avatar treasure unlocked: the magic rising sparkle
   H.move = (p) => sfx(p === 'n' ? 'move_knight' : 'move');
   H.musicStart = () => { wantMusic = true; startMusic(1); };
   H.musicStop = () => { wantMusic = false; stopMusic(0.3); };

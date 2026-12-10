@@ -460,6 +460,90 @@ html.off button.big:not(:active){box-shadow:0 0 0 var(--olw) var(--ol),0 6px 0 v
 .level{min-width:0}
 .level b{font-size:clamp(17px,2.4vw,26px)}
 @media (max-width:560px){.levels{grid-template-columns:repeat(2,1fr);gap:14px}.level b{font-size:24px}}
+
+/* ---------- avatars: title buttons, picker, dressing room, unlock popup ---------- */
+.avbub{flex:none;display:inline-block;width:1.9em;height:1.9em;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff,#ffe1f1 60%,#f3c8ff);box-shadow:0 0 0 3px #fff,0 0 0 5.5px var(--ol);margin:-4px 2px -4px -6px}
+.avbub .avmini{width:100%;height:100%;display:block}
+#tKeep .avbub{width:2em;height:2em}
+#tDress{grid-row:1;grid-column:1/-1;justify-self:center;--rot:2deg}
+#tKeep:not(.hidden){grid-column:1/3;justify-self:end}
+#tKeep:not(.hidden) ~ #tDress{grid-column:3;justify-self:start}
+#tBot,#tTwo,#tThemes{grid-row:2}
+@media (orientation:portrait){ #tDress,#tKeep:not(.hidden),#tKeep:not(.hidden) ~ #tDress,#tBot,#tTwo,#tThemes{grid-row:auto;grid-column:auto;justify-self:stretch}
+  .tlogo{--lw:min(94vw,760px,calc((var(--app-h) - 560px) * 1.69))} }
+@media (orientation:portrait) and (max-width:600px){ .tlogo{--lw:min(96vw,calc((var(--app-h) - 470px) * 1.69))} .tbtns{gap:13px} button.big.tb{min-height:64px} }
+@media (orientation:landscape) and (max-height:560px){ .tbtns{grid-template-columns:repeat(5,auto)} #tDress,#tKeep:not(.hidden),#tKeep:not(.hidden) ~ #tDress,#tBot,#tTwo,#tThemes{grid-row:auto;grid-column:auto;justify-self:center} }
+.tray .who.av{width:calc(var(--cap,30px)*1.55);height:calc(var(--cap,30px)*1.55);margin:calc(var(--cap,30px)*-.35) 0 calc(var(--cap,30px)*-.35) calc(var(--cap,30px)*-.3);overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff,#ffe1f1 60%,#f3c8ff);border:3px solid #fff;box-shadow:0 0 0 2.5px var(--ol)}
+.tray .who.av .avmini{width:100%;height:100%;display:block}
+
+.avroom{overflow:hidden;position:fixed;top:0;left:0;right:0;height:100vh;height:-webkit-fill-available;height:var(--app-h);z-index:45;display:flex;align-items:stretch;justify-content:center;
+  background:radial-gradient(ellipse 60% 55% at 50% 45%,#fffdfd 0%,#ffe3f3 45%,#e9dcff 80%,#cfe9ff 100%);
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.avroom.hidden{display:none}
+.avroom .avx{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:3}
+.avmain{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:8px}
+.avname{margin:0;font-family:var(--font);font-weight:700;font-size:clamp(26px,4.2vw,44px);color:#fff;text-shadow:var(--tlabel);-webkit-text-stroke:0;letter-spacing:.5px;
+  background:linear-gradient(180deg,#ff8ec2,#ff4397 55%,#e0207a);padding:4px 28px 8px;border-radius:999px;box-shadow:inset 0 0 0 4px #fff,0 0 0 3px var(--ol),0 5px 0 3px var(--ol)}
+.avstagewrap{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(4px,2vw,24px)}
+.avstage{--st:min(86vw,calc(var(--app-h) - 200px));position:relative;width:var(--st);height:var(--st);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.avstage::before{content:"";position:absolute;left:24%;right:24%;bottom:4.5%;height:6%;border-radius:50%;background:radial-gradient(closest-side,#7a4ea84d,#7a4ea800)}
+.avl{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none}
+.avarrow{flex:none;width:clamp(54px,8vw,76px);height:clamp(54px,8vw,76px);border-radius:50%;border:0;cursor:pointer;font:700 clamp(40px,6vw,58px)/1 var(--font);color:#fff;padding-bottom:6px;text-shadow:var(--tlabel);
+  background:linear-gradient(180deg,#c9a2ff,#9b5cff 55%,#7a3df0);box-shadow:inset 0 0 0 4px #fff,0 0 0 3px var(--ol),0 5px 0 3px var(--ol)}
+.avdots{display:flex;gap:8px}.avdots i{width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px var(--ol)}.avdots i.on{background:#ff4397;transform:scale(1.25)}
+.avbtns{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.avtray{display:none}
+.avroom.dress .avarrow,.avroom.dress .avdots,.avroom.dress .avbtns{display:none}
+.avroom.dress .avtray{display:flex;flex-direction:column;background:#fffffff2;border-radius:30px;box-shadow:0 0 0 3px var(--ol),0 6px 0 3px var(--ol);padding:12px 12px 10px;min-height:0;position:relative}
+.avprog{text-align:center;font-family:var(--font);color:var(--ol)}
+.avstars{display:flex;align-items:center;justify-content:center;gap:4px;font-size:30px;line-height:1;font-weight:700}
+.avstars span{color:#e3d7f5;text-shadow:0 2px 0 #b9a6dd}.avstars span.on{color:#ffc928;text-shadow:0 2px 0 #e08a00}
+.avstars small{font-size:16px;margin-left:10px}
+.avtip{font-size:13px;opacity:.8;margin-top:2px}
+.avtabs{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 6px;flex:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.avtab{flex:none;border:0;border-radius:999px;background:#f3ecff;color:var(--ol);font:700 14px var(--font);padding:6px 12px;display:flex;gap:4px;align-items:center;cursor:pointer;box-shadow:0 0 0 2px #d9c8f5}
+.avtab span{font-size:20px}.avtab.on{background:linear-gradient(#ff8ec2,#ff4397);color:#fff;box-shadow:0 0 0 2.5px var(--ol)}
+.avlist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 4px 6px;position:relative}
+.avsec h3{margin:12px 4px 6px;font:700 18px var(--font);color:var(--ol)}
+.avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px}
+.avitem{position:relative;aspect-ratio:1;border:0;border-radius:22px;background:#fff;cursor:pointer;padding:6px;box-shadow:inset 0 0 0 3px #e6dcf7,0 3px 0 #d5c6ef}
+.avitem img{width:100%;height:100%;object-fit:contain;display:block}
+.avitem.rare{box-shadow:inset 0 0 0 3px #8fd0ff,0 3px 0 #5aaee8}.avitem.epic{box-shadow:inset 0 0 0 3px #c69bff,0 3px 0 #9a63ee}
+.avitem.legendary{background:radial-gradient(circle at 50% 40%,#fffbe0,#fff 70%);box-shadow:inset 0 0 0 3px #ffcd38,0 3px 0 #e3a200}
+.avitem.locked{background:#efe9f7}
+.avitem .lock{position:absolute;right:4px;bottom:2px;font-size:22px;filter:none}
+.avitem .tick{display:none;position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;background:#7fd321;color:#fff;font:700 17px/28px var(--font);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ol)}
+.avitem.on{background:#fff0f8;box-shadow:inset 0 0 0 4px #ff4397,0 3px 0 #d0266f}.avitem.on .tick{display:block}
+.avhint{position:absolute;left:50%;top:40%;transform:translateX(-50%);z-index:4;white-space:nowrap;font:700 20px var(--font);color:#fff;text-shadow:var(--tlabel);background:linear-gradient(#b07dff,#7a3df0);padding:12px 22px;border-radius:999px;box-shadow:inset 0 0 0 3px #fff,0 0 0 3px var(--ol),0 5px 0 3px var(--ol);pointer-events:none}
+.avhint.hidden{display:none}
+.avtraybtns{display:flex;gap:12px;justify-content:center;padding-top:8px;flex:none}
+.avtraybtns button.big{min-height:54px;font-size:20px;padding:4px 18px 8px}
+@media (orientation:landscape){ .avroom.dress .avmain{flex:0 0 auto;width:calc(var(--app-h) - 40px);max-width:56vw}
+  .avroom.dress{justify-content:flex-start} .avroom.dress .avstage{--st:min(calc(56vw - 20px),calc(var(--app-h) - 110px))} .avroom.dress .avtray{flex:1;min-width:0;margin:56px 0 4px 10px} }
+@media (orientation:portrait){ .avroom.dress{flex-direction:column} .avroom.dress .avmain{flex:none;padding-top:4px} .avroom.dress .avstage{--st:min(92vw,calc(var(--app-h) * .46))}
+  .avroom.dress .avtray{flex:1;min-width:0} .avroom.dress .avname{font-size:clamp(22px,4vw,34px)} }
+@media (max-width:480px){ .avroom .avbtns button.big{font-size:19px;padding:4px 14px 8px} .avgrid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px} .avstars{font-size:26px} }
+.winstars{margin:2px 0 8px;font:700 clamp(17px,2.2vw,22px) var(--font);color:#e08a00;text-shadow:0 1px 0 #fff}
+.winstars.hidden{display:none}
+#unlockPop{z-index:55}
+.ulcard{text-align:center}
+.ulrays{position:relative;width:min(220px,48vw);height:min(220px,48vw);margin:6px auto 4px;display:flex;align-items:center;justify-content:center;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,#fff6c2 0 12deg,#ffe0f2 12deg 24deg);box-shadow:0 0 0 4px #fff,0 0 0 7px var(--ol)}
+.ulrays img{width:84%;height:84%;object-fit:contain;position:relative}
+.ulname{font:700 clamp(24px,3.4vw,34px) var(--font);color:var(--ol);margin-top:8px}
+.ulrar{display:inline-block;margin:4px 0 10px;padding:3px 14px;border-radius:999px;font:700 15px var(--font);color:#fff;text-shadow:0 1px 0 #0003;background:#9aa7b8}
+.ulrar.rare{background:#3fa3ea}.ulrar.epic{background:#9a5cf0}.ulrar.legendary{background:linear-gradient(90deg,#ff9a2e,#ffc928)}
+@media (prefers-reduced-motion:no-preference){ html:not(.lite) #unlockPop:not(.hidden) .ulrays{animation:ulspin 14s linear infinite} html:not(.lite) #unlockPop:not(.hidden) .ulrays img{animation:ulspinback 14s linear infinite}
+  html:not(.off) #unlockPop:not(.hidden) .ulcard{animation:tpop .6s cubic-bezier(.2,.8,.3,1) both} }
+@keyframes ulspin{to{transform:rotate(360deg)}} @keyframes ulspinback{to{transform:rotate(-360deg)}}
+
+@media (max-width:600px) and (orientation:portrait){
+  .avstagewrap{position:relative;width:100%;justify-content:center}
+  .avarrow{position:absolute;top:42%;width:50px;height:50px;font-size:38px;z-index:2;opacity:.92}
+  .avarrow.l{left:6px}.avarrow.r{right:6px}
+  .avroom.pick .avstage{--st:min(96vw,calc(var(--app-h) - 230px))}
+}
+.tray .who.av{margin-left:0}
 </style>
 </head>
 <body>
@@ -494,7 +578,8 @@ html.off button.big:not(:active){box-shadow:0 0 0 var(--olw) var(--ol),0 6px 0 v
       </div>
     </div>
     <div class="tbtns" id="tbtns">
-      <button class="big tb lime hero hidden" id="tKeep"><img class="sticon" src="assets/ui/icons/play.svg" alt="" draggable="false"><span class="bl">Keep Playing</span></button>
+      <button class="big tb lime hero hidden" id="tKeep"><span class="avbub" id="keepAv"></span><span class="bl">Keep Playing</span><img class="sticon" src="assets/ui/icons/play.svg" alt="" draggable="false"></button>
+      <button class="big tb orange" id="tDress"><span class="avbub" id="dressAv"></span><span class="bl">Dress Up</span></button>
       <button class="big tb pink" id="tBot"><span class="tem" aria-hidden="true">&#129302;</span><span class="bl">Play vs Bot</span></button>
       <button class="big tb teal" id="tTwo"><span class="tem" aria-hidden="true">&#128109;</span><span class="bl">Two Players</span></button>
       <button class="big tb purple" id="tThemes"><img class="sticon" src="assets/ui/icons/themes.svg" alt="" draggable="false"><span class="bl">Themes</span></button>
@@ -544,8 +629,28 @@ html.off button.big:not(:active){box-shadow:0 0 0 var(--olw) var(--ol),0 6px 0 v
   <div class="card"><h2 class="candy" id="promoTitle">Your pawn made it!</h2><div class="lbl sub">Pick a new piece:</div><div class="choices" id="promoChoices"></div></div>
 </div>
 <div id="win" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="winTitle" style="background:#2a1a4a55">
-  <div class="card wincard"><div class="winEm" id="winEm">&#127881;</div><h2 class="candy big2" id="winTitle">Checkmate!</h2><div class="lbl" id="winText" style="margin-top:0"></div>
+  <div class="card wincard"><div class="winEm" id="winEm">&#127881;</div><h2 class="candy big2" id="winTitle">Checkmate!</h2><div class="lbl" id="winText" style="margin-top:0"></div><div class="winstars hidden" id="winStars"></div>
     <div class="row"><button class="big pink" id="winAgain"><img class="sticon" src="assets/ui/icons/new-game.svg" alt="" draggable="false"><span class="bl">Play again</span></button><button class="big teal" id="winLook"><span class="tem" aria-hidden="true">&#128064;</span><span class="bl">Look at the board</span></button></div></div>
+</div>
+<div id="avRoom" class="avroom hidden pick" role="dialog" aria-modal="true" aria-label="Dress up">
+  <div class="avmain">
+    <h2 class="avname" id="avName"></h2>
+    <div class="avstagewrap"><button class="avarrow l" id="avPrev" aria-label="Previous friend">&#8249;</button><div class="avstage" id="avStage"></div><button class="avarrow r" id="avNext" aria-label="Next friend">&#8250;</button></div>
+    <div class="avdots" id="avDots" aria-hidden="true"></div>
+    <div class="avbtns"><button class="big lime" id="avChoose"><span class="tem" aria-hidden="true">&#10004;&#65039;</span><span class="bl">That's me!</span></button><button class="big pink" id="avDress"><span class="tem" aria-hidden="true">&#128087;</span><span class="bl">Dress up</span></button></div>
+  </div>
+  <div class="avtray" id="avTray">
+    <div class="avprog" id="avProg"></div>
+    <div class="avtabs" id="avTabs"></div>
+    <div class="avlist" id="avList"></div>
+    <div class="avhint hidden" id="avHint" role="status">&#128274; Win games to unlock! &#11088;</div>
+    <div class="avtraybtns"><button class="big teal" id="avFriends"><span class="tem" aria-hidden="true">&#128101;</span><span class="bl">Friends</span></button><button class="big lime" id="avDone"><span class="tem" aria-hidden="true">&#10024;</span><span class="bl">Done</span></button></div>
+  </div>
+  <button class="xbtn avx" id="avX" aria-label="Close"><img class="sticon" src="assets/ui/icons/close.svg" alt="" draggable="false"></button>
+</div>
+<div id="unlockPop" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ulTitle">
+  <div class="card ulcard"><h2 class="candy" id="ulTitle">New treasure!</h2><div class="ulrays"><img id="ulIcon" alt="" draggable="false"></div><div class="ulname" id="ulName"></div><div class="ulrar" id="ulRar"></div>
+    <div class="row"><button class="big pink" id="ulWear"><span class="tem" aria-hidden="true">&#128087;</span><span class="bl">Wear it now</span></button><button class="big teal" id="ulLater"><span class="bl">Later</span></button></div></div>
 </div>
 <div id="confetti" aria-hidden="true"></div>
 <div id="fxlayer" aria-hidden="true"></div>
@@ -1041,7 +1146,7 @@ const AriaSfx = (function () {
     const h = api.handlers[name];
     if (h) { try { h(arg); } catch (e) {} }
   }
-  ['select', 'move', 'land', 'capture', 'check', 'promote', 'win', 'draw', 'button', 'menu_open', 'menu_close', 'undo', 'illegal', 'theme_switch', 'musicStart', 'musicStop'].forEach((n) => { api[n] = (arg) => fire(n, arg); });
+  ['select', 'move', 'land', 'capture', 'check', 'promote', 'win', 'draw', 'button', 'menu_open', 'menu_close', 'undo', 'illegal', 'theme_switch', 'unlock', 'musicStart', 'musicStop'].forEach((n) => { api[n] = (arg) => fire(n, arg); });
   api.setMuted = function (m) {
     api.muted = !!m;
     try { localStorage.setItem('ariaChess.mute', m ? '1' : '0'); } catch (e) {}
@@ -1050,6 +1155,218 @@ const AriaSfx = (function () {
   };
   try { api.muted = localStorage.getItem('ariaChess.mute') === '1'; } catch (e) {}
   return api;
+})();
+</script>
+<script id="unlocks">
+// ===== Avatar save + unlocks: pure logic over the avatar data (no DOM, no ids in code). Also loaded by test-unlocks.js under node. =====
+// D is assets/avatars/avatars.json (built by tools/build-avatars.py): characters, items {id, slot, rarity, starter?, grantToExisting?},
+// slots, rarities {id: {weight}}, starsPerUnlock, defaults {character, equipped}.
+// Save (localStorage 'ariaChess.avatar'): {v:1, character, equipped:{slot:id}, unlocked:[ids], stars, awardedGames:[game ids]}
+// Rules: a win vs the bot unlocks 1 random locked item (weight = rarities[rarity].weight per locked item, so odds follow what is left);
+// a loss or draw vs the bot gives a star; starsPerUnlock stars unlock 1 item. Two-player games never count. Each game id is awarded once.
+(function (root) {
+  const V = 1, KEEP_GAMES = 100;
+  const byId = (list) => { const m = {}; list.forEach((x) => { m[x.id] = x; }); return m; };
+  const U = {
+    VERSION: V,
+    starters(D) { return D.items.filter((i) => i.starter).map((i) => i.id); },
+    fresh(D) {
+      const eq = {}, IT = byId(D.items), st = U.starters(D), def = D.defaults || {};
+      Object.keys(def.equipped || {}).forEach((s) => { const i = IT[def.equipped[s]]; if (i && i.slot === s && st.indexOf(i.id) >= 0) eq[s] = i.id; });
+      const ch = byId(D.characters)[def.character] ? def.character : D.characters[0].id;
+      return { v: V, character: ch, equipped: eq, unlocked: st, stars: 0, awardedGames: [] };
+    },
+    // any stored value -> a valid current save. Unknown ids are dropped; items added to the data later simply start locked;
+    // starter items only go to new saves unless the item says grantToExisting.
+    load(raw, D) {
+      let o = raw; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = null; } }
+      if (!o || typeof o !== 'object' || !(o.v >= 1)) return U.fresh(D);          // (no older schema shipped: anything else starts fresh)
+      const IT = byId(D.items), CH = byId(D.characters), f = U.fresh(D), slotOk = byId(D.slots);
+      const un = []; (Array.isArray(o.unlocked) ? o.unlocked : []).forEach((id) => { if (IT[id] && un.indexOf(id) < 0) un.push(id); });
+      D.items.forEach((i) => { if (i.starter && i.grantToExisting && un.indexOf(i.id) < 0) un.push(i.id); });
+      if (!un.length) U.starters(D).forEach((id) => un.push(id));
+      const eq = {}; Object.keys(o.equipped || {}).forEach((s) => { const i = IT[o.equipped[s]]; if (slotOk[s] && i && i.slot === s && un.indexOf(i.id) >= 0) eq[s] = i.id; });
+      const per = D.starsPerUnlock || 3;
+      return { v: V, character: CH[o.character] ? o.character : f.character, equipped: eq, unlocked: un,
+        stars: Math.max(0, Math.min(per - 1, (o.stars | 0))), awardedGames: Array.isArray(o.awardedGames) ? o.awardedGames.slice(-KEEP_GAMES) : [] };
+    },
+    locked(s, D) { return D.items.filter((i) => s.unlocked.indexOf(i.id) < 0); },
+    weight(i, D) { const r = D.rarities[i.rarity]; return r && r.weight > 0 ? r.weight : 1; },
+    pick(s, D, rnd) {
+      const pool = U.locked(s, D); if (!pool.length) return null;
+      const w = pool.map((i) => U.weight(i, D)), tot = w.reduce((a, b) => a + b, 0);
+      let r = (rnd || Math.random)() * tot;
+      for (let k = 0; k < pool.length; k++) { r -= w[k]; if (r < 0) return pool[k].id; }
+      return pool[pool.length - 1].id;
+    },
+    // game: {mode:'bot'|'two', id, result:'win'|'loss'|'draw'} -> {state, item, star, reason}; never changes s0
+    award(s0, game, D, rnd) {
+      if (!game || game.mode !== 'bot') return { state: s0, item: null, star: false, reason: 'two-player' };
+      if (!game.id || s0.awardedGames.indexOf(game.id) >= 0) return { state: s0, item: null, star: false, reason: 'already' };
+      const s = JSON.parse(JSON.stringify(s0)), per = D.starsPerUnlock || 3;
+      s.awardedGames.push(game.id); if (s.awardedGames.length > KEEP_GAMES) s.awardedGames.shift();
+      if (!U.locked(s, D).length) { s.stars = 0; return { state: s, item: null, star: false, reason: 'all-unlocked' }; }
+      let item = null, star = false, reason;
+      if (game.result === 'win') { item = U.pick(s, D, rnd); reason = 'win'; }
+      else { star = true; s.stars++; reason = 'star'; if (s.stars >= per) { s.stars = 0; item = U.pick(s, D, rnd); reason = 'stars'; } }
+      if (item) s.unlocked.push(item);
+      return { state: s, item, star, reason };
+    },
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = U; else root.AriaUnlocks = U;
+})(this);
+</script>
+<script id="avatars">
+const ARIA_AVATARS={"v":1,"canvas":2048,"mini":[304,150,1440],"slots":[{"id":"head","label":"Hats & crowns","emoji":"👑","z":80},{"id":"eyes","label":"Glasses","emoji":"👓","z":70},{"id":"ears","label":"Earrings","emoji":"💖","z":60},{"id":"neck","label":"Necklaces & bows","emoji":"🎀","z":50},{"id":"body","label":"Tutus & skirts","emoji":"🩰","z":30},{"id":"wrist","label":"Bracelets","emoji":"💫","z":45},{"id":"feet","label":"Shoes","emoji":"👟","z":40},{"id":"back","label":"Wings & bags","emoji":"🦋","z":10}],"rarities":{"common":{"weight":6,"label":"Common"},"rare":{"weight":3,"label":"Rare"},"epic":{"weight":2,"label":"Epic"},"legendary":{"weight":1,"label":"Legendary"}},"worlds":{"candy-castle":{"name":"Candy Castle","theme":"candy"},"enchanted-forest":{"name":"Enchanted Forest","theme":"forest"},"under-the-sea":{"name":"Under the Sea","theme":"sea"},"starry-night-space":{"name":"Starry Night Space","theme":"space"},"rainbow-unicorn-meadow":{"name":"Rainbow Unicorn Meadow","theme":"meadow"}},"starsPerUnlock":3,"defaults":{"character":"unicorn","equipped":{"head":"flower-crown"}},"characters":[{"id":"gummy-bear","name":"Gummy Bear","world":"candy-castle","z":20,"box":[464,272,1104,1632],"mini":true},{"id":"gumdrop-princess","name":"Gumdrop Princess","world":"candy-castle","z":20,"box":[448,192,1152,1712],"mini":true},{"id":"forest-fox","name":"Forest Fox","world":"enchanted-forest","z":20,"box":[448,144,1168,1760],"mini":true},{"id":"mushroom-sprite","name":"Mushroom Sprite","world":"enchanted-forest","z":20,"box":[416,256,1216,1648],"mini":true},{"id":"mermaid","name":"Mermaid","world":"under-the-sea","z":20,"box":[464,192,1136,1744],"mini":true},{"id":"octopus","name":"Baby Octopus","world":"under-the-sea","z":20,"box":[528,240,992,1680],"mini":true},{"id":"astronaut","name":"Little Astronaut","world":"starry-night-space","z":20,"box":[432,272,1136,1632],"mini":true},{"id":"alien","name":"Friendly Alien","world":"starry-night-space","z":20,"box":[496,144,1056,1760],"mini":true},{"id":"unicorn","name":"Baby Unicorn","world":"rainbow-unicorn-meadow","z":20,"box":[528,112,1040,1792],"mini":true,"front":{"id":"unicorn-front","z":85,"box":[912,112,224,288],"mini":true}},{"id":"pegasus","name":"Baby Pegasus","world":"rainbow-unicorn-meadow","z":20,"box":[432,208,1184,1696],"mini":true}],"items":[{"id":"candy-crown","name":"Candy Crown","slot":"head","z":80,"rarity":"epic","world":"candy-castle","box":[848,160,352,336],"mini":true},{"id":"cupcake-hat","name":"Cupcake Hat","slot":"head","z":80,"rarity":"common","world":"candy-castle","box":[896,160,256,336],"mini":true},{"id":"lollipop-earrings","name":"Lollipop Earrings","slot":"ears","z":60,"rarity":"common","world":"candy-castle","box":[624,400,800,272],"mini":true},{"id":"sprinkle-sunglasses","name":"Sprinkle Sunglasses","slot":"eyes","z":70,"rarity":"rare","world":"candy-castle","box":[640,672,768,352],"mini":true},{"id":"candy-bead-necklace","name":"Candy Bead Necklace","slot":"neck","z":50,"rarity":"common","world":"candy-castle","box":[800,1136,448,240],"mini":true},{"id":"checkered-bow-tie","name":"Checkered Bow Tie","slot":"neck","z":50,"rarity":"rare","world":"candy-castle","box":[848,1072,352,272],"mini":true},{"id":"peppermint-bracelet","name":"Peppermint Bracelet","slot":"wrist","z":45,"rarity":"common","world":"candy-castle","box":[576,1376,896,128],"mini":true},{"id":"lollipop-backpack","name":"Lollipop Backpack","slot":"back","z":10,"rarity":"rare","world":"candy-castle","box":[560,944,928,816],"mini":true},{"id":"jelly-shoes","name":"Jelly Shoes","slot":"feet","z":40,"rarity":"rare","world":"candy-castle","box":[672,1616,704,320],"mini":false},{"id":"cupcake-tutu","name":"Cupcake Tutu","slot":"body","z":30,"rarity":"epic","world":"candy-castle","box":[768,1408,512,368],"mini":true},{"id":"leaf-crown","name":"Leaf Crown","slot":"head","z":80,"rarity":"rare","world":"enchanted-forest","box":[768,176,512,320],"mini":true},{"id":"acorn-cap","name":"Acorn Cap","slot":"head","z":80,"rarity":"common","world":"enchanted-forest","box":[832,160,384,336],"mini":true},{"id":"berry-earrings","name":"Berry Earrings","slot":"ears","z":60,"rarity":"common","world":"enchanted-forest","box":[608,400,832,272],"mini":true},{"id":"ladybug-clips","name":"Ladybug Clips","slot":"ears","z":60,"rarity":"rare","world":"enchanted-forest","box":[592,336,864,192],"mini":true},{"id":"leafy-glasses","name":"Leafy Glasses","slot":"eyes","z":70,"rarity":"common","world":"enchanted-forest","box":[624,672,800,352],"mini":true},{"id":"golden-pawn-locket","name":"Golden Pawn Locket","slot":"neck","z":50,"rarity":"epic","world":"enchanted-forest","box":[800,1136,448,384],"mini":true},{"id":"vine-bracelet","name":"Vine Bracelet","slot":"wrist","z":45,"rarity":"common","world":"enchanted-forest","box":[576,1376,896,128],"mini":true},{"id":"leaf-fairy-wings","name":"Leaf Fairy Wings","slot":"back","z":10,"rarity":"legendary","world":"enchanted-forest","box":[304,512,1440,1328],"mini":true},{"id":"mushroom-boots","name":"Mushroom Boots","slot":"feet","z":40,"rarity":"rare","world":"enchanted-forest","box":[672,1616,704,320],"mini":false},{"id":"petal-skirt","name":"Petal Skirt","slot":"body","z":30,"rarity":"rare","world":"enchanted-forest","box":[768,1408,512,368],"mini":true},{"id":"pearl-tiara","name":"Pearl Tiara","slot":"head","z":80,"rarity":"epic","world":"under-the-sea","box":[768,224,512,272],"mini":true},{"id":"seashell-earrings","name":"Seashell Earrings","slot":"ears","z":60,"rarity":"common","world":"under-the-sea","box":[624,400,800,272],"mini":true},{"id":"bubble-goggles","name":"Bubble Goggles","slot":"eyes","z":70,"rarity":"rare","world":"under-the-sea","box":[624,704,800,288],"mini":true},{"id":"pearl-shell-necklace","name":"Pearl Shell Necklace","slot":"neck","z":50,"rarity":"rare","world":"under-the-sea","box":[784,1136,480,320],"mini":true},{"id":"wave-bow","name":"Wave Bow","slot":"neck","z":50,"rarity":"common","world":"under-the-sea","box":[880,1072,288,272],"mini":true},{"id":"coral-bracelet","name":"Coral Bracelet","slot":"wrist","z":45,"rarity":"common","world":"under-the-sea","box":[576,1376,896,144],"mini":true},{"id":"turtle-backpack","name":"Turtle Backpack","slot":"back","z":10,"rarity":"rare","world":"under-the-sea","box":[640,928,768,832],"mini":true},{"id":"starfish-slippers","name":"Starfish Slippers","slot":"feet","z":40,"rarity":"common","world":"under-the-sea","box":[672,1616,704,320],"mini":false},{"id":"pearl-slippers","name":"Pearl Ballet Slippers","slot":"feet","z":40,"rarity":"epic","world":"under-the-sea","box":[672,1616,704,320],"mini":false},{"id":"bubble-tutu","name":"Bubble Tutu","slot":"body","z":30,"rarity":"rare","world":"under-the-sea","box":[736,1408,576,368],"mini":true},{"id":"star-tiara","name":"Star Tiara","slot":"head","z":80,"rarity":"rare","world":"starry-night-space","box":[768,192,512,304],"mini":true},{"id":"moon-earrings","name":"Moon Earrings","slot":"ears","z":60,"rarity":"rare","world":"starry-night-space","box":[608,400,832,272],"mini":true},{"id":"star-glasses","name":"Star Glasses","slot":"eyes","z":70,"rarity":"common","world":"starry-night-space","box":[640,672,768,352],"mini":true},{"id":"galaxy-visor","name":"Galaxy Visor","slot":"eyes","z":70,"rarity":"epic","world":"starry-night-space","box":[608,672,832,352],"mini":true},{"id":"planet-necklace","name":"Planet Necklace","slot":"neck","z":50,"rarity":"rare","world":"starry-night-space","box":[800,1136,448,256],"mini":true},{"id":"comet-bracelet","name":"Comet Bracelet","slot":"wrist","z":45,"rarity":"rare","world":"starry-night-space","box":[576,1376,896,144],"mini":true},{"id":"rocket-backpack","name":"Rocket Backpack","slot":"back","z":10,"rarity":"epic","world":"starry-night-space","box":[608,928,832,832],"mini":true},{"id":"galaxy-cape","name":"Galaxy Cape","slot":"back","z":10,"rarity":"legendary","world":"starry-night-space","box":[448,1072,1152,928],"mini":true},{"id":"star-booties","name":"Star Booties","slot":"feet","z":40,"rarity":"common","world":"starry-night-space","starter":true,"box":[672,1616,704,320],"mini":false},{"id":"moon-star-tutu","name":"Moon & Star Tutu","slot":"body","z":30,"rarity":"rare","world":"starry-night-space","box":[720,1408,608,368],"mini":true},{"id":"flower-crown","name":"Flower Crown","slot":"head","z":80,"rarity":"common","world":"rainbow-unicorn-meadow","starter":true,"box":[768,176,512,320],"mini":true},{"id":"rainbow-crown","name":"Rainbow Crown","slot":"head","z":80,"rarity":"legendary","world":"rainbow-unicorn-meadow","box":[800,160,448,336],"mini":true},{"id":"heart-earrings","name":"Heart Earrings","slot":"ears","z":60,"rarity":"common","world":"rainbow-unicorn-meadow","box":[608,400,832,272],"mini":true},{"id":"rainbow-heart-glasses","name":"Rainbow Heart Glasses","slot":"eyes","z":70,"rarity":"rare","world":"rainbow-unicorn-meadow","box":[672,672,720,352],"mini":true},{"id":"rainbow-bow","name":"Rainbow Bow","slot":"neck","z":50,"rarity":"common","world":"rainbow-unicorn-meadow","starter":true,"box":[880,1072,288,272],"mini":true},{"id":"unicorn-charm-bracelet","name":"Unicorn Charm Bracelet","slot":"wrist","z":45,"rarity":"rare","world":"rainbow-unicorn-meadow","box":[576,1376,896,144],"mini":true},{"id":"flower-bracelet","name":"Flower Bracelet","slot":"wrist","z":45,"rarity":"common","world":"rainbow-unicorn-meadow","box":[576,1376,896,128],"mini":true},{"id":"rainbow-wings","name":"Rainbow Wings","slot":"back","z":10,"rarity":"legendary","world":"rainbow-unicorn-meadow","box":[272,608,1504,1136],"mini":true},{"id":"rainbow-boots","name":"Rainbow Glitter Boots","slot":"feet","z":40,"rarity":"epic","world":"rainbow-unicorn-meadow","box":[672,1616,704,320],"mini":false},{"id":"rainbow-tutu","name":"Rainbow Tutu","slot":"body","z":30,"rarity":"rare","world":"rainbow-unicorn-meadow","box":[736,1408,576,368],"mini":true}]};
+// ===== Avatars: picker, dressing room, the small avatar, unlocks =====
+// ARIA_AVATARS is assets/avatars/avatars.json, inlined by build.js. Every layer is a trimmed box on one 2048 rig;
+// big layers (hd 2048 / sd 1024) load only when the picker or dressing room opens; the small avatar uses 256 px head-and-torso crops.
+const AriaAvatar = (function () {
+  const D = ARIA_AVATARS, BASE = 'assets/avatars/', KEY = 'ariaChess.avatar';     // one versioned save: see unlocks.js
+  const CH = {}, IT = {}; D.characters.forEach((c) => { CH[c.id] = c; }); D.items.forEach((i) => { IT[i.id] = i; });
+  const SLOTS = D.slots;                                      // tray order, labels and emoji come from the data (rig.json)
+  const $ = (id) => document.getElementById(id);
+  const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const level = () => (typeof AriaLite !== 'undefined' ? AriaLite.level() : 'full');
+  const sfx = (n) => { if (typeof AriaSfx !== 'undefined' && AriaSfx[n]) AriaSfx[n](); };
+
+  // ----- saved state (character, equipped outfit, unlocks, stars, awarded games) -----
+  let sv = AriaUnlocks.load(ls.get(KEY), D);
+  const av = { get char() { return sv.character; }, set char(v) { sv.character = v; }, get outfit() { return sv.equipped; } };
+  let un = sv;
+  const persist = () => ls.set(KEY, JSON.stringify(sv));
+  const saveAv = () => { persist(); redrawMinis(); };
+  const saveUn = () => persist();
+  persist();
+  const isUnlocked = (id) => un.unlocked.indexOf(id) >= 0;
+
+  // layers of a character + outfit in draw order: data z ascending, the front overlay (unicorn horn) always last
+  function layers(charId, outfit) {
+    const c = CH[charId], L = [{ k: 'c', id: c.id, z: c.z, box: c.box, mini: c.mini }];
+    Object.keys(outfit).forEach((s) => { const i = IT[outfit[s]]; if (i) L.push({ k: 'i', id: i.id, z: i.z, box: i.box, mini: i.mini }); });
+    L.sort((a, b) => a.z - b.z);
+    if (c.front) L.push({ k: 'c', id: c.front.id, z: c.front.z, box: c.front.box, mini: c.front.mini, front: true });
+    return L;
+  }
+  const loaded = {};
+  function img(src) {           // decoded before it is shown; a missing file just resolves null
+    if (loaded[src]) return loaded[src];
+    const im = new Image(); im.decoding = 'async'; im.draggable = false; im.alt = '';
+    loaded[src] = new Promise((ok) => { im.onload = () => { if (im.decode) im.decode().then(() => ok(im), () => ok(im)); else ok(im); }; im.onerror = () => { delete loaded[src]; ok(null); }; im.src = src; });
+    return loaded[src];
+  }
+  // ----- big stage -----
+  let res = 'sd';
+  function pickRes(el) { const px = (el.getBoundingClientRect().width || 400) * (window.devicePixelRatio || 1); res = level() === 'full' && px > 1150 ? 'hd' : 'sd'; return res; }
+  let stTok = 0;
+  function renderStage(el, charId, outfit) {
+    const tok = ++stTok, r = pickRes(el), L = layers(charId, outfit);
+    return Promise.all(L.map((l) => img(BASE + r + '/' + l.k + '/' + l.id + '.webp'))).then((ims) => {
+      if (tok !== stTok) return;
+      const frag = document.createDocumentFragment();
+      L.forEach((l, n) => { const src = ims[n]; if (!src) return; const im = src.cloneNode(); im.className = 'avl' + (l.front ? ' front' : ''); im.dataset.layer = l.id; im.dataset.z = l.z;
+        const s = im.style; s.left = (l.box[0] / 20.48) + '%'; s.top = (l.box[1] / 20.48) + '%'; s.width = (l.box[2] / 20.48) + '%'; s.height = (l.box[3] / 20.48) + '%'; s.zIndex = l.z; frag.appendChild(im); });
+      el.innerHTML = ''; el.appendChild(frag); el.dataset.char = charId;
+    });
+  }
+  // ----- small avatar (canvas, 256 px crops) -----
+  const minis = [];
+  function drawMini(cv) {
+    const L = layers(av.char, av.outfit).filter((l) => l.mini), tok = cv._tok = (cv._tok || 0) + 1;
+    return Promise.all(L.map((l) => img(BASE + 'mini/' + l.k + '/' + l.id + '.webp'))).then((ims) => {
+      if (tok !== cv._tok) return; const g = cv.getContext('2d'); g.clearRect(0, 0, 256, 256); ims.forEach((im) => { if (im) g.drawImage(im, 0, 0, 256, 256); }); cv.dataset.n = ims.filter(Boolean).length; cv.dataset.sig = av.char + '|' + L.map((l) => l.id).join(',');
+    });
+  }
+  function mini(host) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; cv.className = 'avmini'; if (host) host.appendChild(cv); minis.push(cv); drawMini(cv); return cv; }
+  function redrawMinis() { minis.forEach(drawMini); }
+
+  // ----- picker + dressing room -----
+  let mode = '', view = av.char, tab = SLOTS[0].id, onClose = null;
+  const order = D.characters.map((c) => c.id);
+  function open(m, cb) {
+    onClose = cb || null; view = av.char; mode = ''; $('avRoom').classList.remove('hidden'); sfx('menu_open'); setMode(m || 'pick');
+  }
+  function close() { $('avRoom').classList.add('hidden'); mode = ''; stTok++; $('avStage').innerHTML = ''; sfx('menu_close'); if (onClose) onClose(); }
+  function setMode(m) {
+    mode = m; const r = $('avRoom'); r.classList.toggle('pick', m === 'pick'); r.classList.toggle('dress', m === 'dress');
+    if (m === 'dress') { view = av.char; buildTray(); }
+    show(view, 0);
+  }
+  function show(id, dir) {
+    view = id; $('avName').textContent = CH[id].name;
+    $('avDots').innerHTML = order.map((c) => '<i class="' + (c === id ? 'on' : '') + '"></i>').join('');
+    const st = $('avStage');
+    if (dir && level() !== 'off' && st.animate) st.animate([{ transform: 'translateX(' + (dir * 30) + '%) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: level() === 'lite' ? 160 : 300, easing: 'ease-out' });
+    renderStage(st, id, mode === 'dress' ? av.outfit : av.outfit);
+    if (mode === 'pick') { const n = order.indexOf(id); [n - 1, n + 1].forEach((k) => { const c = CH[order[(k + order.length) % order.length]]; img(BASE + res + '/c/' + c.id + '.webp'); }); }   // the neighbours, for a smooth swipe
+  }
+  const step = (d) => { const n = order.indexOf(view); show(order[(n + d + order.length) % order.length], d); sfx('select'); };
+  function choose() { av.char = view; saveAv(); }
+  function buildTray() {
+    $('avProg').innerHTML = progressHTML();
+    $('avTabs').innerHTML = SLOTS.map((s) => '<button class="avtab' + (s.id === tab ? ' on' : '') + '" data-slot="' + s.id + '"><span>' + (s.emoji || '') + '</span><b>' + s.label + '</b></button>').join('');
+    $('avList').innerHTML = SLOTS.map((s) => '<section class="avsec" data-slot="' + s.id + '"><h3>' + (s.emoji || '') + ' ' + s.label + '</h3><div class="avgrid">' +
+      D.items.filter((i) => i.slot === s.id).sort((a, b) => (isUnlocked(b.id) - isUnlocked(a.id))).map((i) => { const u = isUnlocked(i.id);
+        return '<button class="avitem ' + i.rarity + (u ? '' : ' locked') + (av.outfit[i.slot] === i.id ? ' on' : '') + '" data-item="' + i.id + '" aria-label="' + i.name + (u ? '' : ' (locked)') + '" aria-pressed="' + (av.outfit[i.slot] === i.id) + '">' +
+          '<img src="' + BASE + 'icons/' + (u ? 'i/' : 'locked/') + i.id + '.webp" alt="" draggable="false" loading="lazy">' + (u ? '' : '<span class="lock">\u{1F512}</span>') + '<span class="tick">\u2714</span></button>'; }).join('') + '</div></section>').join('');
+  }
+  function progressHTML() {
+    const n = un.unlocked.length, all = D.items.length;
+    if (n >= all) return '<div class="avstars">\u{1F31F} You have every treasure! (' + n + '/' + all + ')</div>';
+    let st = ''; for (let k = 0; k < D.starsPerUnlock; k++) st += '<span class="' + (k < un.stars ? 'on' : '') + '">\u2605</span>';
+    return '<div class="avstars">' + st + '<small>' + n + ' / ' + all + ' treasures</small></div><div class="avtip">Win vs the bot for a new treasure! ' + D.starsPerUnlock + ' \u2605 = a surprise too.</div>';
+  }
+  function toggle(id) {
+    const i = IT[id]; if (!i || !isUnlocked(id)) return false;
+    if (av.outfit[i.slot] === id) { delete av.outfit[i.slot]; sfx('land'); } else { av.outfit[i.slot] = id; sfx('select'); }
+    saveAv();
+    if (mode) { renderStage($('avStage'), view, av.outfit); document.querySelectorAll('.avitem').forEach((b) => { const on = av.outfit[IT[b.dataset.item].slot] === b.dataset.item; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+    return true;
+  }
+  let hintT = 0;
+  function hint(btn) {
+    const h = $('avHint'); h.classList.remove('hidden'); sfx('illegal');
+    if (btn && h.animate && level() !== 'off') h.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.06)' }, { transform: 'scale(1)', opacity: 1 }], { duration: 300 });
+    clearTimeout(hintT); hintT = setTimeout(() => h.classList.add('hidden'), 2200);
+  }
+  function wire() {
+    $('avX').addEventListener('click', close);
+    $('avDone').addEventListener('click', close);
+    $('avPrev').addEventListener('click', () => step(-1));
+    $('avNext').addEventListener('click', () => step(1));
+    $('avChoose').addEventListener('click', () => { choose(); close(); });
+    $('avDress').addEventListener('click', () => { choose(); setMode('dress'); });
+    $('avFriends').addEventListener('click', () => setMode('pick'));
+    $('avTabs').addEventListener('click', (e) => { const b = e.target.closest('.avtab'); if (!b) return; tab = b.dataset.slot;
+      document.querySelectorAll('.avtab').forEach((t) => t.classList.toggle('on', t === b));
+      const sec = document.querySelector('.avsec[data-slot="' + tab + '"]'); const list = $('avList'); list.scrollTop = sec.offsetTop - list.offsetTop; });
+    $('avList').addEventListener('click', (e) => { const b = e.target.closest('.avitem'); if (!b) return; if (b.classList.contains('locked')) hint(b); else toggle(b.dataset.item); });
+    let sx = null; const st = $('avStage');
+    st.addEventListener('pointerdown', (e) => { sx = e.clientX; });
+    st.addEventListener('pointerup', (e) => { if (sx === null || mode !== 'pick') return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1); });
+    document.addEventListener('keydown', (e) => { if (mode !== 'pick') return; if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Escape') close(); });
+    $('ulWear').addEventListener('click', () => { const id = $('unlockPop').dataset.item; const i = IT[id]; if (i) { av.outfit[i.slot] = id; saveAv(); } hideUnlock(); });
+    $('ulLater').addEventListener('click', hideUnlock);
+  }
+  // ----- unlocks -----
+  function award(game) { const r = AriaUnlocks.award(sv, game, D); if (r.state !== sv) { sv = un = r.state; saveUn(); } return r; }
+  function showUnlock(id) {
+    const i = IT[id]; if (!i) return;
+    const p = $('unlockPop'); p.dataset.item = id;
+    $('ulIcon').src = BASE + 'icons/i/' + id + '.webp'; $('ulName').textContent = i.name; $('ulRar').textContent = (D.rarities[i.rarity] && D.rarities[i.rarity].label) || i.rarity; $('ulRar').className = 'ulrar ' + i.rarity;
+    p.classList.remove('hidden'); sfx('unlock');
+    if (window.AriaConfetti) window.AriaConfetti(Math.min(140, 60 + 20 * (Object.keys(D.rarities).indexOf(i.rarity) + 1)));
+  }
+  function hideUnlock() { $('unlockPop').classList.add('hidden'); }
+  function starsText() {
+    if (un.unlocked.length >= D.items.length) return '\u{1F31F} Every treasure unlocked!';
+    let st = ''; for (let k = 0; k < D.starsPerUnlock; k++) st += k < un.stars ? '\u2605' : '\u2606';
+    return st + '  ' + (un.stars ? (D.starsPerUnlock - un.stars) + ' more \u2605 for a surprise!' : 'Win to unlock a treasure!');
+  }
+  if (document.readyState !== 'loading') wire(); else document.addEventListener('DOMContentLoaded', wire);
+  return { data: D, layers, renderStage, mini, redrawMinis, open, close, setMode, show, step, toggle, award, showUnlock, hideUnlock, starsText,
+    getChar: () => av.char, getOutfit: () => Object.assign({}, av.outfit), unlocks: () => JSON.parse(JSON.stringify(un)), isUnlocked, res: () => res, mode: () => mode,
+    save: () => JSON.parse(JSON.stringify(sv)), _load(o) { sv = un = AriaUnlocks.load(o, D); persist(); redrawMinis(); } };
 })();
 </script>
 <script id="audio">
@@ -1250,6 +1567,7 @@ const AriaAudio = (function () {
   // ----- wire the game's sound hooks to the engine -----
   const H = AriaSfx.handlers;
   ['select', 'land', 'capture', 'check', 'promote', 'win', 'draw', 'button', 'menu_open', 'menu_close', 'undo', 'illegal', 'theme_switch'].forEach((n) => { H[n] = () => sfx(n); });
+  H.unlock = () => sfx('promote');           // an avatar treasure unlocked: the magic rising sparkle
   H.move = (p) => sfx(p === 'n' ? 'move_knight' : 'move');
   H.musicStart = () => { wantMusic = true; startMusic(1); };
   H.musicStop = () => { wantMusic = false; stopMusic(0.3); };
@@ -1945,6 +2263,8 @@ const AriaTitleFx = (function () {
     }
   }
 
+  const humanSide = () => (mode === 'bot' ? side : 'w');     // the small avatar sits on Aria's tray (White in two-player games)
+  const trayAv = AriaAvatar.mini(null);
   function renderTrays() {
     const topSide = orient === 'w' ? 'b' : 'w', botSide = orient === 'w' ? 'w' : 'b';
     const total = (c) => moves.reduce((a, m) => a + (m.capture && Chess.colorOf(m.piece) === c ? VALS[m.capture.toLowerCase()] : 0), 0);
@@ -1952,12 +2272,13 @@ const AriaTitleFx = (function () {
       const caps = moves.filter((m) => m.capture && Chess.colorOf(m.piece) === c).map((m) => m.capture)
         .sort((a, b) => VALS[b.toLowerCase()] - VALS[a.toLowerCase()]);
       const adv = total(c) - total(Chess.other(c));
-      const sig = c + ':' + caps.join('') + ':' + adv + ':' + artSig();
+      const sig = c + ':' + caps.join('') + ':' + adv + ':' + artSig() + ':' + humanSide();
       if (el._sig === sig) return; el._sig = sig;
       el.className = 'tray ' + pos + (c === 'b' ? ' bk' : '');
       el.innerHTML = '<span class="who"></span><span class="caps">' + (caps.length ? caps.map((p) => '<span class="cap">' + pieceMarkup(codeOf(p), null, true) + '</span>').join('') : '<span class="none"></span>') + '</span>' + (adv > 0 ? '<span class="adv">+' + adv + '</span>' : '');
     };
     fill($('trayTop'), topSide, 'top'); fill($('trayBottom'), botSide, 'bottom');
+    [[$('trayTop'), topSide], [$('trayBottom'), botSide]].forEach((p) => { const w = p[0].querySelector('.who'); if (w && p[1] === humanSide()) { w.classList.add('av'); if (trayAv.parentNode !== w) w.appendChild(trayAv); } });
   }
   function renderAll() { render(); renderChrome(); renderTrays(); }
 
@@ -2090,6 +2411,7 @@ const AriaTitleFx = (function () {
         { duration: dur, delay: Math.random() * 500, easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' }).finished.catch(() => {}).then(() => d.remove());
     }
   }
+  window.AriaConfetti = confetti;
   const clearConfetti = () => { $('confetti').innerHTML = ''; };
   // brief light flash (capture / check / win). Opacity-only animation, skipped for reduced motion.
   function lightFlash(kind, ms) {
@@ -2174,6 +2496,13 @@ const AriaTitleFx = (function () {
     $('winEm').textContent = em; candy($('winTitle'), title); $('winText').textContent = text;
     await sleep(reduced() ? 0 : 500);
     $('win').classList.remove('hidden');
+    // avatar treasures: only games against the bot count
+    $('winStars').classList.toggle('hidden', mode !== 'bot');
+    if (mode === 'bot') {
+      const r = AriaAvatar.award({ mode, id: gid, result: s.status === 'checkmate' ? (s.winner === side ? 'win' : 'loss') : 'draw' });
+      $('winStars').textContent = (r.star && !r.item ? '\u2B50 You earned a star!  ' : '') + AriaAvatar.starsText();
+      if (r.item) setTimeout(() => AriaAvatar.showUnlock(r.item), reduced() ? 200 : 900);
+    }
   }
   function hideWin() { $('win').classList.add('hidden'); clearConfetti(); }
 
@@ -2235,8 +2564,11 @@ const AriaTitleFx = (function () {
   }
 
   // ================= save / load =================
+  // each game has an id, so an avatar treasure is awarded once per game (resume / undo + replay can't award twice)
+  let gid = '';
+  const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   function save() {
-    LS.set(SAVE_KEY, JSON.stringify({ v: 1, mode, level, side, flip, theme: themeId, startFEN, fen: Chess.toFEN(state), moves: moves.map((m) => Chess.moveToUCI(m)), savedAt: Date.now() }));
+    LS.set(SAVE_KEY, JSON.stringify({ v: 1, mode, level, side, flip, theme: themeId, startFEN, fen: Chess.toFEN(state), moves: moves.map((m) => Chess.moveToUCI(m)), gid, savedAt: Date.now() }));
   }
   function loadSave() {
     try {
@@ -2249,7 +2581,7 @@ const AriaTitleFx = (function () {
   function restore(sv) {
     dispState = null; dispStatus = null;
     const o = sv.o; mode = o.mode === 'bot' ? 'bot' : 'two'; level = ['beginner', 'easy', 'medium', 'hard'].includes(o.level) ? o.level : 'easy'; side = o.side === 'b' ? 'b' : 'w'; flip = !!o.flip;
-    startFEN = o.startFEN; states = sv.ss; moves = sv.ms; keys = sv.ks; state = states[states.length - 1]; lastMove = moves[moves.length - 1] || null;
+    gid = o.gid || newGid(); startFEN = o.startFEN; states = sv.ss; moves = sv.ms; keys = sv.ks; state = states[states.length - 1]; lastMove = moves[moves.length - 1] || null;
     selected = null; targets = []; busy = false; thinking = false; pendingPromo = null; botToken++; status = computeStatus(); orient = computeOrient();
     hideWin(); renderAll();
   }
@@ -2257,7 +2589,7 @@ const AriaTitleFx = (function () {
   // ================= new game / menu =================
   function resetGame(fen) {
     dispState = null; dispStatus = null;
-    startFEN = fen || Chess.START_FEN; const s0 = Chess.parseFEN(startFEN);
+    gid = newGid(); startFEN = fen || Chess.START_FEN; const s0 = Chess.parseFEN(startFEN);
     states = [s0]; moves = []; keys = [Chess.positionKey(s0)]; state = s0; lastMove = null; selected = null; targets = [];
     busy = false; thinking = false; pendingPromo = null; botToken++; hideWin(); $('promo').classList.add('hidden');
     status = computeStatus(); orient = computeOrient(); renderAll();
@@ -2333,6 +2665,8 @@ const AriaTitleFx = (function () {
   $('tBot').addEventListener('click', () => openMenu('bot'));
   $('tTwo').addEventListener('click', () => openMenu('two'));
   $('tThemes').addEventListener('click', openThemes);
+  $('tDress').addEventListener('click', () => AriaAvatar.open('pick'));
+  AriaAvatar.mini($('keepAv')); AriaAvatar.mini($('dressAv'));
   $('homeBtn').addEventListener('click', () => { if (!busy) showTitle(); });
   $('tMute').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); syncAudio(); });
   $('menuBtn').addEventListener('click', () => { if (!busy) openMenu(false); });
@@ -2342,7 +2676,7 @@ const AriaTitleFx = (function () {
   $('winLook').addEventListener('click', () => { hideWin(); renderAll(); });
   $('muteBtn').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); syncAudio(); });
   // the button pip plays for every button except the ones that make a sound of their own
-  const OWN_SOUND = '#menuBtn,#newGame,#closeMenu,#menuX,#themeBtn,#themeDone,#themeX,#tThemes,#tBot,#tTwo,#tKeep,#undoBtn,#homeBtn,#winAgain,.tcard';
+  const OWN_SOUND = '#menuBtn,#newGame,#closeMenu,#menuX,#themeBtn,#themeDone,#themeX,#tThemes,#tBot,#tTwo,#tKeep,#undoBtn,#homeBtn,#winAgain,.tcard,#tDress,#avX,#avDone,#avPrev,#avNext,#avDress,.avitem,#avFriends';
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && !b.matches(OWN_SOUND)) AriaSfx.button(); }, true);
 
   // ================= themes =================
@@ -2514,7 +2848,7 @@ const AriaTitleFx = (function () {
     getState: () => state, getFEN: () => Chess.toFEN(state), getStatus: () => status, getMoveLog: () => moves.map((m) => Chess.moveToUCI(m)), getStartFEN: () => startFEN,
     loadFEN(fen) { resetGame(fen); closeMenu(true); save(); }, newGame: () => resetGame(), playMove, render: renderAll, startGame, doUndo, undoCount,
     isBusy: () => busy || thinking, isThinking: () => thinking, getMode: () => mode, getLevel: () => level, getSide: () => side, getOrient: () => orient,
-    getTheme: () => themeId, applyTheme, fxLog, showTitle, hideTitle, isTitleOpen: () => titleOpen, titleFx: () => AriaTitleFx.stats(), getEffects: () => ({ mode: AriaLite.mode(), level: AriaLite.level(), reason: AriaLite.reason(), fps: AriaLite.fps(), particleMax: AriaParticles.stats().max, title: AriaTitleFx.stats() }), getAppH: () => parseFloat(root.style.getPropertyValue('--app-h')), aiMode: () => aiMode, getSquarePx: sqPx, hasWorker: () => !!worker, artReady: null, loadAllArt,
+    getTheme: () => themeId, getGameId: () => gid, applyTheme, fxLog, showTitle, hideTitle, isTitleOpen: () => titleOpen, titleFx: () => AriaTitleFx.stats(), getEffects: () => ({ mode: AriaLite.mode(), level: AriaLite.level(), reason: AriaLite.reason(), fps: AriaLite.fps(), particleMax: AriaParticles.stats().max, title: AriaTitleFx.stats() }), getAppH: () => parseFloat(root.style.getPropertyValue('--app-h')), aiMode: () => aiMode, getSquarePx: sqPx, hasWorker: () => !!worker, artReady: null, loadAllArt,
   };
 
   // ================= boot =================

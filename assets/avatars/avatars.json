@@ -1,0 +1,1004 @@
+{
+ "v": 1,
+ "canvas": 2048,
+ "mini": [
+  304,
+  150,
+  1440
+ ],
+ "slots": [
+  {
+   "id": "head",
+   "label": "Hats & crowns",
+   "emoji": "👑",
+   "z": 80
+  },
+  {
+   "id": "eyes",
+   "label": "Glasses",
+   "emoji": "👓",
+   "z": 70
+  },
+  {
+   "id": "ears",
+   "label": "Earrings",
+   "emoji": "💖",
+   "z": 60
+  },
+  {
+   "id": "neck",
+   "label": "Necklaces & bows",
+   "emoji": "🎀",
+   "z": 50
+  },
+  {
+   "id": "body",
+   "label": "Tutus & skirts",
+   "emoji": "🩰",
+   "z": 30
+  },
+  {
+   "id": "wrist",
+   "label": "Bracelets",
+   "emoji": "💫",
+   "z": 45
+  },
+  {
+   "id": "feet",
+   "label": "Shoes",
+   "emoji": "👟",
+   "z": 40
+  },
+  {
+   "id": "back",
+   "label": "Wings & bags",
+   "emoji": "🦋",
+   "z": 10
+  }
+ ],
+ "rarities": {
+  "common": {
+   "weight": 6,
+   "label": "Common"
+  },
+  "rare": {
+   "weight": 3,
+   "label": "Rare"
+  },
+  "epic": {
+   "weight": 2,
+   "label": "Epic"
+  },
+  "legendary": {
+   "weight": 1,
+   "label": "Legendary"
+  }
+ },
+ "worlds": {
+  "candy-castle": {
+   "name": "Candy Castle",
+   "theme": "candy"
+  },
+  "enchanted-forest": {
+   "name": "Enchanted Forest",
+   "theme": "forest"
+  },
+  "under-the-sea": {
+   "name": "Under the Sea",
+   "theme": "sea"
+  },
+  "starry-night-space": {
+   "name": "Starry Night Space",
+   "theme": "space"
+  },
+  "rainbow-unicorn-meadow": {
+   "name": "Rainbow Unicorn Meadow",
+   "theme": "meadow"
+  }
+ },
+ "starsPerUnlock": 3,
+ "defaults": {
+  "character": "unicorn",
+  "equipped": {
+   "head": "flower-crown"
+  }
+ },
+ "characters": [
+  {
+   "id": "gummy-bear",
+   "name": "Gummy Bear",
+   "world": "candy-castle",
+   "z": 20,
+   "box": [
+    464,
+    272,
+    1104,
+    1632
+   ],
+   "mini": true
+  },
+  {
+   "id": "gumdrop-princess",
+   "name": "Gumdrop Princess",
+   "world": "candy-castle",
+   "z": 20,
+   "box": [
+    448,
+    192,
+    1152,
+    1712
+   ],
+   "mini": true
+  },
+  {
+   "id": "forest-fox",
+   "name": "Forest Fox",
+   "world": "enchanted-forest",
+   "z": 20,
+   "box": [
+    448,
+    144,
+    1168,
+    1760
+   ],
+   "mini": true
+  },
+  {
+   "id": "mushroom-sprite",
+   "name": "Mushroom Sprite",
+   "world": "enchanted-forest",
+   "z": 20,
+   "box": [
+    416,
+    256,
+    1216,
+    1648
+   ],
+   "mini": true
+  },
+  {
+   "id": "mermaid",
+   "name": "Mermaid",
+   "world": "under-the-sea",
+   "z": 20,
+   "box": [
+    464,
+    192,
+    1136,
+    1744
+   ],
+   "mini": true
+  },
+  {
+   "id": "octopus",
+   "name": "Baby Octopus",
+   "world": "under-the-sea",
+   "z": 20,
+   "box": [
+    528,
+    240,
+    992,
+    1680
+   ],
+   "mini": true
+  },
+  {
+   "id": "astronaut",
+   "name": "Little Astronaut",
+   "world": "starry-night-space",
+   "z": 20,
+   "box": [
+    432,
+    272,
+    1136,
+    1632
+   ],
+   "mini": true
+  },
+  {
+   "id": "alien",
+   "name": "Friendly Alien",
+   "world": "starry-night-space",
+   "z": 20,
+   "box": [
+    496,
+    144,
+    1056,
+    1760
+   ],
+   "mini": true
+  },
+  {
+   "id": "unicorn",
+   "name": "Baby Unicorn",
+   "world": "rainbow-unicorn-meadow",
+   "z": 20,
+   "box": [
+    528,
+    112,
+    1040,
+    1792
+   ],
+   "mini": true,
+   "front": {
+    "id": "unicorn-front",
+    "z": 85,
+    "box": [
+     912,
+     112,
+     224,
+     288
+    ],
+    "mini": true
+   }
+  },
+  {
+   "id": "pegasus",
+   "name": "Baby Pegasus",
+   "world": "rainbow-unicorn-meadow",
+   "z": 20,
+   "box": [
+    432,
+    208,
+    1184,
+    1696
+   ],
+   "mini": true
+  }
+ ],
+ "items": [
+  {
+   "id": "candy-crown",
+   "name": "Candy Crown",
+   "slot": "head",
+   "z": 80,
+   "rarity": "epic",
+   "world": "candy-castle",
+   "box": [
+    848,
+    160,
+    352,
+    336
+   ],
+   "mini": true
+  },
+  {
+   "id": "cupcake-hat",
+   "name": "Cupcake Hat",
+   "slot": "head",
+   "z": 80,
+   "rarity": "common",
+   "world": "candy-castle",
+   "box": [
+    896,
+    160,
+    256,
+    336
+   ],
+   "mini": true
+  },
+  {
+   "id": "lollipop-earrings",
+   "name": "Lollipop Earrings",
+   "slot": "ears",
+   "z": 60,
+   "rarity": "common",
+   "world": "candy-castle",
+   "box": [
+    624,
+    400,
+    800,
+    272
+   ],
+   "mini": true
+  },
+  {
+   "id": "sprinkle-sunglasses",
+   "name": "Sprinkle Sunglasses",
+   "slot": "eyes",
+   "z": 70,
+   "rarity": "rare",
+   "world": "candy-castle",
+   "box": [
+    640,
+    672,
+    768,
+    352
+   ],
+   "mini": true
+  },
+  {
+   "id": "candy-bead-necklace",
+   "name": "Candy Bead Necklace",
+   "slot": "neck",
+   "z": 50,
+   "rarity": "common",
+   "world": "candy-castle",
+   "box": [
+    800,
+    1136,
+    448,
+    240
+   ],
+   "mini": true
+  },
+  {
+   "id": "checkered-bow-tie",
+   "name": "Checkered Bow Tie",
+   "slot": "neck",
+   "z": 50,
+   "rarity": "rare",
+   "world": "candy-castle",
+   "box": [
+    848,
+    1072,
+    352,
+    272
+   ],
+   "mini": true
+  },
+  {
+   "id": "peppermint-bracelet",
+   "name": "Peppermint Bracelet",
+   "slot": "wrist",
+   "z": 45,
+   "rarity": "common",
+   "world": "candy-castle",
+   "box": [
+    576,
+    1376,
+    896,
+    128
+   ],
+   "mini": true
+  },
+  {
+   "id": "lollipop-backpack",
+   "name": "Lollipop Backpack",
+   "slot": "back",
+   "z": 10,
+   "rarity": "rare",
+   "world": "candy-castle",
+   "box": [
+    560,
+    944,
+    928,
+    816
+   ],
+   "mini": true
+  },
+  {
+   "id": "jelly-shoes",
+   "name": "Jelly Shoes",
+   "slot": "feet",
+   "z": 40,
+   "rarity": "rare",
+   "world": "candy-castle",
+   "box": [
+    672,
+    1616,
+    704,
+    320
+   ],
+   "mini": false
+  },
+  {
+   "id": "cupcake-tutu",
+   "name": "Cupcake Tutu",
+   "slot": "body",
+   "z": 30,
+   "rarity": "epic",
+   "world": "candy-castle",
+   "box": [
+    768,
+    1408,
+    512,
+    368
+   ],
+   "mini": true
+  },
+  {
+   "id": "leaf-crown",
+   "name": "Leaf Crown",
+   "slot": "head",
+   "z": 80,
+   "rarity": "rare",
+   "world": "enchanted-forest",
+   "box": [
+    768,
+    176,
+    512,
+    320
+   ],
+   "mini": true
+  },
+  {
+   "id": "acorn-cap",
+   "name": "Acorn Cap",
+   "slot": "head",
+   "z": 80,
+   "rarity": "common",
+   "world": "enchanted-forest",
+   "box": [
+    832,
+    160,
+    384,
+    336
+   ],
+   "mini": true
+  },
+  {
+   "id": "berry-earrings",
+   "name": "Berry Earrings",
+   "slot": "ears",
+   "z": 60,
+   "rarity": "common",
+   "world": "enchanted-forest",
+   "box": [
+    608,
+    400,
+    832,
+    272
+   ],
+   "mini": true
+  },
+  {
+   "id": "ladybug-clips",
+   "name": "Ladybug Clips",
+   "slot": "ears",
+   "z": 60,
+   "rarity": "rare",
+   "world": "enchanted-forest",
+   "box": [
+    592,
+    336,
+    864,
+    192
+   ],
+   "mini": true
+  },
+  {
+   "id": "leafy-glasses",
+   "name": "Leafy Glasses",
+   "slot": "eyes",
+   "z": 70,
+   "rarity": "common",
+   "world": "enchanted-forest",
+   "box": [
+    624,
+    672,
+    800,
+    352
+   ],
+   "mini": true
+  },
+  {
+   "id": "golden-pawn-locket",
+   "name": "Golden Pawn Locket",
+   "slot": "neck",
+   "z": 50,
+   "rarity": "epic",
+   "world": "enchanted-forest",
+   "box": [
+    800,
+    1136,
+    448,
+    384
+   ],
+   "mini": true
+  },
+  {
+   "id": "vine-bracelet",
+   "name": "Vine Bracelet",
+   "slot": "wrist",
+   "z": 45,
+   "rarity": "common",
+   "world": "enchanted-forest",
+   "box": [
+    576,
+    1376,
+    896,
+    128
+   ],
+   "mini": true
+  },
+  {
+   "id": "leaf-fairy-wings",
+   "name": "Leaf Fairy Wings",
+   "slot": "back",
+   "z": 10,
+   "rarity": "legendary",
+   "world": "enchanted-forest",
+   "box": [
+    304,
+    512,
+    1440,
+    1328
+   ],
+   "mini": true
+  },
+  {
+   "id": "mushroom-boots",
+   "name": "Mushroom Boots",
+   "slot": "feet",
+   "z": 40,
+   "rarity": "rare",
+   "world": "enchanted-forest",
+   "box": [
+    672,
+    1616,
+    704,
+    320
+   ],
+   "mini": false
+  },
+  {
+   "id": "petal-skirt",
+   "name": "Petal Skirt",
+   "slot": "body",
+   "z": 30,
+   "rarity": "rare",
+   "world": "enchanted-forest",
+   "box": [
+    768,
+    1408,
+    512,
+    368
+   ],
+   "mini": true
+  },
+  {
+   "id": "pearl-tiara",
+   "name": "Pearl Tiara",
+   "slot": "head",
+   "z": 80,
+   "rarity": "epic",
+   "world": "under-the-sea",
+   "box": [
+    768,
+    224,
+    512,
+    272
+   ],
+   "mini": true
+  },
+  {
+   "id": "seashell-earrings",
+   "name": "Seashell Earrings",
+   "slot": "ears",
+   "z": 60,
+   "rarity": "common",
+   "world": "under-the-sea",
+   "box": [
+    624,
+    400,
+    800,
+    272
+   ],
+   "mini": true
+  },
+  {
+   "id": "bubble-goggles",
+   "name": "Bubble Goggles",
+   "slot": "eyes",
+   "z": 70,
+   "rarity": "rare",
+   "world": "under-the-sea",
+   "box": [
+    624,
+    704,
+    800,
+    288
+   ],
+   "mini": true
+  },
+  {
+   "id": "pearl-shell-necklace",
+   "name": "Pearl Shell Necklace",
+   "slot": "neck",
+   "z": 50,
+   "rarity": "rare",
+   "world": "under-the-sea",
+   "box": [
+    784,
+    1136,
+    480,
+    320
+   ],
+   "mini": true
+  },
+  {
+   "id": "wave-bow",
+   "name": "Wave Bow",
+   "slot": "neck",
+   "z": 50,
+   "rarity": "common",
+   "world": "under-the-sea",
+   "box": [
+    880,
+    1072,
+    288,
+    272
+   ],
+   "mini": true
+  },
+  {
+   "id": "coral-bracelet",
+   "name": "Coral Bracelet",
+   "slot": "wrist",
+   "z": 45,
+   "rarity": "common",
+   "world": "under-the-sea",
+   "box": [
+    576,
+    1376,
+    896,
+    144
+   ],
+   "mini": true
+  },
+  {
+   "id": "turtle-backpack",
+   "name": "Turtle Backpack",
+   "slot": "back",
+   "z": 10,
+   "rarity": "rare",
+   "world": "under-the-sea",
+   "box": [
+    640,
+    928,
+    768,
+    832
+   ],
+   "mini": true
+  },
+  {
+   "id": "starfish-slippers",
+   "name": "Starfish Slippers",
+   "slot": "feet",
+   "z": 40,
+   "rarity": "common",
+   "world": "under-the-sea",
+   "box": [
+    672,
+    1616,
+    704,
+    320
+   ],
+   "mini": false
+  },
+  {
+   "id": "pearl-slippers",
+   "name": "Pearl Ballet Slippers",
+   "slot": "feet",
+   "z": 40,
+   "rarity": "epic",
+   "world": "under-the-sea",
+   "box": [
+    672,
+    1616,
+    704,
+    320
+   ],
+   "mini": false
+  },
+  {
+   "id": "bubble-tutu",
+   "name": "Bubble Tutu",
+   "slot": "body",
+   "z": 30,
+   "rarity": "rare",
+   "world": "under-the-sea",
+   "box": [
+    736,
+    1408,
+    576,
+    368
+   ],
+   "mini": true
+  },
+  {
+   "id": "star-tiara",
+   "name": "Star Tiara",
+   "slot": "head",
+   "z": 80,
+   "rarity": "rare",
+   "world": "starry-night-space",
+   "box": [
+    768,
+    192,
+    512,
+    304
+   ],
+   "mini": true
+  },
+  {
+   "id": "moon-earrings",
+   "name": "Moon Earrings",
+   "slot": "ears",
+   "z": 60,
+   "rarity": "rare",
+   "world": "starry-night-space",
+   "box": [
+    608,
+    400,
+    832,
+    272
+   ],
+   "mini": true
+  },
+  {
+   "id": "star-glasses",
+   "name": "Star Glasses",
+   "slot": "eyes",
+   "z": 70,
+   "rarity": "common",
+   "world": "starry-night-space",
+   "box": [
+    640,
+    672,
+    768,
+    352
+   ],
+   "mini": true
+  },
+  {
+   "id": "galaxy-visor",
+   "name": "Galaxy Visor",
+   "slot": "eyes",
+   "z": 70,
+   "rarity": "epic",
+   "world": "starry-night-space",
+   "box": [
+    608,
+    672,
+    832,
+    352
+   ],
+   "mini": true
+  },
+  {
+   "id": "planet-necklace",
+   "name": "Planet Necklace",
+   "slot": "neck",
+   "z": 50,
+   "rarity": "rare",
+   "world": "starry-night-space",
+   "box": [
+    800,
+    1136,
+    448,
+    256
+   ],
+   "mini": true
+  },
+  {
+   "id": "comet-bracelet",
+   "name": "Comet Bracelet",
+   "slot": "wrist",
+   "z": 45,
+   "rarity": "rare",
+   "world": "starry-night-space",
+   "box": [
+    576,
+    1376,
+    896,
+    144
+   ],
+   "mini": true
+  },
+  {
+   "id": "rocket-backpack",
+   "name": "Rocket Backpack",
+   "slot": "back",
+   "z": 10,
+   "rarity": "epic",
+   "world": "starry-night-space",
+   "box": [
+    608,
+    928,
+    832,
+    832
+   ],
+   "mini": true
+  },
+  {
+   "id": "galaxy-cape",
+   "name": "Galaxy Cape",
+   "slot": "back",
+   "z": 10,
+   "rarity": "legendary",
+   "world": "starry-night-space",
+   "box": [
+    448,
+    1072,
+    1152,
+    928
+   ],
+   "mini": true
+  },
+  {
+   "id": "star-booties",
+   "name": "Star Booties",
+   "slot": "feet",
+   "z": 40,
+   "rarity": "common",
+   "world": "starry-night-space",
+   "starter": true,
+   "box": [
+    672,
+    1616,
+    704,
+    320
+   ],
+   "mini": false
+  },
+  {
+   "id": "moon-star-tutu",
+   "name": "Moon & Star Tutu",
+   "slot": "body",
+   "z": 30,
+   "rarity": "rare",
+   "world": "starry-night-space",
+   "box": [
+    720,
+    1408,
+    608,
+    368
+   ],
+   "mini": true
+  },
+  {
+   "id": "flower-crown",
+   "name": "Flower Crown",
+   "slot": "head",
+   "z": 80,
+   "rarity": "common",
+   "world": "rainbow-unicorn-meadow",
+   "starter": true,
+   "box": [
+    768,
+    176,
+    512,
+    320
+   ],
+   "mini": true
+  },
+  {
+   "id": "rainbow-crown",
+   "name": "Rainbow Crown",
+   "slot": "head",
+   "z": 80,
+   "rarity": "legendary",
+   "world": "rainbow-unicorn-meadow",
+   "box": [
+    800,
+    160,
+    448,
+    336
+   ],
+   "mini": true
+  },
+  {
+   "id": "heart-earrings",
+   "name": "Heart Earrings",
+   "slot": "ears",
+   "z": 60,
+   "rarity": "common",
+   "world": "rainbow-unicorn-meadow",
+   "box": [
+    608,
+    400,
+    832,
+    272
+   ],
+   "mini": true
+  },
+  {
+   "id": "rainbow-heart-glasses",
+   "name": "Rainbow Heart Glasses",
+   "slot": "eyes",
+   "z": 70,
+   "rarity": "rare",
+   "world": "rainbow-unicorn-meadow",
+   "box": [
+    672,
+    672,
+    720,
+    352
+   ],
+   "mini": true
+  },
+  {
+   "id": "rainbow-bow",
+   "name": "Rainbow Bow",
+   "slot": "neck",
+   "z": 50,
+   "rarity": "common",
+   "world": "rainbow-unicorn-meadow",
+   "starter": true,
+   "box": [
+    880,
+    1072,
+    288,
+    272
+   ],
+   "mini": true
+  },
+  {
+   "id": "unicorn-charm-bracelet",
+   "name": "Unicorn Charm Bracelet",
+   "slot": "wrist",
+   "z": 45,
+   "rarity": "rare",
+   "world": "rainbow-unicorn-meadow",
+   "box": [
+    576,
+    1376,
+    896,
+    144
+   ],
+   "mini": true
+  },
+  {
+   "id": "flower-bracelet",
+   "name": "Flower Bracelet",
+   "slot": "wrist",
+   "z": 45,
+   "rarity": "common",
+   "world": "rainbow-unicorn-meadow",
+   "box": [
+    576,
+    1376,
+    896,
+    128
+   ],
+   "mini": true
+  },
+  {
+   "id": "rainbow-wings",
+   "name": "Rainbow Wings",
+   "slot": "back",
+   "z": 10,
+   "rarity": "legendary",
+   "world": "rainbow-unicorn-meadow",
+   "box": [
+    272,
+    608,
+    1504,
+    1136
+   ],
+   "mini": true
+  },
+  {
+   "id": "rainbow-boots",
+   "name": "Rainbow Glitter Boots",
+   "slot": "feet",
+   "z": 40,
+   "rarity": "epic",
+   "world": "rainbow-unicorn-meadow",
+   "box": [
+    672,
+    1616,
+    704,
+    320
+   ],
+   "mini": false
+  },
+  {
+   "id": "rainbow-tutu",
+   "name": "Rainbow Tutu",
+   "slot": "body",
+   "z": 30,
+   "rarity": "rare",
+   "world": "rainbow-unicorn-meadow",
+   "box": [
+    736,
+    1408,
+    576,
+    368
+   ],
+   "mini": true
+  }
+ ]
+}

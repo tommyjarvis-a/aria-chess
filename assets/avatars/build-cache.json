@@ -1,0 +1,672 @@
+{
+"c/alien": {
+"box": [
+496,
+144,
+1056,
+1760
+],
+"mini": true,
+"sig": "f4b581f3cb9b24d2c870c7887a317a01"
+},
+"c/astronaut": {
+"box": [
+432,
+272,
+1136,
+1632
+],
+"mini": true,
+"sig": "9df55c2ca69474e1be505523b7279f07"
+},
+"c/forest-fox": {
+"box": [
+448,
+144,
+1168,
+1760
+],
+"mini": true,
+"sig": "a500edc9c69162e2e5d6d3728db71ec4"
+},
+"c/gumdrop-princess": {
+"box": [
+448,
+192,
+1152,
+1712
+],
+"mini": true,
+"sig": "610d3b8f4c5e860ac901927ca1bf7118"
+},
+"c/gummy-bear": {
+"box": [
+464,
+272,
+1104,
+1632
+],
+"mini": true,
+"sig": "9ce652a5085f3e2c2b277f7d5b084b4d"
+},
+"c/mermaid": {
+"box": [
+464,
+192,
+1136,
+1744
+],
+"mini": true,
+"sig": "3e5cd7cb115e1ed39210966dd3732b01"
+},
+"c/mushroom-sprite": {
+"box": [
+416,
+256,
+1216,
+1648
+],
+"mini": true,
+"sig": "4ed51ae04c8d6f381c26e15117b591b9"
+},
+"c/octopus": {
+"box": [
+528,
+240,
+992,
+1680
+],
+"mini": true,
+"sig": "ce66f045821c56a57f598b98401cffa2"
+},
+"c/pegasus": {
+"box": [
+432,
+208,
+1184,
+1696
+],
+"mini": true,
+"sig": "1ddcb38c918f3047ce7a31512c3a4f6a"
+},
+"c/unicorn": {
+"box": [
+528,
+112,
+1040,
+1792
+],
+"mini": true,
+"sig": "a777ecc142a0e35dc1304f6d3b269a44"
+},
+"c/unicorn-front": {
+"box": [
+912,
+112,
+224,
+288
+],
+"mini": true,
+"sig": "e3310dcd72fb62044213d6f8a8de875c"
+},
+"i/acorn-cap": {
+"box": [
+832,
+160,
+384,
+336
+],
+"mini": true,
+"sig": "179622b044e5e3539f0ac2ec35c8f87b"
+},
+"i/berry-earrings": {
+"box": [
+608,
+400,
+832,
+272
+],
+"mini": true,
+"sig": "3a3473823cf72d5bc3e64e6c34abe14a"
+},
+"i/bubble-goggles": {
+"box": [
+624,
+704,
+800,
+288
+],
+"mini": true,
+"sig": "551c2e7e325816bf5675010fe71f05cd"
+},
+"i/bubble-tutu": {
+"box": [
+736,
+1408,
+576,
+368
+],
+"mini": true,
+"sig": "f615a86d06e19b4d5fed2c562bbeafb4"
+},
+"i/candy-bead-necklace": {
+"box": [
+800,
+1136,
+448,
+240
+],
+"mini": true,
+"sig": "38ec97ebd610609e6577138378fe999b"
+},
+"i/candy-crown": {
+"box": [
+848,
+160,
+352,
+336
+],
+"mini": true,
+"sig": "3f83ed9400bf2fe23b9bec1f176a5701"
+},
+"i/checkered-bow-tie": {
+"box": [
+848,
+1072,
+352,
+272
+],
+"mini": true,
+"sig": "f7e9db394126404d9a6e7c68162dba6d"
+},
+"i/comet-bracelet": {
+"box": [
+576,
+1376,
+896,
+144
+],
+"mini": true,
+"sig": "69350e5b235826b562b4faffdd9181e3"
+},
+"i/coral-bracelet": {
+"box": [
+576,
+1376,
+896,
+144
+],
+"mini": true,
+"sig": "322bc37709de5ae9a825f10f64cce95f"
+},
+"i/cupcake-hat": {
+"box": [
+896,
+160,
+256,
+336
+],
+"mini": true,
+"sig": "a509ec1a1b61e08943b6e2041af53883"
+},
+"i/cupcake-tutu": {
+"box": [
+768,
+1408,
+512,
+368
+],
+"mini": true,
+"sig": "a0279d5297ab525ac0c955a89cf8b9a8"
+},
+"i/flower-bracelet": {
+"box": [
+576,
+1376,
+896,
+128
+],
+"mini": true,
+"sig": "8d268dd285f28d348e9d01cbb685bb6e"
+},
+"i/flower-crown": {
+"box": [
+768,
+176,
+512,
+320
+],
+"mini": true,
+"sig": "754e008cbe256d4638021ee9570f92ed"
+},
+"i/galaxy-cape": {
+"box": [
+448,
+1072,
+1152,
+928
+],
+"mini": true,
+"sig": "1b016a4373b379ab7cffa4454a29e61a"
+},
+"i/galaxy-visor": {
+"box": [
+608,
+672,
+832,
+352
+],
+"mini": true,
+"sig": "7a13ad3dd4a118f34802c3a75d7d6ffc"
+},
+"i/golden-pawn-locket": {
+"box": [
+800,
+1136,
+448,
+384
+],
+"mini": true,
+"sig": "a5a4b06a01403ef6ca65a6a5b9273c04"
+},
+"i/heart-earrings": {
+"box": [
+608,
+400,
+832,
+272
+],
+"mini": true,
+"sig": "3e192b860dd85f789374666222a3d21f"
+},
+"i/jelly-shoes": {
+"box": [
+672,
+1616,
+704,
+320
+],
+"mini": false,
+"sig": "fb1c479eda754e86a1d3f6007ab5acf4"
+},
+"i/ladybug-clips": {
+"box": [
+592,
+336,
+864,
+192
+],
+"mini": true,
+"sig": "be420b694fdd7f7dd739925e2ad9be88"
+},
+"i/leaf-crown": {
+"box": [
+768,
+176,
+512,
+320
+],
+"mini": true,
+"sig": "abd17123efb84c6b0540f15a6bf692d3"
+},
+"i/leaf-fairy-wings": {
+"box": [
+304,
+512,
+1440,
+1328
+],
+"mini": true,
+"sig": "3cff656aaa568103a74070a49c766ab5"
+},
+"i/leafy-glasses": {
+"box": [
+624,
+672,
+800,
+352
+],
+"mini": true,
+"sig": "347316816b7affff31fd90eff7728a83"
+},
+"i/lollipop-backpack": {
+"box": [
+560,
+944,
+928,
+816
+],
+"mini": true,
+"sig": "317118c4c8f0b58ea071f0e6ecdff70c"
+},
+"i/lollipop-earrings": {
+"box": [
+624,
+400,
+800,
+272
+],
+"mini": true,
+"sig": "712abcde7f67d9dbcc9468869a88913e"
+},
+"i/moon-earrings": {
+"box": [
+608,
+400,
+832,
+272
+],
+"mini": true,
+"sig": "235ba45bf973be0b4e6a97410b12061c"
+},
+"i/moon-star-tutu": {
+"box": [
+720,
+1408,
+608,
+368
+],
+"mini": true,
+"sig": "ddbe3d571dbbaa29d30c0f9750490fd5"
+},
+"i/mushroom-boots": {
+"box": [
+672,
+1616,
+704,
+320
+],
+"mini": false,
+"sig": "640cf6caacd92992ff096fbf28e3c6da"
+},
+"i/pearl-shell-necklace": {
+"box": [
+784,
+1136,
+480,
+320
+],
+"mini": true,
+"sig": "597f5fa6d1abc2a9cd936b428d7ef236"
+},
+"i/pearl-slippers": {
+"box": [
+672,
+1616,
+704,
+320
+],
+"mini": false,
+"sig": "d08f325bf3981d1a59a24d357b23fcf8"
+},
+"i/pearl-tiara": {
+"box": [
+768,
+224,
+512,
+272
+],
+"mini": true,
+"sig": "11e83178baf83bbee8eab8cde5f32ebe"
+},
+"i/peppermint-bracelet": {
+"box": [
+576,
+1376,
+896,
+128
+],
+"mini": true,
+"sig": "6f5dda081d1575c931911d6f800c66c9"
+},
+"i/petal-skirt": {
+"box": [
+768,
+1408,
+512,
+368
+],
+"mini": true,
+"sig": "8d82893da40d2c0f23bd8f793e23950e"
+},
+"i/planet-necklace": {
+"box": [
+800,
+1136,
+448,
+256
+],
+"mini": true,
+"sig": "037102f2f6ec840ae0bef538ea208af3"
+},
+"i/rainbow-boots": {
+"box": [
+672,
+1616,
+704,
+320
+],
+"mini": false,
+"sig": "ba414bb265c75db6dc7c3d719f80bca6"
+},
+"i/rainbow-bow": {
+"box": [
+880,
+1072,
+288,
+272
+],
+"mini": true,
+"sig": "a3ecaacee9df05a51a68ddc7a48f657f"
+},
+"i/rainbow-crown": {
+"box": [
+800,
+160,
+448,
+336
+],
+"mini": true,
+"sig": "b7848b45131421c4aac7f0fef8caacf1"
+},
+"i/rainbow-heart-glasses": {
+"box": [
+672,
+672,
+720,
+352
+],
+"mini": true,
+"sig": "6c73db8374255bae7754f5b3d8a4af13"
+},
+"i/rainbow-tutu": {
+"box": [
+736,
+1408,
+576,
+368
+],
+"mini": true,
+"sig": "3d845ae4d2e92a598a5523a26bf1ec03"
+},
+"i/rainbow-wings": {
+"box": [
+272,
+608,
+1504,
+1136
+],
+"mini": true,
+"sig": "e444330d2db00c700342bfc267691b83"
+},
+"i/rocket-backpack": {
+"box": [
+608,
+928,
+832,
+832
+],
+"mini": true,
+"sig": "b6304f35f1a867a08b7838eb422f785c"
+},
+"i/seashell-earrings": {
+"box": [
+624,
+400,
+800,
+272
+],
+"mini": true,
+"sig": "bce28e7ced55d4ff2d099266c8a299c3"
+},
+"i/sprinkle-sunglasses": {
+"box": [
+640,
+672,
+768,
+352
+],
+"mini": true,
+"sig": "86ddb233ad8c3bd55cbb4c35a70ab6a9"
+},
+"i/star-booties": {
+"box": [
+672,
+1616,
+704,
+320
+],
+"mini": false,
+"sig": "6eace34afba8bb1c3ab6b1900c5330a2"
+},
+"i/star-glasses": {
+"box": [
+640,
+672,
+768,
+352
+],
+"mini": true,
+"sig": "6f6742de2f4a41dbfd1d16407d5fdf52"
+},
+"i/star-tiara": {
+"box": [
+768,
+192,
+512,
+304
+],
+"mini": true,
+"sig": "8b699a88bb64b2cf545c1545b7a2e7a8"
+},
+"i/starfish-slippers": {
+"box": [
+672,
+1616,
+704,
+320
+],
+"mini": false,
+"sig": "a15a452a25dddab22bd6e6e60f4b95f0"
+},
+"i/turtle-backpack": {
+"box": [
+640,
+928,
+768,
+832
+],
+"mini": true,
+"sig": "a3619b21ab535444b172bfe6a31fd514"
+},
+"i/unicorn-charm-bracelet": {
+"box": [
+576,
+1376,
+896,
+144
+],
+"mini": true,
+"sig": "698d8fb28c91cb500f0d816a1a816784"
+},
+"i/vine-bracelet": {
+"box": [
+576,
+1376,
+896,
+128
+],
+"mini": true,
+"sig": "16cc2589f4671a015f9f8dfe5d46a936"
+},
+"i/wave-bow": {
+"box": [
+880,
+1072,
+288,
+272
+],
+"mini": true,
+"sig": "46f45e76c0c2299fef302ccff2fdc72c"
+},
+"icon/c/alien": "93cb2a5cabf998c080bfb3489e700255",
+"icon/c/astronaut": "95807965e00c909c47599c8d76c1ef8f",
+"icon/c/forest-fox": "4bc0ffe07d93abcb1adfe41ee56b4e10",
+"icon/c/gumdrop-princess": "96cf5532a2aafc64242cf1626ef5990a",
+"icon/c/gummy-bear": "9bbb7b7a0cdf662295c48f2c8a0ac903",
+"icon/c/mermaid": "81083ee37ee41db29ab62c89393b6bfc",
+"icon/c/mushroom-sprite": "f4b7c23946b5dd25543c41b4bcc3a7dd",
+"icon/c/octopus": "637ec356fc695275dabe8986654a328e",
+"icon/c/pegasus": "7da52ec1e8b5c6abe0300335562acf45",
+"icon/c/unicorn": "fe7e44f3487598a9f74161205b0dac06",
+"icon/i/acorn-cap": "45222c720382003bd32469218a600d16",
+"icon/i/berry-earrings": "768253794836da6088f5b416871ba775",
+"icon/i/bubble-goggles": "5a8931e1449b0f731fc17c30006f4451",
+"icon/i/bubble-tutu": "dbe6da5c43adc57829db83fa3132135a",
+"icon/i/candy-bead-necklace": "b4cd84700b7f2259818b91cbed828f43",
+"icon/i/candy-crown": "5d7449a48b406091bd5d89dc8ecfcd32",
+"icon/i/checkered-bow-tie": "2cae36552adf3574290c5f6d30c22e73",
+"icon/i/comet-bracelet": "e591b8e4f2b1c7c574dd44e3a0cbdcf4",
+"icon/i/coral-bracelet": "c9b03f39545ab5cb2b7f5acf99cc849d",
+"icon/i/cupcake-hat": "dbdb01e9c75c1f047acf675f3b9dbd5f",
+"icon/i/cupcake-tutu": "64e728150feeb1ba22eb42e5f6607214",
+"icon/i/flower-bracelet": "7bee808d41cd2c2e39b2fc8b0f3ba258",
+"icon/i/flower-crown": "9d5c2f17cfbfd8603fbd5b94c4417d3a",
+"icon/i/galaxy-cape": "9d4407ef74ff026bbaadd71da81a7cb2",
+"icon/i/galaxy-visor": "669566a0531601f04d61951af5749752",
+"icon/i/golden-pawn-locket": "47cb3e997635c5b44dd6196ff81713e5",
+"icon/i/heart-earrings": "67b416619608f9d2990c59ea91ccc61b",
+"icon/i/jelly-shoes": "dc9541220684bfee38273028daaf5248",
+"icon/i/ladybug-clips": "8b1d878929c89cbe5827c82de07cf331",
+"icon/i/leaf-crown": "a2d71bea5af7c4c0f0a9259fc5996ed2",
+"icon/i/leaf-fairy-wings": "a7c7b6d1501692aeda7335f23692cc6d",
+"icon/i/leafy-glasses": "22487167ef447c00f7f28605ec5ffff4",
+"icon/i/lollipop-backpack": "37a9ea6cdbbb28fc4700acc43b155aba",
+"icon/i/lollipop-earrings": "f4506e07f8ec200068bb0bd07ad15f92",
+"icon/i/moon-earrings": "3a0cd4fff0a5f9778550a216858436af",
+"icon/i/moon-star-tutu": "aeccb23cd59e93b52cad59c56ac487a7",
+"icon/i/mushroom-boots": "4cb2f13b26b6ce554dfdf877eb806aeb",
+"icon/i/pearl-shell-necklace": "769d18921307d9b7dbffb3d0a053ef63",
+"icon/i/pearl-slippers": "0d9bfb1c4c8bd3dcac8cb0b786bcbff2",
+"icon/i/pearl-tiara": "a870b870ed17b2de6ab57485ea870614",
+"icon/i/peppermint-bracelet": "75fee38209049547470a7f7eba38bba5",
+"icon/i/petal-skirt": "5f585a7a7ef83521e078644aa1fe6562",
+"icon/i/planet-necklace": "0f4a6fd7478e49bfc64fb3f00da0a18c",
+"icon/i/rainbow-boots": "d570450340a41a3707688313218438f4",
+"icon/i/rainbow-bow": "26b6019a49aa3919d7e9acbf44ec3de7",
+"icon/i/rainbow-crown": "0f69d73600260f32a174c855a053e65c",
+"icon/i/rainbow-heart-glasses": "094ec23084c6c1f075aebbe86ae54220",
+"icon/i/rainbow-tutu": "9fdad3a216feccbdd70d1045f8b062cc",
+"icon/i/rainbow-wings": "18930a62364a39fcffb7b3cbd34b851a",
+"icon/i/rocket-backpack": "25625cbc5b92d4f23636bdeb3683d740",
+"icon/i/seashell-earrings": "beb34a68c72e4bee1786b970c4cdfd94",
+"icon/i/sprinkle-sunglasses": "b22956374b75ca6cdfa7645e1cefb8cc",
+"icon/i/star-booties": "9accbdcffb4d5319d92e6296f165e308",
+"icon/i/star-glasses": "53a93bb92b1cbba02f10cc9318f02c6f",
+"icon/i/star-tiara": "9229c0c6962f880e3ad30af73ee685bc",
+"icon/i/starfish-slippers": "9f6f5387205827928b3fd0deedde3ac6",
+"icon/i/turtle-backpack": "5abcb95afd3313552e5a3d866cd6eb38",
+"icon/i/unicorn-charm-bracelet": "3199c546e49d7b676f0ef8d4cecaa2d7",
+"icon/i/vine-bracelet": "44d3cef4ddfb92965c711bd731e1c35e",
+"icon/i/wave-bow": "17450b4eb88593d1b2e873d6d3589b07"
+}

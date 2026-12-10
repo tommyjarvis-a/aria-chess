@@ -442,3 +442,87 @@ html.off button.big:not(:active){box-shadow:0 0 0 var(--olw) var(--ol),0 6px 0 v
 .level{min-width:0}
 .level b{font-size:clamp(17px,2.4vw,26px)}
 @media (max-width:560px){.levels{grid-template-columns:repeat(2,1fr);gap:14px}.level b{font-size:24px}}
+
+/* ---------- avatars: title buttons, picker, dressing room, unlock popup ---------- */
+.avbub{flex:none;display:inline-block;width:1.9em;height:1.9em;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff,#ffe1f1 60%,#f3c8ff);box-shadow:0 0 0 3px #fff,0 0 0 5.5px var(--ol);margin:-4px 2px -4px -6px}
+.avbub .avmini{width:100%;height:100%;display:block}
+#tKeep .avbub{width:2em;height:2em}
+#tDress{grid-row:1;grid-column:1/-1;justify-self:center;--rot:2deg}
+#tKeep:not(.hidden){grid-column:1/3;justify-self:end}
+#tKeep:not(.hidden) ~ #tDress{grid-column:3;justify-self:start}
+#tBot,#tTwo,#tThemes{grid-row:2}
+@media (orientation:portrait){ #tDress,#tKeep:not(.hidden),#tKeep:not(.hidden) ~ #tDress,#tBot,#tTwo,#tThemes{grid-row:auto;grid-column:auto;justify-self:stretch}
+  .tlogo{--lw:min(94vw,760px,calc((var(--app-h) - 560px) * 1.69))} }
+@media (orientation:portrait) and (max-width:600px){ .tlogo{--lw:min(96vw,calc((var(--app-h) - 470px) * 1.69))} .tbtns{gap:13px} button.big.tb{min-height:64px} }
+@media (orientation:landscape) and (max-height:560px){ .tbtns{grid-template-columns:repeat(5,auto)} #tDress,#tKeep:not(.hidden),#tKeep:not(.hidden) ~ #tDress,#tBot,#tTwo,#tThemes{grid-row:auto;grid-column:auto;justify-self:center} }
+.tray .who.av{width:calc(var(--cap,30px)*1.55);height:calc(var(--cap,30px)*1.55);margin:calc(var(--cap,30px)*-.35) 0 calc(var(--cap,30px)*-.35) calc(var(--cap,30px)*-.3);overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff,#ffe1f1 60%,#f3c8ff);border:3px solid #fff;box-shadow:0 0 0 2.5px var(--ol)}
+.tray .who.av .avmini{width:100%;height:100%;display:block}
+
+.avroom{overflow:hidden;position:fixed;top:0;left:0;right:0;height:100vh;height:-webkit-fill-available;height:var(--app-h);z-index:45;display:flex;align-items:stretch;justify-content:center;
+  background:radial-gradient(ellipse 60% 55% at 50% 45%,#fffdfd 0%,#ffe3f3 45%,#e9dcff 80%,#cfe9ff 100%);
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.avroom.hidden{display:none}
+.avroom .avx{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:3}
+.avmain{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:8px}
+.avname{margin:0;font-family:var(--font);font-weight:700;font-size:clamp(26px,4.2vw,44px);color:#fff;text-shadow:var(--tlabel);-webkit-text-stroke:0;letter-spacing:.5px;
+  background:linear-gradient(180deg,#ff8ec2,#ff4397 55%,#e0207a);padding:4px 28px 8px;border-radius:999px;box-shadow:inset 0 0 0 4px #fff,0 0 0 3px var(--ol),0 5px 0 3px var(--ol)}
+.avstagewrap{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(4px,2vw,24px)}
+.avstage{--st:min(86vw,calc(var(--app-h) - 200px));position:relative;width:var(--st);height:var(--st);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.avstage::before{content:"";position:absolute;left:24%;right:24%;bottom:4.5%;height:6%;border-radius:50%;background:radial-gradient(closest-side,#7a4ea84d,#7a4ea800)}
+.avl{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none}
+.avarrow{flex:none;width:clamp(54px,8vw,76px);height:clamp(54px,8vw,76px);border-radius:50%;border:0;cursor:pointer;font:700 clamp(40px,6vw,58px)/1 var(--font);color:#fff;padding-bottom:6px;text-shadow:var(--tlabel);
+  background:linear-gradient(180deg,#c9a2ff,#9b5cff 55%,#7a3df0);box-shadow:inset 0 0 0 4px #fff,0 0 0 3px var(--ol),0 5px 0 3px var(--ol)}
+.avdots{display:flex;gap:8px}.avdots i{width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px var(--ol)}.avdots i.on{background:#ff4397;transform:scale(1.25)}
+.avbtns{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.avtray{display:none}
+.avroom.dress .avarrow,.avroom.dress .avdots,.avroom.dress .avbtns{display:none}
+.avroom.dress .avtray{display:flex;flex-direction:column;background:#fffffff2;border-radius:30px;box-shadow:0 0 0 3px var(--ol),0 6px 0 3px var(--ol);padding:12px 12px 10px;min-height:0;position:relative}
+.avprog{text-align:center;font-family:var(--font);color:var(--ol)}
+.avstars{display:flex;align-items:center;justify-content:center;gap:4px;font-size:30px;line-height:1;font-weight:700}
+.avstars span{color:#e3d7f5;text-shadow:0 2px 0 #b9a6dd}.avstars span.on{color:#ffc928;text-shadow:0 2px 0 #e08a00}
+.avstars small{font-size:16px;margin-left:10px}
+.avtip{font-size:13px;opacity:.8;margin-top:2px}
+.avtabs{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 6px;flex:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.avtab{flex:none;border:0;border-radius:999px;background:#f3ecff;color:var(--ol);font:700 14px var(--font);padding:6px 12px;display:flex;gap:4px;align-items:center;cursor:pointer;box-shadow:0 0 0 2px #d9c8f5}
+.avtab span{font-size:20px}.avtab.on{background:linear-gradient(#ff8ec2,#ff4397);color:#fff;box-shadow:0 0 0 2.5px var(--ol)}
+.avlist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 4px 6px;position:relative}
+.avsec h3{margin:12px 4px 6px;font:700 18px var(--font);color:var(--ol)}
+.avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px}
+.avitem{position:relative;aspect-ratio:1;border:0;border-radius:22px;background:#fff;cursor:pointer;padding:6px;box-shadow:inset 0 0 0 3px #e6dcf7,0 3px 0 #d5c6ef}
+.avitem img{width:100%;height:100%;object-fit:contain;display:block}
+.avitem.rare{box-shadow:inset 0 0 0 3px #8fd0ff,0 3px 0 #5aaee8}.avitem.epic{box-shadow:inset 0 0 0 3px #c69bff,0 3px 0 #9a63ee}
+.avitem.legendary{background:radial-gradient(circle at 50% 40%,#fffbe0,#fff 70%);box-shadow:inset 0 0 0 3px #ffcd38,0 3px 0 #e3a200}
+.avitem.locked{background:#efe9f7}
+.avitem .lock{position:absolute;right:4px;bottom:2px;font-size:22px;filter:none}
+.avitem .tick{display:none;position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;background:#7fd321;color:#fff;font:700 17px/28px var(--font);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ol)}
+.avitem.on{background:#fff0f8;box-shadow:inset 0 0 0 4px #ff4397,0 3px 0 #d0266f}.avitem.on .tick{display:block}
+.avhint{position:absolute;left:50%;top:40%;transform:translateX(-50%);z-index:4;white-space:nowrap;font:700 20px var(--font);color:#fff;text-shadow:var(--tlabel);background:linear-gradient(#b07dff,#7a3df0);padding:12px 22px;border-radius:999px;box-shadow:inset 0 0 0 3px #fff,0 0 0 3px var(--ol),0 5px 0 3px var(--ol);pointer-events:none}
+.avhint.hidden{display:none}
+.avtraybtns{display:flex;gap:12px;justify-content:center;padding-top:8px;flex:none}
+.avtraybtns button.big{min-height:54px;font-size:20px;padding:4px 18px 8px}
+@media (orientation:landscape){ .avroom.dress .avmain{flex:0 0 auto;width:calc(var(--app-h) - 40px);max-width:56vw}
+  .avroom.dress{justify-content:flex-start} .avroom.dress .avstage{--st:min(calc(56vw - 20px),calc(var(--app-h) - 110px))} .avroom.dress .avtray{flex:1;min-width:0;margin:56px 0 4px 10px} }
+@media (orientation:portrait){ .avroom.dress{flex-direction:column} .avroom.dress .avmain{flex:none;padding-top:4px} .avroom.dress .avstage{--st:min(92vw,calc(var(--app-h) * .46))}
+  .avroom.dress .avtray{flex:1;min-width:0} .avroom.dress .avname{font-size:clamp(22px,4vw,34px)} }
+@media (max-width:480px){ .avroom .avbtns button.big{font-size:19px;padding:4px 14px 8px} .avgrid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px} .avstars{font-size:26px} }
+.winstars{margin:2px 0 8px;font:700 clamp(17px,2.2vw,22px) var(--font);color:#e08a00;text-shadow:0 1px 0 #fff}
+.winstars.hidden{display:none}
+#unlockPop{z-index:55}
+.ulcard{text-align:center}
+.ulrays{position:relative;width:min(220px,48vw);height:min(220px,48vw);margin:6px auto 4px;display:flex;align-items:center;justify-content:center;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,#fff6c2 0 12deg,#ffe0f2 12deg 24deg);box-shadow:0 0 0 4px #fff,0 0 0 7px var(--ol)}
+.ulrays img{width:84%;height:84%;object-fit:contain;position:relative}
+.ulname{font:700 clamp(24px,3.4vw,34px) var(--font);color:var(--ol);margin-top:8px}
+.ulrar{display:inline-block;margin:4px 0 10px;padding:3px 14px;border-radius:999px;font:700 15px var(--font);color:#fff;text-shadow:0 1px 0 #0003;background:#9aa7b8}
+.ulrar.rare{background:#3fa3ea}.ulrar.epic{background:#9a5cf0}.ulrar.legendary{background:linear-gradient(90deg,#ff9a2e,#ffc928)}
+@media (prefers-reduced-motion:no-preference){ html:not(.lite) #unlockPop:not(.hidden) .ulrays{animation:ulspin 14s linear infinite} html:not(.lite) #unlockPop:not(.hidden) .ulrays img{animation:ulspinback 14s linear infinite}
+  html:not(.off) #unlockPop:not(.hidden) .ulcard{animation:tpop .6s cubic-bezier(.2,.8,.3,1) both} }
+@keyframes ulspin{to{transform:rotate(360deg)}} @keyframes ulspinback{to{transform:rotate(-360deg)}}
+
+@media (max-width:600px) and (orientation:portrait){
+  .avstagewrap{position:relative;width:100%;justify-content:center}
+  .avarrow{position:absolute;top:42%;width:50px;height:50px;font-size:38px;z-index:2;opacity:.92}
+  .avarrow.l{left:6px}.avarrow.r{right:6px}
+  .avroom.pick .avstage{--st:min(96vw,calc(var(--app-h) - 230px))}
+}
+.tray .who.av{margin-left:0}

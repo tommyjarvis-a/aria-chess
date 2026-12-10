@@ -29,7 +29,8 @@
       </div>
     </div>
     <div class="tbtns" id="tbtns">
-      <button class="big tb lime hero hidden" id="tKeep"><img class="sticon" src="assets/ui/icons/play.svg" alt="" draggable="false"><span class="bl">Keep Playing</span></button>
+      <button class="big tb lime hero hidden" id="tKeep"><span class="avbub" id="keepAv"></span><span class="bl">Keep Playing</span><img class="sticon" src="assets/ui/icons/play.svg" alt="" draggable="false"></button>
+      <button class="big tb orange" id="tDress"><span class="avbub" id="dressAv"></span><span class="bl">Dress Up</span></button>
       <button class="big tb pink" id="tBot"><span class="tem" aria-hidden="true">&#129302;</span><span class="bl">Play vs Bot</span></button>
       <button class="big tb teal" id="tTwo"><span class="tem" aria-hidden="true">&#128109;</span><span class="bl">Two Players</span></button>
       <button class="big tb purple" id="tThemes"><img class="sticon" src="assets/ui/icons/themes.svg" alt="" draggable="false"><span class="bl">Themes</span></button>
@@ -79,8 +80,28 @@
   <div class="card"><h2 class="candy" id="promoTitle">Your pawn made it!</h2><div class="lbl sub">Pick a new piece:</div><div class="choices" id="promoChoices"></div></div>
 </div>
 <div id="win" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="winTitle" style="background:#2a1a4a55">
-  <div class="card wincard"><div class="winEm" id="winEm">&#127881;</div><h2 class="candy big2" id="winTitle">Checkmate!</h2><div class="lbl" id="winText" style="margin-top:0"></div>
+  <div class="card wincard"><div class="winEm" id="winEm">&#127881;</div><h2 class="candy big2" id="winTitle">Checkmate!</h2><div class="lbl" id="winText" style="margin-top:0"></div><div class="winstars hidden" id="winStars"></div>
     <div class="row"><button class="big pink" id="winAgain"><img class="sticon" src="assets/ui/icons/new-game.svg" alt="" draggable="false"><span class="bl">Play again</span></button><button class="big teal" id="winLook"><span class="tem" aria-hidden="true">&#128064;</span><span class="bl">Look at the board</span></button></div></div>
+</div>
+<div id="avRoom" class="avroom hidden pick" role="dialog" aria-modal="true" aria-label="Dress up">
+  <div class="avmain">
+    <h2 class="avname" id="avName"></h2>
+    <div class="avstagewrap"><button class="avarrow l" id="avPrev" aria-label="Previous friend">&#8249;</button><div class="avstage" id="avStage"></div><button class="avarrow r" id="avNext" aria-label="Next friend">&#8250;</button></div>
+    <div class="avdots" id="avDots" aria-hidden="true"></div>
+    <div class="avbtns"><button class="big lime" id="avChoose"><span class="tem" aria-hidden="true">&#10004;&#65039;</span><span class="bl">That's me!</span></button><button class="big pink" id="avDress"><span class="tem" aria-hidden="true">&#128087;</span><span class="bl">Dress up</span></button></div>
+  </div>
+  <div class="avtray" id="avTray">
+    <div class="avprog" id="avProg"></div>
+    <div class="avtabs" id="avTabs"></div>
+    <div class="avlist" id="avList"></div>
+    <div class="avhint hidden" id="avHint" role="status">&#128274; Win games to unlock! &#11088;</div>
+    <div class="avtraybtns"><button class="big teal" id="avFriends"><span class="tem" aria-hidden="true">&#128101;</span><span class="bl">Friends</span></button><button class="big lime" id="avDone"><span class="tem" aria-hidden="true">&#10024;</span><span class="bl">Done</span></button></div>
+  </div>
+  <button class="xbtn avx" id="avX" aria-label="Close"><img class="sticon" src="assets/ui/icons/close.svg" alt="" draggable="false"></button>
+</div>
+<div id="unlockPop" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ulTitle">
+  <div class="card ulcard"><h2 class="candy" id="ulTitle">New treasure!</h2><div class="ulrays"><img id="ulIcon" alt="" draggable="false"></div><div class="ulname" id="ulName"></div><div class="ulrar" id="ulRar"></div>
+    <div class="row"><button class="big pink" id="ulWear"><span class="tem" aria-hidden="true">&#128087;</span><span class="bl">Wear it now</span></button><button class="big teal" id="ulLater"><span class="bl">Later</span></button></div></div>
 </div>
 <div id="confetti" aria-hidden="true"></div>
 <div id="fxlayer" aria-hidden="true"></div>

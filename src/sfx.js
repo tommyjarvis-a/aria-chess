@@ -9,7 +9,7 @@ const AriaSfx = (function () {
     const h = api.handlers[name];
     if (h) { try { h(arg); } catch (e) {} }
   }
-  ['select', 'move', 'land', 'capture', 'check', 'promote', 'win', 'draw', 'button', 'menu_open', 'menu_close', 'undo', 'illegal', 'theme_switch', 'musicStart', 'musicStop'].forEach((n) => { api[n] = (arg) => fire(n, arg); });
+  ['select', 'move', 'land', 'capture', 'check', 'promote', 'win', 'draw', 'button', 'menu_open', 'menu_close', 'undo', 'illegal', 'theme_switch', 'unlock', 'musicStart', 'musicStop'].forEach((n) => { api[n] = (arg) => fire(n, arg); });
   api.setMuted = function (m) {
     api.muted = !!m;
     try { localStorage.setItem('ariaChess.mute', m ? '1' : '0'); } catch (e) {}

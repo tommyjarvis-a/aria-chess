@@ -1,0 +1,111 @@
+{
+  "version": 2,
+  "canvas": 2048,
+  "characters": [
+    {
+      "id": "gummy-bear",
+      "name": "Gummy Bear",
+      "world": "candy-castle",
+      "file": "characters/gummy-bear.png",
+      "icon": "icons/char-gummy-bear.png",
+      "z": 20,
+      "bodyType": "biped",
+      "chessNod": "gold checkered belly band"
+    },
+    {
+      "id": "gumdrop-princess",
+      "name": "Gumdrop Princess",
+      "world": "candy-castle",
+      "file": "characters/gumdrop-princess.png",
+      "icon": "icons/char-gumdrop-princess.png",
+      "z": 20,
+      "bodyType": "biped (hair buns = ear anchors)",
+      "chessNod": "pink-and-white checkered candy hem"
+    },
+    {
+      "id": "forest-fox",
+      "name": "Forest Fox",
+      "world": "enchanted-forest",
+      "file": "characters/forest-fox.png",
+      "icon": "icons/char-forest-fox.png",
+      "z": 20,
+      "bodyType": "biped (tall ears beside hat zone, tail behind)",
+      "chessNod": "checkered ribbon bow with a gold pawn charm on the tail"
+    },
+    {
+      "id": "mushroom-sprite",
+      "name": "Mushroom Sprite",
+      "world": "enchanted-forest",
+      "file": "characters/mushroom-sprite.png",
+      "icon": "icons/char-mushroom-sprite.png",
+      "z": 20,
+      "bodyType": "biped (mushroom-cap head, leaf ears)",
+      "chessNod": "checkered moss belt"
+    },
+    {
+      "id": "mermaid",
+      "name": "Mermaid",
+      "world": "under-the-sea",
+      "file": "characters/mermaid.png",
+      "icon": "icons/char-mermaid.png",
+      "z": 20,
+      "bodyType": "tail: two fin lobes = feet anchors",
+      "chessNod": "none"
+    },
+    {
+      "id": "octopus",
+      "name": "Baby Octopus",
+      "world": "under-the-sea",
+      "file": "characters/octopus.png",
+      "icon": "icons/char-octopus.png",
+      "z": 20,
+      "bodyType": "tentacles: front pair = feet, side pair = wrists, fin-ears = ears",
+      "chessNod": "none"
+    },
+    {
+      "id": "astronaut",
+      "name": "Little Astronaut",
+      "world": "starry-night-space",
+      "file": "characters/astronaut.png",
+      "icon": "icons/char-astronaut.png",
+      "z": 20,
+      "bodyType": "biped (space buns = ear anchors)",
+      "chessNod": "checkered suit patch"
+    },
+    {
+      "id": "alien",
+      "name": "Friendly Alien",
+      "world": "starry-night-space",
+      "file": "characters/alien.png",
+      "icon": "icons/char-alien.png",
+      "z": 20,
+      "bodyType": "biped (antennae = ear anchors)",
+      "chessNod": "purple checkered belt"
+    },
+    {
+      "id": "unicorn",
+      "name": "Baby Unicorn",
+      "world": "rainbow-unicorn-meadow",
+      "file": "characters/unicorn.png",
+      "icon": "icons/char-unicorn.png",
+      "z": 20,
+      "bodyType": "upright plush quadruped: front hooves = wrists, hind hooves = feet; horn front overlay",
+      "chessNod": "none",
+      "frontOverlay": {
+        "file": "characters/unicorn-front.png",
+        "z": 85,
+        "note": "draw above head items (horn pokes through hats)"
+      }
+    },
+    {
+      "id": "pegasus",
+      "name": "Baby Pegasus",
+      "world": "rainbow-unicorn-meadow",
+      "file": "characters/pegasus.png",
+      "icon": "icons/char-pegasus.png",
+      "z": 20,
+      "bodyType": "upright plush quadruped: front hooves = wrists, hind hooves = feet; built-in wings",
+      "chessNod": "none"
+    }
+  ]
+}

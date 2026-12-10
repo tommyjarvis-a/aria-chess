@@ -1,0 +1,225 @@
+{
+ "canvas": {
+  "width": 2048,
+  "height": 2048,
+  "format": "PNG RGBA, straight alpha, transparent pixels = (0,0,0,0)"
+ },
+ "pose": "front-facing chibi, standing, head ~45% of figure height, short round body, arms slightly out and down, two feet planted",
+ "anchors": {
+  "headTop": {
+   "x": 1024,
+   "y": 370
+  },
+  "hatZone": {
+   "x0": 789,
+   "x1": 1259,
+   "baseY": 478,
+   "maxHeight": 300,
+   "note": "head items are max 470x300, bottom edge at baseY, between the ears/buns/antennae"
+  },
+  "eyeL": {
+   "x": 820,
+   "y": 840
+  },
+  "eyeR": {
+   "x": 1228,
+   "y": 840
+  },
+  "eyesItemCentre": {
+   "x": 1024,
+   "y": 848,
+   "maxWidth": 760
+  },
+  "earL": {
+   "x": 690,
+   "y": 440
+  },
+  "earR": {
+   "x": 1358,
+   "y": 440,
+   "note": "ear base / bun / antenna / fin-ear clip point; dangling earrings hang from y 420"
+  },
+  "neck": {
+   "x": 1024,
+   "y": 1160,
+   "note": "necklaces start at y 1160 (U-drop to ~1310); bows centred at y 1210"
+  },
+  "wristL": {
+   "x": 668,
+   "y": 1450
+  },
+  "wristR": {
+   "x": 1380,
+   "y": 1450,
+   "note": "bracelets centred here, tilted -18/+18 deg"
+  },
+  "body": {
+   "x": 1024,
+   "top": 1430,
+   "maxWidth": 720,
+   "maxHeight": 330
+  },
+  "footL": {
+   "x": 862,
+   "bottom": 1890
+  },
+  "footR": {
+   "x": 1188,
+   "bottom": 1890,
+   "note": "shoes 340 px wide, bottom at 1915"
+  },
+  "back": {
+   "x": 1024,
+   "y": 1170,
+   "note": "wings centre (max 1480 wide); backpacks centre y 1350 (max 900); capes top 1080 (max 1150)"
+  }
+ },
+ "zOrder": {
+  "back": 10,
+  "body": 30,
+  "feet": 40,
+  "wrist": 45,
+  "neck": 50,
+  "ears": 60,
+  "eyes": 70,
+  "head": 80,
+  "character": 20,
+  "characterFrontOverlay": 85
+ },
+ "fitting": "each character is thin-plate-spline warped so eyeL/eyeR/headTop/earL/earR/wristL/wristR/footL/footR land exactly on these anchors",
+ "rules": [
+  "one item per slot",
+  "stack layers in ascending z",
+  "no runtime offsets",
+  "baked soft light outline (~7 px characters, ~5 px items) + top-weighted rim light"
+ ],
+ "slots": [
+  {
+   "id": "head",
+   "label": "Hats & crowns",
+   "emoji": "👑",
+   "z": 80
+  },
+  {
+   "id": "eyes",
+   "label": "Glasses",
+   "emoji": "👓",
+   "z": 70
+  },
+  {
+   "id": "ears",
+   "label": "Earrings",
+   "emoji": "💖",
+   "z": 60
+  },
+  {
+   "id": "neck",
+   "label": "Necklaces & bows",
+   "emoji": "🎀",
+   "z": 50
+  },
+  {
+   "id": "body",
+   "label": "Tutus & skirts",
+   "emoji": "🩰",
+   "z": 30
+  },
+  {
+   "id": "wrist",
+   "label": "Bracelets",
+   "emoji": "💫",
+   "z": 45
+  },
+  {
+   "id": "feet",
+   "label": "Shoes",
+   "emoji": "👟",
+   "z": 40
+  },
+  {
+   "id": "back",
+   "label": "Wings & bags",
+   "emoji": "🦋",
+   "z": 10
+  }
+ ],
+ "rarities": {
+  "common": {
+   "weight": 6,
+   "label": "Common"
+  },
+  "rare": {
+   "weight": 3,
+   "label": "Rare"
+  },
+  "epic": {
+   "weight": 2,
+   "label": "Epic"
+  },
+  "legendary": {
+   "weight": 1,
+   "label": "Legendary"
+  }
+ },
+ "worlds": {
+  "candy-castle": {
+   "name": "Candy Castle",
+   "theme": "candy"
+  },
+  "enchanted-forest": {
+   "name": "Enchanted Forest",
+   "theme": "forest"
+  },
+  "under-the-sea": {
+   "name": "Under the Sea",
+   "theme": "sea"
+  },
+  "starry-night-space": {
+   "name": "Starry Night Space",
+   "theme": "space"
+  },
+  "rainbow-unicorn-meadow": {
+   "name": "Rainbow Unicorn Meadow",
+   "theme": "meadow"
+  }
+ },
+ "unlocks": {
+  "starsPerUnlock": 3,
+  "note": "win vs the bot = 1 item; loss/draw vs the bot = 1 star; starsPerUnlock stars = 1 item. Item weight = rarities[r].weight per locked item."
+ },
+ "miniCrop": {
+  "x": 304,
+  "y": 150,
+  "size": 1440,
+  "px": 256,
+  "note": "head-and-torso square for the small in-game avatar"
+ },
+ "outputs": {
+  "hd": {
+   "scale": 1,
+   "quality": 86
+  },
+  "sd": {
+   "scale": 0.5,
+   "quality": 86
+  },
+  "icon": {
+   "quality": 88
+  },
+  "lockedIcon": {
+   "quality": 80,
+   "rgb": [
+    61,
+    43,
+    96
+   ]
+  },
+  "align": 16
+ },
+ "defaults": {
+  "character": "unicorn",
+  "equipped": {
+   "head": "flower-crown"
+  }
+ }
+}

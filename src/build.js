@@ -22,6 +22,6 @@ const out=head+rd('body.html')+
  sc('engine','engine.js')+
  '<!-- AI: easy / medium / hard. Runs in a Web Worker built from the engine + this source. -->\n'+sc('ai','ai.js')+
  '<!-- PIECE ART (placeholders): one inline SVG per piece. Real art goes in THEMES[x].pieces (see themes script). -->\n'+sc('art','art.js')+
- sc('sfx','sfx.js')+sc('audio','audio.js','const ARIA_AUDIO_MANIFEST='+JSON.stringify(AMAN)+';\n')+sc('pieceboxes','piece-boxes.js')+sc('themes','themes.js')+sc('lite','lite.js')+sc('fx','fx.js')+sc('titlefx','title.js')+sc('ui','ui.js')+'</body>\n</html>\n';
+ sc('sfx','sfx.js')+sc('unlocks','unlocks.js')+sc('avatars','avatar.js','const ARIA_AVATARS='+JSON.stringify(JSON.parse(fs.readFileSync(path.join(__dirname,'..','assets','avatars','avatars.json'),'utf8')))+';\n')+sc('audio','audio.js','const ARIA_AUDIO_MANIFEST='+JSON.stringify(AMAN)+';\n')+sc('pieceboxes','piece-boxes.js')+sc('themes','themes.js')+sc('lite','lite.js')+sc('fx','fx.js')+sc('titlefx','title.js')+sc('ui','ui.js')+'</body>\n</html>\n';
 fs.writeFileSync(path.join(__dirname,'..','index.html'),out);
 console.log('built index.html',out.length,'bytes');

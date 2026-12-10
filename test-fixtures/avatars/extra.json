@@ -1,0 +1,27 @@
+{
+ "note": "Test-only content, merged into a temporary copy of avatars/*.json by test-avatars.js. Never shipped.",
+ "slot": {
+  "id": "tail",
+  "label": "Tail bows",
+  "emoji": "🎗️",
+  "z": 35
+ },
+ "character": {
+  "id": "test-bunny",
+  "name": "Test Bunny",
+  "world": "candy-castle",
+  "file": "test/bunny.png",
+  "icon": "test/char-bunny.png",
+  "z": 20
+ },
+ "item": {
+  "id": "test-tail-bow",
+  "name": "Test Tail Bow",
+  "slot": "tail",
+  "z": 35,
+  "rarity": "rare",
+  "world": "candy-castle",
+  "file": "test/tail-bow.png",
+  "icon": "test/item-tail-bow.png"
+ }
+}
