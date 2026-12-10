@@ -4,6 +4,9 @@ const rd=(f)=>fs.readFileSync(path.join(__dirname,f),'utf8');
 // Fredoka (SIL OFL 1.1, see assets/ui/fonts/OFL.txt), Latin subset, inlined so the single-file game works offline and from file://
 const FONT='@font-face{font-family:"AriaCandy";src:url(data:font/woff2;base64,'+fs.readFileSync(path.join(__dirname,'..','assets','ui','fonts','fredoka-latin.woff2')).toString('base64')+') format("woff2");font-weight:400 700;font-style:normal;font-display:block}\n';
 const C='<'+'/script>';
+// Sound pack manifest -> compact table inlined into audio.js (keys: sfx name, or music_<theme>/music_title)
+const AM=JSON.parse(fs.readFileSync(path.join(__dirname,'..','assets','audio','manifest.json'),'utf8')).sounds, AMAN={};
+Object.keys(AM).forEach((k)=>{const s=AM[k],e={p:s.m4a.replace(/\.m4a$/,''),v:s.suggested_volume,t:s.type};if(s.loop){e.loop=true;e.s=s.loop_start_s;e.e=s.loop_end_s;}AMAN[k]=e;});
 const head='<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'+
 '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">\n'+
 '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n'+
@@ -19,6 +22,6 @@ const out=head+rd('body.html')+
  sc('engine','engine.js')+
  '<!-- AI: easy / medium / hard. Runs in a Web Worker built from the engine + this source. -->\n'+sc('ai','ai.js')+
  '<!-- PIECE ART (placeholders): one inline SVG per piece. Real art goes in THEMES[x].pieces (see themes script). -->\n'+sc('art','art.js')+
- sc('sfx','sfx.js')+sc('pieceboxes','piece-boxes.js')+sc('themes','themes.js')+sc('lite','lite.js')+sc('fx','fx.js')+sc('titlefx','title.js')+sc('ui','ui.js')+'</body>\n</html>\n';
+ sc('sfx','sfx.js')+sc('audio','audio.js','const ARIA_AUDIO_MANIFEST='+JSON.stringify(AMAN)+';\n')+sc('pieceboxes','piece-boxes.js')+sc('themes','themes.js')+sc('lite','lite.js')+sc('fx','fx.js')+sc('titlefx','title.js')+sc('ui','ui.js')+'</body>\n</html>\n';
 fs.writeFileSync(path.join(__dirname,'..','index.html'),out);
 console.log('built index.html',out.length,'bytes');

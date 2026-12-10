@@ -407,6 +407,12 @@ button.big.tb.hero{grid-column:1/-1;justify-self:center;min-height:84px;font-siz
 
 /* ---------- effects control (menu) ---------- */
 #fxRow{margin-top:14px}
+/* ---------- Music / Sounds on-off (menu), same look as the effects control ---------- */
+#audioRow{margin-top:14px;display:flex;flex-wrap:wrap;gap:0 22px;align-items:flex-start;justify-content:center;text-align:center}
+#audioRow .audcol{display:flex;flex-direction:column;align-items:center}
+#audioRow .segbtn{font-size:clamp(14px,2vw,18px);padding:8px 16px;min-height:46px}
+#audioRow .fxnote{flex-basis:100%;margin-top:0}
+#audioRow .fxnote:empty{display:none}
 #fxSeg .segbtn{font-size:clamp(14px,2vw,18px);padding:8px 14px;min-height:46px}
 .fxnote{margin:8px 6px 0;font-size:13px;line-height:1.25;color:var(--ol);opacity:.8}
 @media (max-width:480px){#fxSeg .segbtn{font-size:14px;padding:8px 9px}}

@@ -425,6 +425,12 @@ button.big.tb.hero{grid-column:1/-1;justify-self:center;min-height:84px;font-siz
 
 /* ---------- effects control (menu) ---------- */
 #fxRow{margin-top:14px}
+/* ---------- Music / Sounds on-off (menu), same look as the effects control ---------- */
+#audioRow{margin-top:14px;display:flex;flex-wrap:wrap;gap:0 22px;align-items:flex-start;justify-content:center;text-align:center}
+#audioRow .audcol{display:flex;flex-direction:column;align-items:center}
+#audioRow .segbtn{font-size:clamp(14px,2vw,18px);padding:8px 16px;min-height:46px}
+#audioRow .fxnote{flex-basis:100%;margin-top:0}
+#audioRow .fxnote:empty{display:none}
 #fxSeg .segbtn{font-size:clamp(14px,2vw,18px);padding:8px 14px;min-height:46px}
 .fxnote{margin:8px 6px 0;font-size:13px;line-height:1.25;color:var(--ol);opacity:.8}
 @media (max-width:480px){#fxSeg .segbtn{font-size:14px;padding:8px 9px}}
@@ -518,6 +524,11 @@ html.off button.big:not(:active){box-shadow:0 0 0 var(--olw) var(--ol),0 6px 0 v
         <div class="lbl">Share the screen and take turns!</div>
         <label class="switch"><input type="checkbox" id="flipChk"><span class="track"></span><span>Flip board each turn</span></label>
         <div class="row"><button class="big lime" id="startTwo"><img class="sticon" src="assets/ui/icons/play.svg" alt="" draggable="false"><span class="bl">Start!</span></button></div>
+      </div>
+      <div id="audioRow">
+        <div class="audcol"><div class="lbl">Music:</div><div class="seg" id="musicSeg" role="group" aria-label="Music"><button class="segbtn on" data-v="on" aria-pressed="true">On</button><button class="segbtn" data-v="off" aria-pressed="false">Off</button></div></div>
+        <div class="audcol"><div class="lbl">Sounds:</div><div class="seg" id="soundsSeg" role="group" aria-label="Sounds"><button class="segbtn on" data-v="on" aria-pressed="true">On</button><button class="segbtn" data-v="off" aria-pressed="false">Off</button></div></div>
+        <div class="fxnote" id="audNote" aria-live="polite"></div>
       </div>
       <div id="fxRow"><div class="lbl">Effects:</div>
         <div class="seg" id="fxSeg" role="group" aria-label="Effects"><button class="segbtn on" data-fx="auto" aria-pressed="true">Auto</button><button class="segbtn" data-fx="full" aria-pressed="false">Full</button><button class="segbtn" data-fx="lite" aria-pressed="false">Lite</button><button class="segbtn" data-fx="off" aria-pressed="false">Off</button></div>
@@ -1019,23 +1030,231 @@ const PIECES = (function () {
 })();
 </script>
 <script id="sfx">
-// ===== Sound hook: every event is a no-op for now. Replace the handlers (or the bodies) when real audio arrives. =====
-// Events: select, move(pieceType 'p'|'n'|'b'|'r'|'q'|'k'), capture, check, win, button, musicStart, musicStop.
+// ===== Sound hooks. Every game event goes through AriaSfx; the Web Audio engine (audio.js, AriaAudio) registers a handler for each one. =====
+// Events: select, move(pieceType 'p'|'n'|'b'|'r'|'q'|'k'), land, capture, check, promote, win, draw, button, menu_open, menu_close, undo, illegal, theme_switch, musicStart, musicStop.
+// With debug on, every event is logged (even while muted). Muted: handlers are skipped.
 const AriaSfx = (function () {
-  const api = { muted: false, log: [], debug: false, handlers: {} };
+  const api = { muted: false, log: [], debug: false, handlers: {}, onMute: null };
   function fire(name, arg) {
     if (api.debug) api.log.push(arg === undefined ? name : name + ':' + arg);
     if (api.muted) return;
     const h = api.handlers[name];
     if (h) { try { h(arg); } catch (e) {} }
   }
-  ['select', 'move', 'capture', 'check', 'win', 'button', 'musicStart', 'musicStop'].forEach((n) => { api[n] = (arg) => fire(n, arg); });
+  ['select', 'move', 'land', 'capture', 'check', 'promote', 'win', 'draw', 'button', 'menu_open', 'menu_close', 'undo', 'illegal', 'theme_switch', 'musicStart', 'musicStop'].forEach((n) => { api[n] = (arg) => fire(n, arg); });
   api.setMuted = function (m) {
     api.muted = !!m;
     try { localStorage.setItem('ariaChess.mute', m ? '1' : '0'); } catch (e) {}
     if (m) { if (api.debug) api.log.push('musicStop'); } // music always stops when muted
+    if (api.onMute) { try { api.onMute(api.muted); } catch (e) {} }
   };
   try { api.muted = localStorage.getItem('ariaChess.mute') === '1'; } catch (e) {}
+  return api;
+})();
+</script>
+<script id="audio">
+const ARIA_AUDIO_MANIFEST={"music_title":{"p":"music/title","v":0.8,"t":"music"},"music_candy":{"p":"music/candy","v":0.7,"t":"music","loop":true,"s":0.5,"e":64.5},"music_forest":{"p":"music/forest","v":0.7,"t":"music","loop":true,"s":0.5,"e":64.5},"music_sea":{"p":"music/sea","v":0.7,"t":"music","loop":true,"s":0.5,"e":72.5},"music_space":{"p":"music/space","v":0.7,"t":"music","loop":true,"s":0.5,"e":69.071429},"music_meadow":{"p":"music/meadow","v":0.7,"t":"music","loop":true,"s":0.5,"e":69.071429},"select":{"p":"sfx/select","v":1,"t":"sfx"},"move":{"p":"sfx/move","v":1,"t":"sfx"},"move_knight":{"p":"sfx/move_knight","v":1,"t":"sfx"},"land":{"p":"sfx/land","v":1,"t":"sfx"},"capture":{"p":"sfx/capture","v":1,"t":"sfx"},"check":{"p":"sfx/check","v":1,"t":"sfx"},"win":{"p":"sfx/win","v":1,"t":"sfx"},"draw":{"p":"sfx/draw","v":1,"t":"sfx"},"promote":{"p":"sfx/promote","v":1,"t":"sfx"},"button":{"p":"sfx/button","v":0.8,"t":"sfx"},"menu_open":{"p":"sfx/menu_open","v":1,"t":"sfx"},"menu_close":{"p":"sfx/menu_close","v":1,"t":"sfx"},"undo":{"p":"sfx/undo","v":1,"t":"sfx"},"illegal":{"p":"sfx/illegal","v":1,"t":"sfx"},"theme_switch":{"p":"sfx/theme_switch","v":1,"t":"sfx"}};
+// ===== Aria Chess audio: Web Audio engine for the "Game Sound" pack (CC0-1.0, assets/audio/). =====
+// One AudioContext. Sound effects and music are AudioBuffers (no <audio> elements, so loops are gapless on iOS).
+// SFX are fetched + decoded at start-up; the current theme's music and the title jingle are fetched when the title screen shows;
+// another theme's music is only fetched when that theme is picked. Nothing plays before the first tap (autoplay rules),
+// and everything fails silently (a missing file or a failed decode just means no sound).
+// ARIA_AUDIO_MANIFEST is generated from assets/audio/manifest.json by build.js: { key: { p: 'sfx/move', v: volume, t: 'sfx'|'music', loop, s: loopStart, e: loopEnd } }
+const AriaAudio = (function () {
+  const BASE = 'assets/audio/', MAN = ARIA_AUDIO_MANIFEST, KEY_MUSIC = 'ariaChess.music', KEY_SOUNDS = 'ariaChess.sounds';
+  const api = { plays: [], fetched: [], titleShownAt: null, musicRequestedAt: null, disabled: '' };
+  let ctx = null, master = null, sfxBus = null, musBus = null;
+  let fmt = 'mp3', musicOn = true, soundsOn = true, theme = 'candy', titleOpen = false, gestured = false;
+  let wantMusic = false, jingleDone = false, jingleTimer = 0, loadMusicOk = false, musicToken = 0;
+  let cur = null;                       // what is playing on the music bus: { kind:'loop'|'jingle', key, theme, src, g, vol }
+  const bufs = {}, pend = {}, active = {}, lastAt = {}; let lastAnyAt = -1e9;
+
+  try { musicOn = localStorage.getItem(KEY_MUSIC) !== '0'; soundsOn = localStorage.getItem(KEY_SOUNDS) !== '0'; } catch (e) {}
+  // m4a (AAC) where the browser can play it (all iPads/iPhones, Safari, Chrome), mp3 everywhere else
+  function pickFormat() {
+    let a; try { a = document.createElement('audio'); } catch (e) { return 'mp3'; }
+    const can = (t) => { try { return !!a.canPlayType && a.canPlayType(t) !== ''; } catch (e) { return false; } };
+    return (can('audio/mp4; codecs="mp4a.40.2"') || can('audio/aac') || can('audio/x-m4a')) ? 'm4a' : 'mp3';
+  }
+  fmt = pickFormat();
+  if (!/^https?:$/.test(location.protocol)) api.disabled = 'file';     // browsers don't let a page fetch its own files from file://; the game is silent there instead of logging errors
+  const Ctor = window.AudioContext || window.webkitAudioContext;
+  if (!Ctor) api.disabled = api.disabled || 'unsupported';
+
+  const canSound = () => soundsOn && !AriaSfx.muted;
+  const canMusic = () => musicOn && !AriaSfx.muted;
+  const running = () => !!ctx && ctx.state === 'running';
+  const note = (type, key) => { api.plays.push({ type: type, key: key, t: performance.now() }); if (api.plays.length > 200) api.plays.shift(); };
+
+  function ensureCtx() {
+    if (ctx || api.disabled) return ctx;
+    try { ctx = new Ctor({ latencyHint: 'interactive' }); } catch (e) { try { ctx = new Ctor(); } catch (e2) { ctx = null; api.disabled = 'unsupported'; return null; } }
+    master = ctx.createGain(); sfxBus = ctx.createGain(); musBus = ctx.createGain();
+    sfxBus.connect(master); musBus.connect(master); master.connect(ctx.destination);
+    applyGains();
+    ctx.onstatechange = function () { if (running()) onRunning(); };
+    return ctx;
+  }
+  function applyGains() {
+    if (!ctx) return;
+    const set = (g, v) => { try { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setValueAtTime(v, ctx.currentTime); } catch (e) { g.gain.value = v; } };
+    set(master, AriaSfx.muted ? 0 : 1); set(sfxBus, soundsOn ? 1 : 0); set(musBus, musicOn ? 1 : 0);
+  }
+
+  // ----- loading -----
+  function fetchBuf(url) {
+    return new Promise((ok, no) => {
+      api.fetched.push(url);
+      if (window.fetch) fetch(url).then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); }).then(ok, no);
+      else { const x = new XMLHttpRequest(); x.open('GET', url); x.responseType = 'arraybuffer'; x.onload = () => (x.status === 200 ? ok(x.response) : no(new Error('http ' + x.status))); x.onerror = () => no(new Error('net')); x.send(); }
+    });
+  }
+  function decode(ab) {
+    return new Promise((ok, no) => {
+      try { const p = ctx.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); } catch (e) { no(e); }   // old Safari only has the callback form
+    });
+  }
+  function load(key) {
+    if (bufs[key]) return Promise.resolve(bufs[key]);
+    if (pend[key]) return pend[key];
+    const m = MAN[key]; if (!m || !ensureCtx()) return Promise.resolve(null);
+    const get = (f) => fetchBuf(BASE + m.p + '.' + f).then(decode);
+    const f0 = fmt;
+    pend[key] = get(f0).catch(() => { if (f0 !== 'm4a') throw 0; fmt = 'mp3'; return get('mp3'); })   // an m4a that won't decode: use the mp3 from now on
+      .catch(() => null).then((b) => { delete pend[key]; if (b) bufs[key] = b; return b || null; });
+    return pend[key];
+  }
+  function preloadSfx() { Object.keys(MAN).forEach((k) => { if (MAN[k].t === 'sfx') load(k); }); }
+  function requestMusic() {                // the title jingle + the current theme's music, only once the title screen is up or the player has tapped
+    if (api.disabled) return;
+    if (!loadMusicOk) { loadMusicOk = true; api.musicRequestedAt = performance.now(); }
+    load('music_title'); if (MAN['music_' + theme]) load('music_' + theme);
+  }
+
+  // ----- unlock (iOS and every browser: audio starts from the first tap) -----
+  function tryResume() { if (!ctx) return; try { if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } } catch (e) {} }
+  function unlock() {
+    if (!ensureCtx()) return;
+    const first = !gestured; gestured = true;
+    tryResume();
+    if (first) { try { const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch (e) {} }   // the silent blip that unlocks iOS
+    requestMusic();
+    if (running()) onRunning(first);
+  }
+  function onRunning(first) {
+    if (!gestured) return;
+    if (titleOpen && !jingleDone && !cur) scheduleJingle(first ? 350 : 0);
+    else if (wantMusic) startMusic(1);
+  }
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', function () {
+    if (!ctx) return;
+    try {
+      if (document.hidden) { if (ctx.state === 'running') ctx.suspend(); }       // nothing plays (or drains the battery) while the page is in the background
+      else tryResume();                                                          // also recovers 'interrupted' (a phone call, Siri)
+    } catch (e) {}
+  });
+
+  // ----- sound effects -----
+  function sfx(key) {
+    if (!canSound() || api.disabled) return;
+    const m = MAN[key]; if (!m || !ctx) return;
+    if (!running()) { if (gestured) tryResume(); return; }
+    const b = bufs[key]; if (!b) { load(key); return; }
+    const now = performance.now();
+    if (now - (lastAt[key] || -1e9) < 100) return;                        // the same sound is never stacked on itself
+    if (key === 'land' && now - lastAnyAt < 120) return;                  // land is the end of a glide: skip it if something just played
+    lastAt[key] = now; lastAnyAt = now;
+    const t = ctx.currentTime, prev = active[key];
+    if (prev) { try { prev.g.gain.setValueAtTime(prev.g.gain.value, t); prev.g.gain.linearRampToValueAtTime(0, t + 0.03); prev.src.stop(t + 0.04); } catch (e) {} }
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = m.v;
+    s.connect(g); g.connect(sfxBus);
+    const rec = { src: s, g: g }; active[key] = rec; s.onended = function () { if (active[key] === rec) delete active[key]; };
+    try { s.start(0); } catch (e) { return; }
+    note('sfx', key);
+  }
+
+  // ----- music -----
+  function fadeOut(o, fade) {
+    if (!o || !ctx) return;
+    const t = ctx.currentTime;
+    try { o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(o.g.gain.value, t); o.g.gain.linearRampToValueAtTime(0, t + fade); } catch (e) {}
+    try { o.src.onended = null; o.src.stop(t + fade + 0.05); } catch (e) {}
+  }
+  function begin(kind, key, b, fade) {
+    const m = MAN[key], t = ctx.currentTime, g = ctx.createGain(), s = ctx.createBufferSource();
+    s.buffer = b; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(m.v, t + fade);
+    s.connect(g); g.connect(musBus);
+    if (kind === 'loop') { s.loop = true; s.loopStart = m.s; s.loopEnd = m.e; }     // gapless: the file is padded, the loop runs between the pack's loop points
+    const prev = cur, me = { kind: kind, key: key, theme: kind === 'loop' ? key.slice(6) : '', src: s, g: g, vol: m.v };
+    cur = me;
+    if (kind === 'jingle') s.onended = function () { if (cur === me) { cur = null; jingleDone = true; startMusic(1.2); } };
+    try { if (kind === 'loop') s.start(t, m.s); else s.start(t); } catch (e) { cur = prev; return; }
+    note(kind === 'loop' ? 'music' : 'jingle', key);
+    if (prev) { fadeOut(prev, fade); if (prev.kind === 'loop' && prev.key !== key) { const old = prev.key; setTimeout(() => { if (!cur || cur.key !== old) delete bufs[old]; }, (fade + 0.3) * 1000); } }   // free the old theme's decoded music
+  }
+  function startMusic(fade) {
+    if (!wantMusic || !canMusic() || !running()) return;
+    if (cur && (cur.kind === 'jingle' || (cur.kind === 'loop' && cur.theme === theme))) return;
+    const key = 'music_' + theme; if (!MAN[key]) return;
+    const tok = ++musicToken;
+    load(key).then((b) => { if (!b || tok !== musicToken || !wantMusic || !canMusic() || !running()) return; if (cur && (cur.kind === 'jingle' || (cur.kind === 'loop' && cur.theme === theme))) return; begin('loop', key, b, fade); });
+  }
+  function stopMusic(fade) { musicToken++; clearTimeout(jingleTimer); jingleTimer = 0; if (cur) { const o = cur; cur = null; fadeOut(o, fade); } }
+  function scheduleJingle(delay) {
+    clearTimeout(jingleTimer);
+    jingleTimer = setTimeout(function () {
+      jingleTimer = 0;
+      if (!titleOpen || jingleDone || cur || !canMusic() || !running()) return;
+      load('music_title').then((b) => { if (b && titleOpen && !jingleDone && !cur && canMusic() && running()) begin('jingle', 'music_title', b, 0.02); });
+    }, delay || 0);
+  }
+  function refresh() {                       // after a mute / Music / Sounds change
+    applyGains();
+    if (!canMusic()) { stopMusic(0.2); return; }
+    if (!running()) { if (gestured) tryResume(); return; }
+    onRunning(false);
+  }
+
+  // ----- public -----
+  api.title = function (open) {
+    titleOpen = !!open;
+    if (open) {
+      api.titleShownAt = performance.now(); jingleDone = false; wantMusic = true;
+      if (cur) { const o = cur; cur = null; musicToken++; fadeOut(o, 0.25); }
+      requestMusic();
+      if (gestured && canMusic()) { if (running()) scheduleJingle(0); else tryResume(); }
+    } else {
+      clearTimeout(jingleTimer); jingleTimer = 0; jingleDone = true; wantMusic = true;
+      if (cur && cur.kind === 'jingle') { const o = cur; cur = null; fadeOut(o, 0.25); }
+      if (gestured) startMusic(1);
+    }
+  };
+  api.setTheme = function (id) {
+    if (id === theme) return;
+    theme = id;
+    if (loadMusicOk && MAN['music_' + id]) load('music_' + id);          // fetched only when picked
+    if (wantMusic && cur && cur.kind === 'loop') startMusic(1);          // crossfade ~1 s
+  };
+  api.setMusicOn = function (on) { musicOn = !!on; try { localStorage.setItem(KEY_MUSIC, on ? '1' : '0'); } catch (e) {} refresh(); };
+  api.setSoundsOn = function (on) { soundsOn = !!on; try { localStorage.setItem(KEY_SOUNDS, on ? '1' : '0'); } catch (e) {} refresh(); };
+  api.musicOn = () => musicOn;
+  api.soundsOn = () => soundsOn;
+  api.stats = function () {
+    return { format: fmt, state: ctx ? ctx.state : (api.disabled ? 'disabled:' + api.disabled : 'none'), disabled: api.disabled, unlocked: gestured, theme: theme, musicOn: musicOn, soundsOn: soundsOn, muted: AriaSfx.muted,
+      sfxLoaded: Object.keys(bufs).filter((k) => MAN[k].t === 'sfx').sort(), musicLoaded: Object.keys(bufs).filter((k) => MAN[k].t === 'music').sort(), fetched: api.fetched.slice(),
+      current: cur ? { kind: cur.kind, key: cur.key, loop: cur.src.loop, loopStart: cur.src.loopStart, loopEnd: cur.src.loopEnd, vol: cur.vol } : null,
+      titleShownAt: api.titleShownAt, musicRequestedAt: api.musicRequestedAt, plays: api.plays.slice() };
+  };
+
+  // ----- wire the game's sound hooks to the engine -----
+  const H = AriaSfx.handlers;
+  ['select', 'land', 'capture', 'check', 'promote', 'win', 'draw', 'button', 'menu_open', 'menu_close', 'undo', 'illegal', 'theme_switch'].forEach((n) => { H[n] = () => sfx(n); });
+  H.move = (p) => sfx(p === 'n' ? 'move_knight' : 'move');
+  H.musicStart = () => { wantMusic = true; startMusic(1); };
+  H.musicStop = () => { wantMusic = false; stopMusic(0.3); };
+  AriaSfx.onMute = refresh;
+  if (!api.disabled) { ensureCtx(); preloadSfx(); }       // a context that starts out 'suspended' can already decode; it is resumed on the first tap
   return api;
 })();
 </script>
@@ -1921,6 +2140,7 @@ const AriaTitleFx = (function () {
     AriaSfx.move(move.piece.toLowerCase());
     await Fx.beforeMove(info);
     await Fx.slide(info);
+    if (!move.capture) AriaSfx.land();
     if (move.capture) { AriaSfx.capture(); await Fx.capture(info); }
     state = Chess.makeMove(state, move); states.push(state); moves.push(move); keys.push(Chess.positionKey(state)); lastMove = move;
     status = computeStatus(); dispState = null; dispStatus = null;
@@ -1928,7 +2148,7 @@ const AriaTitleFx = (function () {
     if (info.dragEl) info.dragEl.remove();
     document.querySelectorAll('.dshadow').forEach((n) => n.remove());
     renderAll();
-    if (move.promo) await Fx.promote(info);
+    if (move.promo) { AriaSfx.promote(); await Fx.promote(info); }
     if (status.check && status.status === 'playing') { AriaSfx.check(); await Fx.check({ kingSq: Chess.kingSquare(state.board, state.turn), sqEls }); }
     save();
     if (status.status !== 'playing') await finishGame();
@@ -1949,7 +2169,7 @@ const AriaTitleFx = (function () {
       } else { em = '\u{1F389}'; title = 'Checkmate!'; text = w + ' wins! Great game, both of you!'; celebrate = true; }
     } else if (s.status === 'stalemate') { title = 'Stalemate!'; text = "Nobody can move, so it's a tie!"; }
     else text = ({ insufficient: "There aren't enough pieces left to win.", fifty: 'No captures or pawn moves for a long time.', repetition: 'The same position happened three times.' }[s.reason]) || '';
-    if (celebrate) AriaSfx.win();
+    if (celebrate) AriaSfx.win(); else AriaSfx.draw();      // a draw, or the bot won: a friendly shrug instead of a fanfare
     await Fx.gameOver({ status: s.status, winner: s.winner, reason: s.reason, celebrate, sqEls, boardEl });
     $('winEm').textContent = em; candy($('winTitle'), title); $('winText').textContent = text;
     await sleep(reduced() ? 0 : 500);
@@ -2006,6 +2226,7 @@ const AriaTitleFx = (function () {
   }
   function doUndo() {
     const n = undoCount(); if (!n) return;
+    AriaSfx.undo();
     dispState = null; dispStatus = null;
     for (let i = 0; i < n; i++) { states.pop(); moves.pop(); keys.pop(); }
     state = states[states.length - 1]; lastMove = moves[moves.length - 1] || null;
@@ -2054,10 +2275,11 @@ const AriaTitleFx = (function () {
   }
   // the setup card: pick mode / colour / bot level. Opened from the title screen (Play vs Bot, Two Players) or in game (menu, New Game, Play again)
   function openMenu(modeHint) {
+    if (!menuOpen) AriaSfx.menu_open();
     menuOpen = true;
     ui.mode = modeHint || (moves.length ? mode : 'bot'); ui.side = side; $('flipChk').checked = false; syncMenu();
     $('backRow').classList.toggle('hidden', titleOpen || !gameInProgress());
-    syncFx(); $('menu').classList.remove('hidden'); render();
+    syncFx(); syncAudio(); $('menu').classList.remove('hidden'); render();
   }
   // Effects control in the menu: Auto / Full / Lite / Off
   const FX_WHY = { fps: 'this screen looks slow', memory: 'this device has little memory', ios: 'this is an older iPad/iPhone' };
@@ -2067,6 +2289,13 @@ const AriaTitleFx = (function () {
     $('fxNote').textContent = m === 'auto' ? (l === 'full' ? 'Auto: full effects.' : 'Auto chose Lite because ' + (FX_WHY[AriaLite.reason()] || 'this device is slow') + '.') : m === 'full' ? 'All the sparkles!' : m === 'lite' ? 'Fewer sparkles, no blur. Easier on older iPads.' : 'No sparkles or glow at all.';
   }
   document.querySelectorAll('#fxSeg .segbtn').forEach((b) => b.addEventListener('click', () => AriaLite.setMode(b.dataset.fx)));
+  // Music / Sounds on-off in the menu (the speaker button still mutes both)
+  function syncAudio() {
+    [['musicSeg', AriaAudio.musicOn()], ['soundsSeg', AriaAudio.soundsOn()]].forEach((p) => document.querySelectorAll('#' + p[0] + ' .segbtn').forEach((b) => { const on = (b.dataset.v === 'on') === p[1]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }));
+    $('audNote').textContent = AriaSfx.muted ? 'The speaker button is muting everything.' : '';
+  }
+  document.querySelectorAll('#musicSeg .segbtn').forEach((b) => b.addEventListener('click', () => { AriaAudio.setMusicOn(b.dataset.v === 'on'); syncAudio(); }));
+  document.querySelectorAll('#soundsSeg .segbtn').forEach((b) => b.addEventListener('click', () => { AriaAudio.setSoundsOn(b.dataset.v === 'on'); syncAudio(); }));
   AriaLite.onChange(() => { syncFx(); if (titleOpen) AriaTitleFx.start(themeId); });
   function closeMenu(skipBot) { menuOpen = false; $('menu').classList.add('hidden'); renderAll(); if (!skipBot) maybeBot(); }
 
@@ -2074,7 +2303,7 @@ const AriaTitleFx = (function () {
   function showTitle() {
     if (pendingPromo) { pendingPromo = null; $('promo').classList.add('hidden'); }
     selected = null; targets = []; hideWin(); menuOpen = false; $('menu').classList.add('hidden'); $('themesModal').classList.add('hidden');
-    titleOpen = true;
+    titleOpen = true; AriaAudio.title(true);
     $('tKeep').classList.toggle('hidden', !gameInProgress());
     const t = $('title'); t.classList.remove('in'); t.classList.remove('hidden'); document.body.classList.add('titleon');
     void t.offsetWidth; t.classList.add('in');               // restart the pop-in / fade
@@ -2082,7 +2311,7 @@ const AriaTitleFx = (function () {
   }
   function hideTitle() {
     if (!titleOpen) return;
-    titleOpen = false; AriaTitleFx.stop();
+    titleOpen = false; AriaTitleFx.stop(); AriaAudio.title(false);
     $('title').classList.add('hidden'); $('title').classList.remove('in'); document.body.classList.remove('titleon');
     fit(); renderAll();
   }
@@ -2098,21 +2327,23 @@ const AriaTitleFx = (function () {
   document.querySelectorAll('#sideSeg .segbtn').forEach((b) => b.addEventListener('click', () => { ui.side = b.dataset.side; syncMenu(); }));
   document.querySelectorAll('.level').forEach((b) => b.addEventListener('click', () => startGame({ mode: 'bot', level: b.dataset.level, side: ui.side })));
   $('startTwo').addEventListener('click', () => startGame({ mode: 'two', flip: $('flipChk').checked }));
-  $('closeMenu').addEventListener('click', () => closeMenu(false));
-  $('menuX').addEventListener('click', () => { if (titleOpen) { menuOpen = false; $('menu').classList.add('hidden'); } else closeMenu(false); });
+  $('closeMenu').addEventListener('click', () => { AriaSfx.menu_close(); closeMenu(false); });
+  $('menuX').addEventListener('click', () => { AriaSfx.menu_close(); if (titleOpen) { menuOpen = false; $('menu').classList.add('hidden'); } else closeMenu(false); });
   $('tKeep').addEventListener('click', () => { hideTitle(); closeMenu(false); });
   $('tBot').addEventListener('click', () => openMenu('bot'));
   $('tTwo').addEventListener('click', () => openMenu('two'));
   $('tThemes').addEventListener('click', openThemes);
   $('homeBtn').addEventListener('click', () => { if (!busy) showTitle(); });
-  $('tMute').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); });
+  $('tMute').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); syncAudio(); });
   $('menuBtn').addEventListener('click', () => { if (!busy) openMenu(false); });
   $('newGame').addEventListener('click', () => { if (!busy) openMenu(false); });
   $('undoBtn').addEventListener('click', doUndo);
   $('winAgain').addEventListener('click', () => { hideWin(); openMenu(false); });
   $('winLook').addEventListener('click', () => { hideWin(); renderAll(); });
-  $('muteBtn').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); });
-  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button')) AriaSfx.button(); }, true);
+  $('muteBtn').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); syncAudio(); });
+  // the button pip plays for every button except the ones that make a sound of their own
+  const OWN_SOUND = '#menuBtn,#newGame,#closeMenu,#menuX,#themeBtn,#themeDone,#themeX,#tThemes,#tBot,#tTwo,#tKeep,#undoBtn,#homeBtn,#winAgain,.tcard';
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && !b.matches(OWN_SOUND)) AriaSfx.button(); }, true);
 
   // ================= themes =================
   // art for a theme is looked up the first time it's needed (boot: the saved theme; picker: all, for thumbnails); then re-applied if it turned up
@@ -2143,6 +2374,7 @@ const AriaTitleFx = (function () {
     if (state) { renderAll(); $('trayTop')._sig = $('trayBottom')._sig = null; renderTrays(); }
     if (persist !== false) { LS.set(THEME_KEY, t.id); if (states.length) save(); }
     if (titleOpen && AriaTitleFx.stats().theme !== t.id) AriaTitleFx.start(t.id);
+    AriaAudio.setTheme(t.id);                // the music follows the theme (crossfade)
   }
   function buildThemeGrid() {
     const g = $('themeGrid'); g.innerHTML = '';
@@ -2152,15 +2384,15 @@ const AriaTitleFx = (function () {
       let sq = ''; for (let i = 0; i < 12; i++) { const r = i >> 2, cc = i & 3; sq += '<div style="background:' + (((r + cc) & 1) ? v['--dark'] : v['--light']) + '">' + (i === 5 ? pieceMarkup('wN', t) : i === 6 ? pieceMarkup('bP', t) : '') + '</div>'; }
       const ab = t.art && t.art.board, tbg = t.art && t.art.bgLandscape ? 'url(&quot;' + t.art.bgLandscape + '&quot;) center/cover' : v['--bg'];
       c.innerHTML = '<div class="thumb" style="background:' + tbg + '">' + (ab ? '<img class="tboard" alt="" src="' + t.art.board + '">' : '<div class="mini" style="--sq-edge:' + v['--sq-edge'] + '">' + sq + '</div>') + '</div><div>' + t.emoji + ' ' + t.name + '</div>';
-      c.addEventListener('click', () => { applyTheme(id); buildThemeGrid(); });
+      c.addEventListener('click', () => { if (id !== themeId) AriaSfx.theme_switch(); applyTheme(id); buildThemeGrid(); });
       g.appendChild(c);
     });
   }
-  function openThemes() { loadAllArt(); buildThemeGrid(); $('themesModal').classList.remove('hidden'); render(); }
+  function openThemes() { AriaSfx.menu_open(); loadAllArt(); buildThemeGrid(); $('themesModal').classList.remove('hidden'); render(); }
   function closeThemes() { $('themesModal').classList.add('hidden'); renderAll(); }
   $('themeBtn').addEventListener('click', openThemes);
-  $('themeDone').addEventListener('click', closeThemes);
-  $('themeX').addEventListener('click', closeThemes);
+  $('themeDone').addEventListener('click', () => { AriaSfx.menu_close(); closeThemes(); });
+  $('themeX').addEventListener('click', () => { AriaSfx.menu_close(); closeThemes(); });
 
   // ================= promotion picker =================
   function askPromotion(ms) {
@@ -2249,7 +2481,7 @@ const AriaTitleFx = (function () {
         d.el.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0)';
         const dragEl = d.el;
         if (!tryMoveTo(target, dragEl)) snapBack(d);
-      } else snapBack(d);
+      } else { if (!cancelled && target >= 0 && target !== d.sq) AriaSfx.illegal(); snapBack(d); }      // dropped on a square it can't go to
       return;
     }
     if (cancelled) return;
@@ -2259,7 +2491,7 @@ const AriaTitleFx = (function () {
       if (s === selected) { if (d.wasSel) deselect(); return; }
       if (tryMoveTo(s, null)) return;
       if (isMine(s)) { select(s); return; }
-      deselect();
+      AriaSfx.illegal(); deselect();
     }
   }
   function snapBack(d) {      // cancel: the lifted piece glides home, the ghost fills back in

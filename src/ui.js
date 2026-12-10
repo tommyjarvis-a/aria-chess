@@ -318,6 +318,7 @@
     AriaSfx.move(move.piece.toLowerCase());
     await Fx.beforeMove(info);
     await Fx.slide(info);
+    if (!move.capture) AriaSfx.land();
     if (move.capture) { AriaSfx.capture(); await Fx.capture(info); }
     state = Chess.makeMove(state, move); states.push(state); moves.push(move); keys.push(Chess.positionKey(state)); lastMove = move;
     status = computeStatus(); dispState = null; dispStatus = null;
@@ -325,7 +326,7 @@
     if (info.dragEl) info.dragEl.remove();
     document.querySelectorAll('.dshadow').forEach((n) => n.remove());
     renderAll();
-    if (move.promo) await Fx.promote(info);
+    if (move.promo) { AriaSfx.promote(); await Fx.promote(info); }
     if (status.check && status.status === 'playing') { AriaSfx.check(); await Fx.check({ kingSq: Chess.kingSquare(state.board, state.turn), sqEls }); }
     save();
     if (status.status !== 'playing') await finishGame();
@@ -346,7 +347,7 @@
       } else { em = '\u{1F389}'; title = 'Checkmate!'; text = w + ' wins! Great game, both of you!'; celebrate = true; }
     } else if (s.status === 'stalemate') { title = 'Stalemate!'; text = "Nobody can move, so it's a tie!"; }
     else text = ({ insufficient: "There aren't enough pieces left to win.", fifty: 'No captures or pawn moves for a long time.', repetition: 'The same position happened three times.' }[s.reason]) || '';
-    if (celebrate) AriaSfx.win();
+    if (celebrate) AriaSfx.win(); else AriaSfx.draw();      // a draw, or the bot won: a friendly shrug instead of a fanfare
     await Fx.gameOver({ status: s.status, winner: s.winner, reason: s.reason, celebrate, sqEls, boardEl });
     $('winEm').textContent = em; candy($('winTitle'), title); $('winText').textContent = text;
     await sleep(reduced() ? 0 : 500);
@@ -403,6 +404,7 @@
   }
   function doUndo() {
     const n = undoCount(); if (!n) return;
+    AriaSfx.undo();
     dispState = null; dispStatus = null;
     for (let i = 0; i < n; i++) { states.pop(); moves.pop(); keys.pop(); }
     state = states[states.length - 1]; lastMove = moves[moves.length - 1] || null;
@@ -451,10 +453,11 @@
   }
   // the setup card: pick mode / colour / bot level. Opened from the title screen (Play vs Bot, Two Players) or in game (menu, New Game, Play again)
   function openMenu(modeHint) {
+    if (!menuOpen) AriaSfx.menu_open();
     menuOpen = true;
     ui.mode = modeHint || (moves.length ? mode : 'bot'); ui.side = side; $('flipChk').checked = false; syncMenu();
     $('backRow').classList.toggle('hidden', titleOpen || !gameInProgress());
-    syncFx(); $('menu').classList.remove('hidden'); render();
+    syncFx(); syncAudio(); $('menu').classList.remove('hidden'); render();
   }
   // Effects control in the menu: Auto / Full / Lite / Off
   const FX_WHY = { fps: 'this screen looks slow', memory: 'this device has little memory', ios: 'this is an older iPad/iPhone' };
@@ -464,6 +467,13 @@
     $('fxNote').textContent = m === 'auto' ? (l === 'full' ? 'Auto: full effects.' : 'Auto chose Lite because ' + (FX_WHY[AriaLite.reason()] || 'this device is slow') + '.') : m === 'full' ? 'All the sparkles!' : m === 'lite' ? 'Fewer sparkles, no blur. Easier on older iPads.' : 'No sparkles or glow at all.';
   }
   document.querySelectorAll('#fxSeg .segbtn').forEach((b) => b.addEventListener('click', () => AriaLite.setMode(b.dataset.fx)));
+  // Music / Sounds on-off in the menu (the speaker button still mutes both)
+  function syncAudio() {
+    [['musicSeg', AriaAudio.musicOn()], ['soundsSeg', AriaAudio.soundsOn()]].forEach((p) => document.querySelectorAll('#' + p[0] + ' .segbtn').forEach((b) => { const on = (b.dataset.v === 'on') === p[1]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }));
+    $('audNote').textContent = AriaSfx.muted ? 'The speaker button is muting everything.' : '';
+  }
+  document.querySelectorAll('#musicSeg .segbtn').forEach((b) => b.addEventListener('click', () => { AriaAudio.setMusicOn(b.dataset.v === 'on'); syncAudio(); }));
+  document.querySelectorAll('#soundsSeg .segbtn').forEach((b) => b.addEventListener('click', () => { AriaAudio.setSoundsOn(b.dataset.v === 'on'); syncAudio(); }));
   AriaLite.onChange(() => { syncFx(); if (titleOpen) AriaTitleFx.start(themeId); });
   function closeMenu(skipBot) { menuOpen = false; $('menu').classList.add('hidden'); renderAll(); if (!skipBot) maybeBot(); }
 
@@ -471,7 +481,7 @@
   function showTitle() {
     if (pendingPromo) { pendingPromo = null; $('promo').classList.add('hidden'); }
     selected = null; targets = []; hideWin(); menuOpen = false; $('menu').classList.add('hidden'); $('themesModal').classList.add('hidden');
-    titleOpen = true;
+    titleOpen = true; AriaAudio.title(true);
     $('tKeep').classList.toggle('hidden', !gameInProgress());
     const t = $('title'); t.classList.remove('in'); t.classList.remove('hidden'); document.body.classList.add('titleon');
     void t.offsetWidth; t.classList.add('in');               // restart the pop-in / fade
@@ -479,7 +489,7 @@
   }
   function hideTitle() {
     if (!titleOpen) return;
-    titleOpen = false; AriaTitleFx.stop();
+    titleOpen = false; AriaTitleFx.stop(); AriaAudio.title(false);
     $('title').classList.add('hidden'); $('title').classList.remove('in'); document.body.classList.remove('titleon');
     fit(); renderAll();
   }
@@ -495,21 +505,23 @@
   document.querySelectorAll('#sideSeg .segbtn').forEach((b) => b.addEventListener('click', () => { ui.side = b.dataset.side; syncMenu(); }));
   document.querySelectorAll('.level').forEach((b) => b.addEventListener('click', () => startGame({ mode: 'bot', level: b.dataset.level, side: ui.side })));
   $('startTwo').addEventListener('click', () => startGame({ mode: 'two', flip: $('flipChk').checked }));
-  $('closeMenu').addEventListener('click', () => closeMenu(false));
-  $('menuX').addEventListener('click', () => { if (titleOpen) { menuOpen = false; $('menu').classList.add('hidden'); } else closeMenu(false); });
+  $('closeMenu').addEventListener('click', () => { AriaSfx.menu_close(); closeMenu(false); });
+  $('menuX').addEventListener('click', () => { AriaSfx.menu_close(); if (titleOpen) { menuOpen = false; $('menu').classList.add('hidden'); } else closeMenu(false); });
   $('tKeep').addEventListener('click', () => { hideTitle(); closeMenu(false); });
   $('tBot').addEventListener('click', () => openMenu('bot'));
   $('tTwo').addEventListener('click', () => openMenu('two'));
   $('tThemes').addEventListener('click', openThemes);
   $('homeBtn').addEventListener('click', () => { if (!busy) showTitle(); });
-  $('tMute').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); });
+  $('tMute').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); syncAudio(); });
   $('menuBtn').addEventListener('click', () => { if (!busy) openMenu(false); });
   $('newGame').addEventListener('click', () => { if (!busy) openMenu(false); });
   $('undoBtn').addEventListener('click', doUndo);
   $('winAgain').addEventListener('click', () => { hideWin(); openMenu(false); });
   $('winLook').addEventListener('click', () => { hideWin(); renderAll(); });
-  $('muteBtn').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); });
-  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button')) AriaSfx.button(); }, true);
+  $('muteBtn').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); syncAudio(); });
+  // the button pip plays for every button except the ones that make a sound of their own
+  const OWN_SOUND = '#menuBtn,#newGame,#closeMenu,#menuX,#themeBtn,#themeDone,#themeX,#tThemes,#tBot,#tTwo,#tKeep,#undoBtn,#homeBtn,#winAgain,.tcard';
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && !b.matches(OWN_SOUND)) AriaSfx.button(); }, true);
 
   // ================= themes =================
   // art for a theme is looked up the first time it's needed (boot: the saved theme; picker: all, for thumbnails); then re-applied if it turned up
@@ -540,6 +552,7 @@
     if (state) { renderAll(); $('trayTop')._sig = $('trayBottom')._sig = null; renderTrays(); }
     if (persist !== false) { LS.set(THEME_KEY, t.id); if (states.length) save(); }
     if (titleOpen && AriaTitleFx.stats().theme !== t.id) AriaTitleFx.start(t.id);
+    AriaAudio.setTheme(t.id);                // the music follows the theme (crossfade)
   }
   function buildThemeGrid() {
     const g = $('themeGrid'); g.innerHTML = '';
@@ -549,15 +562,15 @@
       let sq = ''; for (let i = 0; i < 12; i++) { const r = i >> 2, cc = i & 3; sq += '<div style="background:' + (((r + cc) & 1) ? v['--dark'] : v['--light']) + '">' + (i === 5 ? pieceMarkup('wN', t) : i === 6 ? pieceMarkup('bP', t) : '') + '</div>'; }
       const ab = t.art && t.art.board, tbg = t.art && t.art.bgLandscape ? 'url(&quot;' + t.art.bgLandscape + '&quot;) center/cover' : v['--bg'];
       c.innerHTML = '<div class="thumb" style="background:' + tbg + '">' + (ab ? '<img class="tboard" alt="" src="' + t.art.board + '">' : '<div class="mini" style="--sq-edge:' + v['--sq-edge'] + '">' + sq + '</div>') + '</div><div>' + t.emoji + ' ' + t.name + '</div>';
-      c.addEventListener('click', () => { applyTheme(id); buildThemeGrid(); });
+      c.addEventListener('click', () => { if (id !== themeId) AriaSfx.theme_switch(); applyTheme(id); buildThemeGrid(); });
       g.appendChild(c);
     });
   }
-  function openThemes() { loadAllArt(); buildThemeGrid(); $('themesModal').classList.remove('hidden'); render(); }
+  function openThemes() { AriaSfx.menu_open(); loadAllArt(); buildThemeGrid(); $('themesModal').classList.remove('hidden'); render(); }
   function closeThemes() { $('themesModal').classList.add('hidden'); renderAll(); }
   $('themeBtn').addEventListener('click', openThemes);
-  $('themeDone').addEventListener('click', closeThemes);
-  $('themeX').addEventListener('click', closeThemes);
+  $('themeDone').addEventListener('click', () => { AriaSfx.menu_close(); closeThemes(); });
+  $('themeX').addEventListener('click', () => { AriaSfx.menu_close(); closeThemes(); });
 
   // ================= promotion picker =================
   function askPromotion(ms) {
@@ -646,7 +659,7 @@
         d.el.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0)';
         const dragEl = d.el;
         if (!tryMoveTo(target, dragEl)) snapBack(d);
-      } else snapBack(d);
+      } else { if (!cancelled && target >= 0 && target !== d.sq) AriaSfx.illegal(); snapBack(d); }      // dropped on a square it can't go to
       return;
     }
     if (cancelled) return;
@@ -656,7 +669,7 @@
       if (s === selected) { if (d.wasSel) deselect(); return; }
       if (tryMoveTo(s, null)) return;
       if (isMine(s)) { select(s); return; }
-      deselect();
+      AriaSfx.illegal(); deselect();
     }
   }
   function snapBack(d) {      // cancel: the lifted piece glides home, the ghost fills back in

@@ -835,6 +835,190 @@ async function mouseDrag(page,from,to,mid){
     await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await page.click('#tKeep'); await idle(page);
     ok('an unknown saved level falls back to easy',(await page.evaluate(()=>AriaChessApp.getLevel()))==='easy');
     await ctx.close(); }
+
+  // ===== Sound pack: Web Audio engine (served over http, because browsers can't fetch audio from file://) =====
+  { const http=require('http'), fsx=require('fs'), pth=require('path');
+    const MANIFEST=JSON.parse(fsx.readFileSync(path+'assets/audio/manifest.json','utf8')).sounds;
+    const MT={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.m4a':'audio/mp4','.mp3':'audio/mpeg','.json':'application/json'};
+    const served=[];
+    const srv=http.createServer((rq,rs)=>{ const f=pth.join(path,decodeURIComponent(rq.url.split('?')[0]).replace(/^\/+/,'')||'index.html'); served.push(rq.url);
+      fsx.readFile(f,(e,d)=>{ if(e||!f.startsWith(path)){rs.writeHead(404);rs.end();return;} rs.writeHead(200,{'Content-Type':MT[pth.extname(f)]||'application/octet-stream'});rs.end(d); }); });
+    await new Promise(r=>srv.listen(0,'127.0.0.1',r)); const base='http://127.0.0.1:'+srv.address().port+'/';
+    const SFX=Object.keys(MANIFEST).filter(k=>MANIFEST[k].type==='sfx'), THEMES5=['candy','forest','sea','space','meadow'];
+    // a fake AudioContext that records everything, plus tags each fetched file so buffers know their url
+    const FAKE=()=>{
+      const ac=window.__ac={ctxs:[],srcs:[],gains:[],resumeCalls:0,suspendCalls:0,fetchLog:[],failM4a:false,failAll:false};
+      const of=window.fetch; window.fetch=function(u){ const url=String(u); ac.fetchLog.push({url:url,t:performance.now()}); return of.apply(this,arguments).then(r=>{const ab=r.arrayBuffer.bind(r);r.arrayBuffer=()=>ab().then(b=>{b.__url=url;return b;});return r;}); };
+      class Param{constructor(){this.value=1;this.ev=[];} setValueAtTime(v,t){this.value=v;this.ev.push(['set',v,t]);return this;} linearRampToValueAtTime(v,t){this.ev.push(['ramp',v,t]);return this;} cancelScheduledValues(){this.ev.push(['cancel']);return this;}}
+      class Node{connect(n){this.out=n;return n;} disconnect(){}}
+      class Gain extends Node{constructor(){super();this.gain=new Param();}}
+      class Src extends Node{constructor(c){super();this.c=c;this.loop=false;this.loopStart=0;this.loopEnd=0;this.buffer=null;this.started=null;this.stopped=null;this.onended=null;}
+        start(w,o){this.started={when:w,off:o};ac.srcs.push(this);} stop(t){this.stopped=t;}}
+      class Ctx{constructor(o){this.state='suspended';this.destination=new Node();this.sampleRate=44100;this.opts=o;this.onstatechange=null;ac.ctxs.push(this);}
+        get currentTime(){return performance.now()/1000;}
+        createGain(){const g=new Gain();ac.gains.push(g);return g;} createBufferSource(){return new Src(this);} createBuffer(c,l,r){return {silent:true,length:l,duration:l/r};}
+        decodeAudioData(ab,ok,no){ const u=new Uint8Array(ab), m4a=String.fromCharCode(u[4],u[5],u[6],u[7])==='ftyp';
+          return new Promise((res,rej)=>setTimeout(()=>{ if(ac.failAll||(ac.failM4a&&m4a)){const e=new Error('decode failed');if(no)no(e);rej(e);} else {const b={url:ab.__url,m4a:m4a,duration:1,length:44100};if(ok)ok(b);res(b);} })); }
+        resume(){ac.resumeCalls++;this.state='running';if(this.onstatechange)this.onstatechange();return Promise.resolve();}
+        suspend(){ac.suspendCalls++;this.state='suspended';if(this.onstatechange)this.onstatechange();return Promise.resolve();}}
+      window.AudioContext=Ctx; window.webkitAudioContext=Ctx;
+    };
+    const NOM4A=()=>{ const o=HTMLMediaElement.prototype.canPlayType; HTMLMediaElement.prototype.canPlayType=function(t){ return /mp4|aac|m4a/.test(t)?'':o.call(this,t); }; };
+    const YESM4A=()=>{ HTMLMediaElement.prototype.canPlayType=function(t){ return /mp4|aac|m4a/.test(t)?'probably':'maybe'; }; };
+    async function aPage(br,inits,opts){
+      const ctx=await br.newContext(Object.assign({viewport:{width:1180,height:820},deviceScaleFactor:1},opts||{}));
+      await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('__fxinit')){sessionStorage.setItem('__fxinit','1');localStorage.setItem('ariaChess.effects','full');}}catch(e){}});
+      for(const f of (inits||[])) await ctx.addInitScript(f);
+      const page=await ctx.newPage();
+      page.on('console',m=>{if((m.type()==='error'||m.type()==='warning')&&!absentTheme(m.location().url))errors.push('audio: '+m.text()+' '+m.location().url);});
+      page.on('pageerror',e=>errors.push('audio pageerror: '+e.message));
+      page.on('requestfailed',r=>{if(!absentTheme(r.url()))errors.push('audio reqfail: '+r.url());});
+      const cts=[]; page.cts=cts; page.on('response',r=>{if(/assets\/audio\//.test(r.url()))cts.push([r.url(),r.status(),r.headers()['content-type']]);});
+      page.on('response',r=>{if(r.status()>=400&&!absentTheme(r.url()))errors.push('audio http '+r.status()+' '+r.url());});
+      await page.goto(base+'index.html'); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await page.waitForFunction(()=>AriaAudio.stats().fetched.length>=15||AriaAudio.stats().disabled); await sleep(250);
+      return {ctx,page};
+    }
+    const st=(p)=>p.evaluate(()=>AriaAudio.stats());
+    const mark=(p)=>p.evaluate(()=>AriaAudio.stats().plays.length);
+    const since=(p,m)=>p.evaluate((m)=>AriaAudio.stats().plays.slice(m).map(x=>x.key),m);
+    const tap=async(p)=>{await p.mouse.click(4,4);};          // a harmless first tap
+    const settle=(p,ms)=>sleep(ms||160);
+    const musicSrcs=(p)=>p.evaluate(()=>__ac.srcs.filter(s=>s.buffer&&s.buffer.url&&/music\//.test(s.buffer.url)).map(s=>({url:s.buffer.url,loop:s.loop,ls:s.loopStart,le:s.loopEnd,off:s.started&&s.started.off,stopped:s.stopped,ev:s.out.gain.ev})));
+    const endJingle=(p)=>p.evaluate(()=>{const s=__ac.srcs.find(s=>s.buffer&&/music\/title/.test(s.buffer.url||'')&&s.onended);if(s){const f=s.onended;s.onended=null;f();return true;}return false;});
+    const waitPlay=(p,k,m)=>p.waitForFunction(([k,m])=>AriaAudio.stats().plays.slice(m).some(x=>x.key===k),[k,m||0],{timeout:5000}).then(()=>true,()=>false);
+
+    // --- format choice
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A]); const s=await st(page);
+      ok('audio: AAC-capable browser picks m4a',s.format==='m4a'&&s.fetched.filter(u=>/sfx\//.test(u)).every(u=>/\.m4a$/.test(u)),s.fetched.slice(0,3));
+      await ctx.close(); }
+    { const {ctx,page}=await aPage(browser,[FAKE,NOM4A]); const s=await st(page);
+      ok('audio: a browser without AAC falls back to mp3',s.format==='mp3'&&s.fetched.length>0&&s.fetched.every(u=>/\.mp3$/.test(u)),s.fetched.slice(0,3));
+      await ctx.close(); }
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A,()=>{__ac.failM4a=true;}]);        // m4a is claimed but will not decode: quietly use the mp3
+      await page.waitForFunction(()=>AriaAudio.stats().sfxLoaded.length===15,null,{timeout:6000}).catch(()=>{}); const s=await st(page);
+      ok('audio: an m4a that will not decode falls back to the mp3 (silently)',s.format==='mp3'&&s.sfxLoaded.length===SFX.length&&s.fetched.some(u=>/\.mp3$/.test(u)),{f:s.format,n:s.sfxLoaded.length});
+      await ctx.close(); }
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A,()=>{__ac.failAll=true;}]); await sleep(400);
+      await tap(page); await startTwo(page); await mv(page,'e2','e4'); const s=await st(page);
+      ok('audio: when nothing decodes the game still works, silently',s.sfxLoaded.length===0&&(await fen(page)).includes('4P3')&&s.plays.length===0);
+      await ctx.close(); }
+
+    // --- preload, laziness, unlock, jingle, hand-off to the music
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A]); await page.waitForFunction(()=>AriaAudio.stats().sfxLoaded.length===15&&AriaAudio.stats().musicLoaded.length===2,null,{timeout:6000}).catch(()=>{});
+      let s=await st(page); const ac0=await page.evaluate(()=>({n:__ac.ctxs.length,resume:__ac.resumeCalls,srcs:__ac.srcs.length,state:__ac.ctxs[0].state}));
+      ok('audio: all '+SFX.length+' sound effects are fetched and decoded up front',s.sfxLoaded.length===SFX.length&&SFX.every(k=>s.sfxLoaded.includes(k)),s.sfxLoaded);
+      ok('audio: before any tap nothing plays, the context is not resumed, there is just one context',ac0.n===1&&ac0.resume===0&&ac0.srcs===0&&ac0.state==='suspended'&&!s.unlocked,ac0);
+      const mf=await page.evaluate(()=>__ac.fetchLog.filter(f=>/music\//.test(f.url)).map(f=>({u:f.url.split('/').pop(),t:f.t})));
+      ok('audio: music is only fetched once the title screen is up, and only the title jingle + the current theme (candy)',mf.length===2&&mf.every(f=>f.t>=s.titleShownAt-1&&/^(title|candy)\./.test(f.u))&&s.musicRequestedAt>=s.titleShownAt,{mf,t:s.titleShownAt});
+      ok('audio: other themes\' music is not fetched yet',!s.fetched.some(u=>/music\/(forest|sea|space|meadow)/.test(u)));
+      // first gestures unlock, whichever event arrives first
+      const res=[]; for(const ev of ['touchend','pointerup','click']){ await page.evaluate((ev)=>{__ac.ctxs[0].state='suspended';__ac.resumeCalls=0;document.dispatchEvent(new Event(ev,{bubbles:true}));},ev); res.push(await page.evaluate(()=>({r:__ac.resumeCalls,s:__ac.ctxs[0].state}))); }
+      ok('audio: touchend, pointerup and click each resume the context',res.every(x=>x.r===1&&x.s==='running'),res);
+      ok('audio: the first gesture plays a silent buffer to unlock iOS',await page.evaluate(()=>__ac.srcs.some(s=>s.buffer&&s.buffer.silent&&s.started)));
+      ok('audio: the title jingle plays after the first tap, not looped',await waitPlay(page,'music_title')&&await page.evaluate(()=>{const j=__ac.srcs.find(s=>s.buffer&&/music\/title/.test(s.buffer.url||''));return !!j&&!j.loop;}));
+      ok('audio: the theme music waits for the jingle',!(await since(page,0)).includes('music_candy'));
+      await endJingle(page); ok('audio: after the jingle the theme music starts',await waitPlay(page,'music_candy'));
+      const ms=await musicSrcs(page); const lp=ms.find(m=>/candy/.test(m.url));
+      ok('audio: music loops on an AudioBufferSourceNode with the manifest\'s loop points (gapless)',!!lp&&lp.loop===true&&lp.ls===MANIFEST.music_candy.loop_start_s&&lp.le===MANIFEST.music_candy.loop_end_s&&lp.off===MANIFEST.music_candy.loop_start_s,lp);
+      ok('audio: music fades in to the pack\'s level',!!lp&&lp.ev.some(e=>e[0]==='ramp'&&e[1]===MANIFEST.music_candy.suggested_volume),lp&&lp.ev);
+      await page.evaluate(()=>{AriaLite.setMode('off');}); await sleep(200);
+      ok('audio: music keeps playing with effects Off (audio is not GPU work)',(await st(page)).current&&(await st(page)).current.kind==='loop');
+      await page.evaluate(()=>{AriaLite.setMode('full');});
+
+      // --- theme switch: sfx, lazy fetch of that theme only, crossfade of about 1 s
+      let m=await mark(page); await page.click('#tThemes'); await page.click('.tcard[data-theme="forest"]'); await sleep(250);
+      s=await st(page); const pl=await since(page,m);
+      ok('audio: opening the themes picker plays menu_open, picking a theme plays theme_switch',pl[0]==='menu_open'&&pl.includes('theme_switch'),pl);
+      ok('audio: only the picked theme\'s music is fetched (forest), not sea/space/meadow',s.fetched.some(u=>/music\/forest/.test(u))&&!s.fetched.some(u=>/music\/(sea|space|meadow)/.test(u)),s.fetched.filter(u=>/music/.test(u)));
+      const ms2=await musicSrcs(page), nf=ms2.find(x=>/forest/.test(x.url)), old=ms2.find(x=>/candy/.test(x.url));
+      const ramp=(ev,to)=>{const set=ev.filter(e=>e[0]==='set').pop(),r=ev.filter(e=>e[0]==='ramp'&&e[1]===to).pop();return set&&r?r[2]-set[2]:-1;};
+      ok('audio: the new theme crossfades in over ~1 s while the old one fades out over ~1 s',!!nf&&!!old&&nf.loop&&nf.le===MANIFEST.music_forest.loop_end_s&&Math.abs(ramp(nf.ev,0.7)-1)<0.15&&Math.abs(ramp(old.ev,0)-1)<0.15&&old.stopped!==null,{nf:nf&&nf.ev,old:old&&old.ev});
+      m=await mark(page); await page.click('#themeDone'); await sleep(200); ok('audio: closing the picker plays menu_close',(await since(page,m)).includes('menu_close'));
+      ok('audio: still one AudioContext',(await page.evaluate(()=>__ac.ctxs.length))===1);
+      const ct=page.cts; ok('audio: every audio file is served 200 with an audio content type (m4a: audio/mp4)',ct.length>=15&&ct.every(c=>c[1]===200&&/^audio\/(mp4|mpeg)$/.test(c[2]))&&ct.every(c=>/\.m4a$/.test(c[0])===(c[2]==='audio/mp4')),ct.filter(c=>c[1]!==200||!/^audio\//.test(c[2])));
+      await ctx.close(); }
+
+    // --- hooks: every game event plays its sound (two-player game, real clicks)
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A]); await page.evaluate(()=>{AriaSfx.debug=true;}); await tap(page); await sleep(500);
+      let m=await mark(page); await page.click('#tTwo'); await sleep(120); let pl=await since(page,m); ok('audio hook: opening the setup card -> menu_open (no extra button pip)',pl.includes('menu_open')&&!pl.includes('button'),pl);
+      m=await mark(page); await page.click('#fxSeg [data-fx="full"]'); await sleep(150); ok('audio hook: an ordinary button -> button',(await since(page,m)).includes('button'));
+      await page.click('#menu [data-mode="two"]'); await page.click('#startTwo'); await idle(page);
+      m=await mark(page); await mv(page,'e2','e4'); await sleep(250); pl=await since(page,m);
+      ok('audio hook: select, then move, then land (after the glide)',pl.indexOf('select')>=0&&pl.indexOf('move')>pl.indexOf('select')&&pl.indexOf('land')>pl.indexOf('move'),pl);
+      m=await mark(page); await mv(page,'g8','f6'); await sleep(250); pl=await since(page,m); ok('audio hook: a knight move -> move_knight',pl.includes('move_knight')&&!pl.includes('move'),pl);
+      m=await mark(page); await idle(page); await sq(page,'e4').click(); await sq(page,'e6').click(); await sleep(250); pl=await since(page,m); ok('audio hook: tapping a square it cannot go to -> illegal',pl.includes('illegal'),pl);
+      m=await mark(page); await page.click('#undoBtn'); await sleep(200); pl=await since(page,m); ok('audio hook: undo -> undo (and no button pip)',pl.includes('undo')&&!pl.includes('button'),pl);
+      await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2'));
+      m=await mark(page); await mv(page,'e4','d5'); await sleep(300); pl=await since(page,m); ok('audio hook: a capture -> capture (and no land on top)',pl.includes('capture')&&!pl.includes('land'),pl);
+      await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/ppppp1pp/5p2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'));
+      m=await mark(page); await mv(page,'d1','h5'); await sleep(900); pl=await since(page,m); ok('audio hook: giving check -> check',pl.includes('check'),pl);
+      await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2'));
+      m=await mark(page); await mv(page,'d1','h5'); await mv(page,'b8','c6'); await mv(page,'f1','c4'); await mv(page,'g8','f6'); await mv(page,'h5','f7'); await sleep(1500);
+      pl=await since(page,m); ok('audio hook: checkmate -> win',pl.includes('win')&&pl.includes('capture'),pl);
+      await page.evaluate(()=>{AriaChessApp.loadFEN('7k/8/5Q2/8/8/8/8/K7 w - - 0 1');}); await idle(page); m=await mark(page);
+      await mv(page,'f6','f7'); await sleep(1500); pl=await since(page,m); ok('audio hook: stalemate -> draw',pl.includes('draw')&&!pl.includes('win'),pl);
+      await page.evaluate(()=>{AriaChessApp.loadFEN('7k/P7/8/8/8/8/8/K7 w - - 0 1');}); await idle(page); m=await mark(page);
+      await sq(page,'a7').click(); await sq(page,'a8').click(); await page.click('#promo .choice[data-promo="q"]'); await sleep(900); pl=await since(page,m); ok('audio hook: promotion -> promote',pl.includes('promote'),pl);
+      const lg=await page.evaluate(()=>AriaSfx.log.join(' ')); ok('audio hooks: AriaSfx logs the new events too (land, promote, win, draw, undo, illegal, menu_open)',['land','promote','win','draw','undo','illegal','menu_open'].every(e=>lg.includes(e)),lg.slice(0,300));
+      // no stacking
+      m=await mark(page); await page.evaluate(()=>{AriaSfx.select();AriaSfx.select();AriaSfx.select();AriaSfx.capture();AriaSfx.capture();}); await sleep(50); pl=await since(page,m);
+      ok('audio: the same sound is not stacked on itself when triggered quickly',pl.filter(k=>k==='select').length===1&&pl.filter(k=>k==='capture').length===1,pl);
+      await ctx.close(); }
+
+    // --- title -> game hand-off, toggles, mute
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A]); await tap(page); await waitPlay(page,'music_title');
+      await page.click('#tTwo'); await page.click('#menu [data-mode="two"]'); await page.click('#startTwo'); await idle(page); await sleep(300);
+      const ms=await musicSrcs(page), j=await page.evaluate(()=>__ac.srcs.find(s=>s.buffer&&/music\/title/.test(s.buffer.url||'')).stopped);
+      ok('audio: starting a game fades the jingle out and starts the theme music',j!==null&&ms.some(x=>/candy/.test(x.url)&&x.loop));
+      // setup card toggles
+      await page.click('#menuBtn'); await sleep(700);
+      const tg=await page.evaluate(()=>{const v=(id)=>{const e=document.getElementById(id);const r=e.getBoundingClientRect();return {w:r.width,h:r.height,on:[...e.querySelectorAll('.segbtn')].map(b=>b.dataset.v+':'+b.getAttribute('aria-pressed')),cls:e.className};};const c=document.querySelector('#menu .card').getBoundingClientRect(),a=document.getElementById('audioRow').getBoundingClientRect();return {music:v('musicSeg'),sounds:v('soundsSeg'),inCard:a.top>=c.top&&a.bottom<=c.bottom&&a.right<=c.right};});
+      ok('audio: Music and Sounds toggles are in the setup card, both on by default, same seg style as Effects',tg.music.w>60&&tg.sounds.w>60&&tg.music.on.join()==='on:true,off:false'&&tg.sounds.on.join()==='on:true,off:false'&&tg.music.cls==='seg'&&tg.inCard,tg);
+      { const hs=await page.evaluate(()=>[...document.querySelectorAll('#musicSeg .segbtn,#soundsSeg .segbtn')].map(b=>Math.round(b.getBoundingClientRect().height))); ok('audio: toggle buttons are big enough to tap (>= 44px)',hs.length===4&&hs.every(h=>h>=44),hs); }
+      // Sounds off: no sfx, music stays
+      await page.click('#soundsSeg [data-v="off"]'); let m=await mark(page); await page.evaluate(()=>{AriaSfx.select();AriaSfx.move('p');AriaSfx.capture();}); await sleep(100);
+      ok('audio: Sounds off silences the effects, saved to localStorage',(await since(page,m)).length===0&&(await page.evaluate(()=>localStorage.getItem('ariaChess.sounds')))==='0'&&(await st(page)).current!==null);
+      // Music off: music stops, sfx still play
+      await page.click('#soundsSeg [data-v="on"]'); await page.click('#musicSeg [data-v="off"]'); await sleep(150); m=await mark(page); await page.evaluate(()=>{AriaSfx.select();}); await sleep(100);
+      ok('audio: Music off stops the music but sound effects keep playing, saved to localStorage',(await st(page)).current===null&&(await since(page,m)).includes('select')&&(await page.evaluate(()=>localStorage.getItem('ariaChess.music')))==='0'&&(await page.evaluate(()=>localStorage.getItem('ariaChess.sounds')))==='1');
+      await page.click('#musicSeg [data-v="on"]'); await sleep(300); ok('audio: Music back on restarts the theme music',!!(await st(page)).current&&(await st(page)).current.kind==='loop');
+      // mute overrides both
+      await page.click('#menuX'); await page.click('#muteBtn'); await sleep(150); m=await mark(page);
+      await page.evaluate(()=>{AriaSfx.select();AriaSfx.capture();}); await sleep(100); let s=await st(page);
+      ok('audio: mute overrides Music and Sounds (nothing plays, music stopped)',s.muted&&s.current===null&&(await since(page,m)).length===0&&s.musicOn&&s.soundsOn);
+      await page.click('#muteBtn'); await sleep(400); ok('audio: unmuting brings the music back',!!(await st(page)).current);
+      // title mute button keeps working
+      await page.click('#homeBtn'); await sleep(200); await page.click('#tMute'); await sleep(150);
+      ok('audio: the title mute button mutes everything',(await st(page)).muted&&(await st(page)).current===null&&await page.locator('#tMute.muted').count()===1);
+      await page.click('#tMute'); await sleep(150);
+      // Music off persists across a reload and gates the jingle + music
+      await page.click('#tBot'); await page.click('#musicSeg [data-v="off"]'); await page.click('#menuX'); await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await tap(page); await sleep(700);
+      s=await st(page); ok('audio: after a reload Music stays off (no jingle, no music) but effects are still loaded',!s.musicOn&&s.soundsOn&&!s.plays.some(p=>/music/.test(p.key))&&s.sfxLoaded.length===15);
+      await page.click('#tBot'); await sleep(100); ok('audio: the saved setting shows in the setup card',await page.evaluate(()=>document.querySelector('#musicSeg [data-v="off"]').getAttribute('aria-pressed')==='true'&&document.querySelector('#soundsSeg [data-v="on"]').getAttribute('aria-pressed')==='true'));
+      await ctx.close(); }
+
+    // --- iOS: 'interrupted' and coming back from the background
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A]); await tap(page); await sleep(300);
+      await page.evaluate(()=>{__ac.ctxs[0].state='interrupted';__ac.resumeCalls=0;}); await page.mouse.click(6,6); await sleep(100);
+      ok('audio: an interrupted context is resumed on the next tap',await page.evaluate(()=>__ac.resumeCalls>=1&&__ac.ctxs[0].state==='running'));
+      await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));});
+      ok('audio: the context is suspended while the page is hidden',await page.evaluate(()=>__ac.ctxs[0].state==='suspended'&&__ac.suspendCalls===1));
+      await page.evaluate(()=>{__ac.resumeCalls=0;Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'));}); await sleep(100);
+      ok('audio: and resumed when the page is visible again',await page.evaluate(()=>__ac.resumeCalls===1&&__ac.ctxs[0].state==='running'));
+      await ctx.close(); }
+
+    // --- real audio engines: decode the real files and check the loop buffers
+    for (const [name,bt,fmtWant] of [['chromium',chromium,null],['webkit',webkit,'m4a']]) {
+      const br=name==='chromium'?browser:await bt.launch();
+      const {ctx,page}=await aPage(br,[]); await page.waitForFunction(()=>AriaAudio.stats().sfxLoaded.length>=15,null,{timeout:10000}).catch(()=>{});
+      let s=await st(page); ok('audio ('+name+', real decoder): '+s.format+' - all effects decode',s.sfxLoaded.length===15&&(!fmtWant||s.format===fmtWant),{f:s.format,n:s.sfxLoaded.length});
+      await page.mouse.click(4,4); await page.waitForFunction(()=>AriaAudio.stats().state==='running',null,{timeout:4000}).catch(()=>{}); s=await st(page);
+      ok('audio ('+name+'): the context is running after the first tap',s.state==='running',s.state);
+      const dur=await page.evaluate(async()=>{await new Promise(r=>setTimeout(r,500));return AriaAudio.stats().musicLoaded;});
+      ok('audio ('+name+'): jingle + candy music are decoded after the first tap',dur.includes('music_candy')&&dur.includes('music_title'),dur);
+      await ctx.close(); if(name!=='chromium') await br.close(); }
+    await new Promise(r=>srv.close(r));
+  }
   await browser.close();
   console.log('\nconsole problems:',errors.length?errors:'none');
   ok('no console errors or warnings (phone, desktop, iPad)',errors.length===0);

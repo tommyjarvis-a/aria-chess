@@ -60,6 +60,11 @@
         <label class="switch"><input type="checkbox" id="flipChk"><span class="track"></span><span>Flip board each turn</span></label>
         <div class="row"><button class="big lime" id="startTwo"><img class="sticon" src="assets/ui/icons/play.svg" alt="" draggable="false"><span class="bl">Start!</span></button></div>
       </div>
+      <div id="audioRow">
+        <div class="audcol"><div class="lbl">Music:</div><div class="seg" id="musicSeg" role="group" aria-label="Music"><button class="segbtn on" data-v="on" aria-pressed="true">On</button><button class="segbtn" data-v="off" aria-pressed="false">Off</button></div></div>
+        <div class="audcol"><div class="lbl">Sounds:</div><div class="seg" id="soundsSeg" role="group" aria-label="Sounds"><button class="segbtn on" data-v="on" aria-pressed="true">On</button><button class="segbtn" data-v="off" aria-pressed="false">Off</button></div></div>
+        <div class="fxnote" id="audNote" aria-live="polite"></div>
+      </div>
       <div id="fxRow"><div class="lbl">Effects:</div>
         <div class="seg" id="fxSeg" role="group" aria-label="Effects"><button class="segbtn on" data-fx="auto" aria-pressed="true">Auto</button><button class="segbtn" data-fx="full" aria-pressed="false">Full</button><button class="segbtn" data-fx="lite" aria-pressed="false">Lite</button><button class="segbtn" data-fx="off" aria-pressed="false">Off</button></div>
         <div class="fxnote" id="fxNote" aria-live="polite"></div></div>
