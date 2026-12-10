@@ -526,3 +526,21 @@ html.off button.big:not(:active){box-shadow:0 0 0 var(--olw) var(--ol),0 6px 0 v
   .avroom.pick .avstage{--st:min(96vw,calc(var(--app-h) - 230px))}
 }
 .tray .who.av{margin-left:0}
+
+/* ---------- captured-piece trays: grouped icons with xN badges; shrink to fit, then wrap (never sideways overflow) ---------- */
+.tray{overflow:visible;border-radius:calc(var(--cap,30px) * .8 + 8px)}
+.tray .caps{flex-wrap:wrap;align-content:center;gap:3px 5px;overflow:visible}
+.tray .cap{width:var(--cs,var(--cap,30px));height:var(--cs,var(--cap,30px));margin-left:0}
+.tray .cap>svg,.tray .cap>img{width:100%;height:100%}
+.tray .xn{position:absolute;right:-1px;top:-3px;z-index:3;min-width:1.45em;padding:0 .22em;border-radius:999px;box-sizing:border-box;
+  font-family:var(--font);font-weight:700;font-size:max(9px,calc(var(--cs,var(--cap,30px)) * .36));line-height:1.35em;text-align:center;white-space:nowrap;
+  color:var(--ol);background:#fff;border:1.5px solid var(--ol);box-shadow:0 1.5px 0 var(--ol)}
+/* narrow side panel (landscape): avatar + score share the top line, the captured pieces get the whole tray width below */
+@media (orientation:landscape){
+  .tray{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"who . adv" "caps caps caps";align-items:center;justify-items:start;row-gap:2px;padding:4px 10px 6px;border-radius:30px}
+  .tray .who{grid-area:who}
+  .tray .adv{grid-area:adv;justify-self:end}
+  .tray .caps{grid-area:caps;width:100%;box-sizing:border-box;padding:11px 3px 0}
+  .tray .who{align-self:start;margin-top:0}
+  .tray .who.av{width:calc(var(--cap,30px) * 1.3);height:calc(var(--cap,30px) * 1.3);margin-top:0}
+}

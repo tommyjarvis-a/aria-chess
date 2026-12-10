@@ -135,10 +135,29 @@
       const sig = c + ':' + caps.join('') + ':' + adv + ':' + artSig() + ':' + humanSide();
       if (el._sig === sig) return; el._sig = sig;
       el.className = 'tray ' + pos + (c === 'b' ? ' bk' : '');
-      el.innerHTML = '<span class="who"></span><span class="caps">' + (caps.length ? caps.map((p) => '<span class="cap">' + pieceMarkup(codeOf(p), null, true) + '</span>').join('') : '<span class="none"></span>') + '</span>' + (adv > 0 ? '<span class="adv">+' + adv + '</span>' : '');
+      // same-type pieces share one icon with a small xN badge, so a tray never needs more than 5 icons
+      const groups = []; caps.forEach((p) => { const g = groups.find((x) => x.p.toLowerCase() === p.toLowerCase()); if (g) g.n++; else groups.push({ p, n: 1 }); });
+      el.innerHTML = '<span class="who"></span><span class="caps">' + (groups.length ? groups.map((g) => '<span class="cap" data-type="' + g.p.toLowerCase() + '" data-n="' + g.n + '">' + pieceMarkup(codeOf(g.p), null, true) + (g.n > 1 ? '<b class="xn">×' + g.n + '</b>' : '') + '</span>').join('') : '<span class="none"></span>') + '</span>' + (adv > 0 ? '<span class="adv">+' + adv + '</span>' : '');
     };
     fill($('trayTop'), topSide, 'top'); fill($('trayBottom'), botSide, 'bottom');
     [[$('trayTop'), topSide], [$('trayBottom'), botSide]].forEach((p) => { const w = p[0].querySelector('.who'); if (w && p[1] === humanSide()) { w.classList.add('av'); if (trayAv.parentNode !== w) w.appendChild(trayAv); } });
+    fitTrays();
+  }
+  // Size the captured-piece icons so every group fits the tray: shrink them (down to 24px) and, if that is not enough,
+  // let .caps wrap onto more rows (the tray grows taller). Never sideways scrolling or clipping; the +N score keeps its place.
+  function fitTrays() {
+    [$('trayTop'), $('trayBottom')].forEach((el) => {
+      const caps = el.querySelector('.caps'), items = caps ? caps.querySelectorAll('.cap') : [];
+      if (!items.length) { el.style.removeProperty('--cs'); return; }
+      el.style.removeProperty('--cs');
+      const base = parseFloat(getComputedStyle(el).getPropertyValue('--cap')) || 30;   // the normal icon size (not a size set earlier)
+      const cs = getComputedStyle(caps), gap = parseFloat(cs.columnGap) || 0;
+      const avail = caps.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const g = items.length, min = Math.min(base, 24);
+      let s = Math.min(base, (avail - (g - 1) * gap) / g);
+      if (s < min) s = min;
+      if (s < base - 0.5) el.style.setProperty('--cs', (Math.floor(s * 10) / 10) + 'px');
+    });
   }
   function renderAll() { render(); renderChrome(); renderTrays(); }
 
@@ -169,8 +188,8 @@
     root.style.setProperty('--bw', (bs + 2 * frame) + 'px');
     root.style.setProperty('--cap', Math.round(Math.min(46, Math.max(26, bs / 8 * 0.42))) + 'px');
   }
-  if (window.ResizeObserver) { let roq = 0; new ResizeObserver(() => { if (!roq) roq = requestAnimationFrame(() => { roq = 0; fit(); }); }).observe($('app')); };
-  window.addEventListener('resize', fit); window.addEventListener('orientationchange', () => setTimeout(fit, 120));
+  if (window.ResizeObserver) { let roq = 0; new ResizeObserver(() => { if (!roq) roq = requestAnimationFrame(() => { roq = 0; fit(); fitTrays(); }); }).observe($('app')); };
+  window.addEventListener('resize', () => { fit(); fitTrays(); }); window.addEventListener('orientationchange', () => setTimeout(() => { fit(); fitTrays(); }, 120));
 
   // ================= effects: whimsical animations live in the AriaFx hooks =================
   const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);

@@ -192,7 +192,8 @@ async function mouseDrag(page,from,to,mid){
     // build a richer tray position by playing: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qxg2?? (just for tray look)
     await page.evaluate(()=>AriaChessApp.newGame());
     for (const [a,b] of [['e2','e4'],['d7','d5'],['e4','d5'],['d8','d5'],['b1','c3'],['d5','g2'],['f1','g2']]) await mv(page,a,b);
-    ok('captured tray shows several pieces',(await page.locator('#trayTop .cap').count())>=2&&(await page.locator('#trayBottom .cap').count())>=2);
+    const trayPieces=await page.evaluate(()=>['#trayTop','#trayBottom'].map(s=>[...document.querySelectorAll(s+' .cap')].reduce((a,c)=>a+(+c.dataset.n||1),0)));
+    ok('captured tray shows several pieces (White took a pawn + the queen, Black two pawns; same-type pieces share one icon)',trayPieces[0]>=2&&trayPieces[1]>=2,trayPieces);
     ok('advantage badge shown for the side that is ahead',(await page.locator('.tray .adv').count())===1);
     await page.screenshot({path:shots+'p2-captured-tray-phone.png'});
     const log=await page.evaluate(()=>AriaSfx.log.join(' '));
@@ -836,6 +837,60 @@ async function mouseDrag(page,from,to,mid){
     ok('an unknown saved level falls back to easy',(await page.evaluate(()=>AriaChessApp.getLevel()))==='easy');
     await ctx.close(); }
 
+
+  // ===== Captured-piece trays: grouped icons + xN badges, shrink, wrap; never overflow =====
+  { const TG = {
+      white: { fen: '7k/8/8/8/8/pppppppp/rnbqbnr1/RNBQKBNR w KQ - 0 1', moves: 'b1d2 h8g8 d2b3 g8f8 a1a2 f8e8 a2a3 e8d8 c1b2 d8c8 b2c3 c8b8 d1c2 b8c8 c2d3 c8b8 d3e2 b8c8 e2f3 c8b8 f3g2 b8c8 g2h3 c8b8 h3g3 b8c8 g3f2 c8b8 f2e3' },
+      black: { fen: 'rnbqkbnr/8/PPPPPPPP/RNBQBNR1/7K/8/8/8 b - - 0 1', moves: 'a8a6 h4g4 b8c6 g4f4 c8e6 f4e4 d8b6 e4f4 f8d6 f4e4 g8f6 e4f4 h8h6 f4e3 a6a5 e3f4 b6c5 f4f3 c6e5 f3f4 e6d5 f4g3 f6h5 g3h4 h6g6 h4h3 g6g5 h3h4 a5b5 h4h3 g5f5' } };
+    const trayCheck = () => {
+      const vw = window.innerWidth, vh = window.innerHeight, out = [];
+      const inside = (r, b) => r.left >= b.left - 0.5 && r.right <= b.right + 0.5 && r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5;
+      const vp = { left: 0, top: 0, right: vw, bottom: vh };
+      for (const t of document.querySelectorAll('.tray')) {
+        const tr = t.getBoundingClientRect(); const bad = [];
+        for (const e of t.querySelectorAll('.cap, .xn')) { const r = e.getBoundingClientRect(); if (!inside(r, tr) || !inside(r, vp)) bad.push((e.className || e.tagName) + ' [' + [r.left, r.top, r.right, r.bottom].map(Math.round) + ']'); }
+        const adv = t.querySelector('.adv'); let advOk = null;
+        if (adv) { const r = adv.getBoundingClientRect(), cs = getComputedStyle(adv); advOk = r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity > 0 && inside(r, tr) && inside(r, vp); }
+        out.push({ id: t.id, caps: t.querySelectorAll('.cap').length, pieces: [...t.querySelectorAll('.cap')].reduce((a, c) => a + (+c.dataset.n || 1), 0),
+          groups: [...t.querySelectorAll('.cap')].map((c) => c.dataset.type + (+c.dataset.n > 1 ? 'x' + c.dataset.n : '')).join(' '),
+          badges: [...t.querySelectorAll('.xn')].map((x) => x.textContent).join(' '), adv: adv ? adv.textContent : null, advOk,
+          scrollX: t.scrollWidth > t.clientWidth, capsScrollX: t.querySelector('.caps').scrollWidth > t.querySelector('.caps').clientWidth,
+          trayInVp: inside(tr, vp), bad });
+      }
+      return out;
+    };
+    const layouts = [['phone portrait', { width: 390, height: 844 }, { deviceScaleFactor: 2, hasTouch: true, isMobile: true }], ['phone landscape', { width: 844, height: 390 }, { deviceScaleFactor: 2, hasTouch: true, isMobile: true }],
+      ['desktop', { width: 1280, height: 800 }, {}], ['iPad portrait', { width: 820, height: 1180 }, { hasTouch: true }], ['iPad landscape 1180x820', { width: 1180, height: 820 }, { hasTouch: true }], ['iPad landscape 1024x768', { width: 1024, height: 768 }, { hasTouch: true }]];
+    for (const [lname, vp, o] of layouts) {
+      for (const colour of ['white', 'black']) for (const bottom of ['w', 'b']) {
+        const { ctx, page } = await ctxPage(browser, vp, o); const g = TG[colour];
+        await page.evaluate((o) => { localStorage.setItem('ariaChess.theme', 'space'); localStorage.setItem('ariaChess.save.v1', JSON.stringify({ v: 1, mode: 'bot', level: 'easy', side: o.bottom, flip: false, startFEN: o.g.fen, moves: o.g.moves.split(' '), gid: 'traytest-' + o.bottom, savedAt: Date.now() })); }, { g, bottom });
+        await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(() => AriaChessApp.artReady);
+        await page.click('#tKeep'); await page.waitForTimeout(700);
+        const res = await page.evaluate(trayCheck);
+        const full = res.find((t) => t.pieces >= 15), other = res.find((t) => t !== full);
+        const label = 'tray ' + lname + ', ' + colour + ' captured 15 (' + (full ? full.groups : '?') + '), ' + (bottom === 'w' ? 'White' : 'Black') + ' at the bottom';
+        ok(label + ': one icon per piece type with xN badges, all inside the tray and the viewport' + (full && full.bad.length ? ' -> ' + full.bad.join(' ') : ''),
+          !!full && full.pieces === 15 && full.caps <= 5 && full.caps === full.groups.split(' ').length && full.bad.length === 0 && res.every((t) => t.bad.length === 0), res);
+        ok(label + ': the ' + (full && full.adv) + ' score is visible, no horizontal overflow (scrollWidth <= clientWidth)',
+          !!full && /^\+\d+$/.test(full.adv || '') && full.advOk === true && res.every((t) => !t.scrollX && !t.capsScrollX && t.trayInVp), res);
+        const wantTop = (colour === 'white') === (bottom === 'b');   // White's captures sit on White's tray; White's tray is at the bottom when White is at the bottom
+        ok(label + ': the full tray is the ' + (wantTop ? 'top' : 'bottom') + ' one', !!full && full.id === (wantTop ? 'trayTop' : 'trayBottom'), res.map((t) => t.id + ':' + t.pieces));
+        await ctx.close();
+      }
+    }
+    // mixed: both trays hold captures (1.e4 d5 2.exd5 Qxd5 3.Nc3 Qxd2+: White took a pawn, Black took two pawns) in the narrow side panels
+    for (const [lname, vp] of [['iPad landscape 1180x820', { width: 1180, height: 820 }], ['iPad landscape 1024x768', { width: 1024, height: 768 }], ['phone landscape', { width: 844, height: 390 }]]) {
+      const { ctx, page } = await ctxPage(browser, vp, { hasTouch: true });
+      await page.evaluate(() => { localStorage.setItem('ariaChess.theme', 'space'); localStorage.setItem('ariaChess.save.v1', JSON.stringify({ v: 1, mode: 'two', level: 'easy', side: 'w', flip: false, startFEN: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: 'e2e4 d7d5 e4d5 d8d5 b1c3 d5d2'.split(' '), gid: 'traytest-mixed', savedAt: Date.now() })); });
+      await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(() => AriaChessApp.artReady);
+      await page.click('#tKeep'); await page.waitForTimeout(700);
+      const res = await page.evaluate(trayCheck);
+      ok('tray ' + lname + ' mixed captures (' + res.map((t) => t.groups || '-').join(' / ') + '): pieces, badges and the score inside the tray and the viewport, no horizontal overflow',
+        res.every((t) => t.pieces > 0) && res.every((t) => t.bad.length === 0 && !t.scrollX && !t.capsScrollX && t.trayInVp) && res.some((t) => t.advOk === true), res);
+      await ctx.close();
+    }
+  }
 
   // ===== Avatars: picker, dressing room, small avatar, unlocks =====
   { const AVL=JSON.parse(require('fs').readFileSync(path+'assets/avatars/avatars.json','utf8'));
