@@ -332,7 +332,7 @@ async function mouseDrag(page,from,to,mid){
     for (const id of ['forest','sea','space','meadow']) { await page.click('#themeBtn'); await page.evaluate(()=>AriaChessApp.loadAllArt()); await page.click('.tcard[data-theme="'+id+'"]'); await page.click('#themeDone'); await sleep(200); await page.screenshot({path:shots+'p2-ipad-1180x820-theme-'+id+'.png'}); }
     await ctx.close(); }
 
-  // ===== 8. Candy Castle painted art: board.png / 12 piece PNGs / orientation backdrops / generic folder loading =====
+  // ===== 8. Candy Castle painted art: board.webp / 12 piece WebP images / orientation backdrops / generic folder loading =====
   { const G={size:2048,x:232,y:178,sq:198};
     for (const [name,vp] of [['820x1180',{width:820,height:1180}],['1180x820',{width:1180,height:820}],['390x844',{width:390,height:844}],['1280x800',{width:1280,height:800}]]) {
       const {ctx,page}=await ctxPage(browser,vp,{deviceScaleFactor:name==='390x844'?2:1,hasTouch:true,reducedMotion:'reduce'});
@@ -348,13 +348,13 @@ async function mouseDrag(page,from,to,mid){
         const all12=new Set(); document.querySelectorAll('.piece img').forEach(i=>all12.add(i.getAttribute('src')));
         return {fills:__fills().list,fillsOk:__fills().ok,worst, n, bi, sbg, cls:document.body.className, imgs:pcs.length, svgs:document.querySelectorAll('.piece svg').length, nat:first&&first.naturalWidth, srcs:[...all12].sort(), wrapW:w.width, wrapH:w.height, vw:innerWidth, vh:innerHeight, sw, pw, cx:Math.abs((wp.left+wp.width/2)-(sqr.left+sqr.width/2)), cy:Math.abs((wp.top+wp.height/2)-(sqr.top+sqr.height/2)), bw:document.getElementById('board').getBoundingClientRect().width, gridExpect:G.sq*8*k};
       },G);
-      ok('art '+name+': candy uses the painted board (class artboard, board.png as background)',/artboard/.test(a.cls)&&/assets\/themes\/candy-castle\/board\.png/.test(a.bi),a);
+      ok('art '+name+': candy uses the painted board (class artboard, board.webp as background)',/artboard/.test(a.cls)&&/assets\/themes\/candy-castle\/board\.webp/.test(a.bi),a);
       ok('art '+name+': all 64 squares sit on the painted grid (max error '+a.worst.toFixed(2)+'px)',a.worst<=1.0,a);
       ok('art '+name+': #board is the 8x8 painted grid ('+a.bw.toFixed(1)+' vs '+a.gridExpect.toFixed(1)+')',Math.abs(a.bw-a.gridExpect)<=1.5);
-      ok('art '+name+': pieces are the 12-PNG art (32 imgs, no svg), natural 512px',a.imgs===32&&a.svgs===0&&a.nat===512&&a.srcs.length===12&&a.srcs.every(s=>/^assets\/themes\/candy-castle\/[wb][KQRBNP]\.png$/.test(s)),a.srcs);
+      ok('art '+name+': pieces are the 12-WebP art (32 imgs, no svg), natural 512px',a.imgs===32&&a.svgs===0&&a.nat===512&&a.srcs.length===12&&a.srcs.every(s=>/^assets\/themes\/candy-castle\/[wb][KQRBNP]\.webp$/.test(s)),a.srcs);
       ok('art '+name+': pieces (visible art) fill 92-95% of the square height, pawns ~80%, bottom-aligned on a shared baseline: '+JSON.stringify(a.fills),a.fillsOk);
       const wantBg=vp.width>vp.height?'bg-landscape':'bg-portrait';
-      ok('art '+name+': backdrop matches the orientation ('+wantBg+')',a.sbg.includes(wantBg+'.png'),a.sbg);
+      ok('art '+name+': backdrop matches the orientation ('+wantBg+')',a.sbg.includes(wantBg+'.webp'),a.sbg);
       const avail=Math.min(a.vw,a.vh);
       ok('art '+name+': board image fills the available space ('+a.wrapW.toFixed(0)+'px of '+avail+')',a.wrapW>=avail-(vp.width>vp.height?24:22)||a.wrapH>=a.vh*0.55,a);
       // highlights are drawn on top of the painted squares
@@ -386,7 +386,7 @@ async function mouseDrag(page,from,to,mid){
       ok('art: touch drag e2-e4 lands on the right square',(await fen(page)).startsWith('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b'));
       await mv(page,'d7','d5'); await mv(page,'e4','d5');
       const cap=await page.evaluate(()=>[...document.querySelectorAll('.tray .cap img')].map(i=>i.getAttribute('src')));
-      ok('art: captured tray shows the PNG piece',cap.length===1&&/candy-castle\/bP\.png/.test(cap[0]),cap);
+      ok('art: captured tray shows the PNG piece',cap.length===1&&/candy-castle\/bP\.webp/.test(cap[0]),cap);
       await page.screenshot({path:shots+'p2-art-captured-tray-820x1180.png'});
       await page.click('#undoBtn'); await idle(page);
       ok('art: undo works',(await fen(page)).includes('3p4'));
@@ -396,8 +396,8 @@ async function mouseDrag(page,from,to,mid){
       cp.execSync('rm -rf '+tmp+' && mkdir -p '+tmp+'assets/themes && cp '+path+'index.html '+tmp+' && cp -r '+path+'assets/apple-touch-icon.png '+tmp+'assets/');
       const src=path+'assets/themes/candy-castle/', d=(n)=>{fs.mkdirSync(tmp+'assets/themes/'+n,{recursive:true});return tmp+'assets/themes/'+n+'/';};
       cp.execSync('cp -r '+src+'. '+d('enchanted-forest'));                                   // forest: full art
-      { const o=d('under-the-sea'); for (const f of ['wK','wQ','bK','bQ']) fs.copyFileSync(src+f+'.png',o+f+'.png'); }   // sea: only 4 pieces
-      { const o=d('starry-night-space'); fs.copyFileSync(src+'bg-portrait.png',o+'bg-portrait.png'); fs.copyFileSync(src+'board.png',o+'board.png'); }   // space: board + one backdrop, no pieces
+      { const o=d('under-the-sea'); for (const f of ['wK','wQ','bK','bQ']) fs.copyFileSync(src+f+'.webp',o+f+'.webp'); }   // sea: only 4 pieces
+      { const o=d('starry-night-space'); fs.copyFileSync(src+'bg-portrait.webp',o+'bg-portrait.webp'); fs.copyFileSync(src+'board.webp',o+'board.webp'); }   // space: board + one backdrop, no pieces
       d('rainbow-unicorn-meadow');                                                              // meadow: empty folder
       const ctx=await browser.newContext({viewport:{width:1180,height:820},reducedMotion:'reduce'}); const page=await ctx.newPage(); const errs=[];
       page.on('pageerror',e=>errs.push(e.message));
@@ -538,7 +538,7 @@ async function mouseDrag(page,from,to,mid){
           const out=[];
           for (const cap of document.querySelectorAll('.tray .cap')) {
             const img=cap.querySelector('img'); if(!img){ out.push({svg:true}); continue; }
-            const code=img.getAttribute('src').match(/([wb][KQRBNP])\.png/)[1]; const bx=(PIECE_BOXES[slug]||{})[code]; if(!bx){ out.push({nobox:code}); continue; }
+            const code=img.getAttribute('src').match(/([wb][KQRBNP])\.webp/)[1]; const bx=(PIECE_BOXES[slug]||{})[code]; if(!bx){ out.push({nobox:code}); continue; }
             const [iw,ih,x0,y0,x1,y1]=bx; const r=cap.getBoundingClientRect(), ir=img.getBoundingClientRect();
             const vl=ir.x+x0/iw*ir.width-r.x, vt=ir.y+y0/ih*ir.height-r.y, vw=(x1-x0)/iw*ir.width, vh=(y1-y0)/ih*ir.height;
             out.push({code,fh:+(vh/r.height).toFixed(3),fw:+(vw/r.width).toFixed(3),inSlot:vl>=-0.6&&vt>=-0.6&&vl+vw<=r.width+0.6&&vt+vh<=r.height+0.6,

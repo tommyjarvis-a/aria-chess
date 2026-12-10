@@ -1,6 +1,6 @@
 # Aria Chess - Under the Sea theme
 
-## board.png (2048x2048, RGBA; transparent only outside the shell-and-pearl frame)
+## board.webp (2048x2048, RGBA; transparent only outside the shell-and-pearl frame)
 - Playing grid origin (top-left of a8): x=232, y=178  (SAME geometry as Candy Castle)
 - Square size: 198 px (exact integer); grid = 1584x1584 (x 232-1815, y 178-1761)
 - Square (file f, rank r) top-left = (232 + f*198, 178 + (8-r)*198), f = 0..7 for a..h, r = 1..8, White at the bottom
@@ -21,6 +21,10 @@
 - White: pearly cream with gold; Black: navy blue with silver and pearls; knights are seahorses; queen crown has a scallop shell on top, king crown has a cross; bishop has a mitre notch; rook is a sandcastle-style tower; pawn is a round dome.
 
 ## Backdrops
-- bg-landscape.png 2732x2048, bg-portrait.png 2048x2732 (RGB), upscaled from 1152x864 / 864x1152, centre softened with a light aqua veil. No board in them.
+- bg-landscape.webp 2048x1535, bg-portrait.webp 1535x2048 (RGB; WebP q85, scaled down from the 2732x2048 / 2048x2732 PNG masters), upscaled from 1152x864 / 864x1152, centre softened with a light aqua veil. No board in them.
 
 Sources and scripts: /workspace/aria-under-the-sea-work/ (pieces_sea.py, board_sea.py, final_sea.py, clean_sea.py, *_raw*.jpg)
+
+## Web delivery format
+- The game loads WebP files: board.webp (WebP q85, alpha kept exactly as in the PNG master), 12 piece files wK.webp .. bP.webp (512x512, lossless WebP, pixel-identical to the PNG masters), bg-landscape.webp and bg-portrait.webp.
+- The full-size PNG masters are kept outside this repo.

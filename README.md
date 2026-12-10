@@ -31,6 +31,6 @@ The game then opens full screen from its own icon, like an app.
 
 - `index.html`: the whole game in one file, built from `src/` with `node src/build.js`.
 - `src/`: the game source (engine, bot, themes, effects, UI, styles) and the build script.
-- `assets/`: the Home Screen icon and the art for the five themes (`assets/themes/<theme>/`).
+- `assets/`: the Home Screen icon and the art for the five themes (`assets/themes/<theme>/`, WebP: lossless pieces at 512 px, boards and backdrops at q85).
 - `test-engine.js`, `test-ai.js`, `test-ui.js`: tests. The UI test uses Playwright in Chromium.
 - `tools/`: helper scripts for measuring the piece art.

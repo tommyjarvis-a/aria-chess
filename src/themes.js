@@ -1,5 +1,5 @@
 // ===== THEMES: one config per theme. To add real artwork later, fill 'pieces' with image paths, e.g.
-//   pieces: { wK: 'assets/themes/forest/wK.png', ... }   (any missing key falls back to the SVG placeholder)
+//   pieces: { wK: 'assets/themes/forest/wK.webp', ... }   (any missing key falls back to the SVG placeholder)
 // Each theme: colours/textures (vars), a backdrop (scene), optional piece images. Everything else inherits from Candy Castle.
 const THEMES = (function () {
   const R = (seed) => { let s = seed; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); };
@@ -159,11 +159,11 @@ const THEME_ORDER = ['candy', 'forest', 'sea', 'space', 'meadow'];
 let CURRENT_THEME = THEMES.candy;
 // ===== EXTERNAL ART (generic): if assets/themes/<slug>/ exists it is used, otherwise the theme stays CSS/SVG =====
 // Files looked for (each one optional; whatever is missing falls back):
-//   board.png (painted board + frame), wK.png .. bP.png (12 pieces), bg-landscape.png, bg-portrait.png
-// Board grid metrics (where the 8x8 squares sit inside board.png) come from theme.grid, default = Candy Castle's:
+//   board.webp (painted board + frame), wK.webp .. bP.webp (12 pieces), bg-landscape.webp, bg-portrait.webp
+// Board grid metrics (where the 8x8 squares sit inside board.webp) come from theme.grid, default = Candy Castle's:
 const ART_ROOT = 'assets/themes/';
 const ART_GRID = { size: 2048, x: 232, y: 178, sq: 198 };
-const ART_BAND = 0.045;   // art mode: band of painted frame kept around the 8x8 grid, as a fraction of the grid's side (4.5%)   // image px: board.png is size x size, a8's top-left is (x,y), squares are sq px
+const ART_BAND = 0.045;   // art mode: band of painted frame kept around the 8x8 grid, as a fraction of the grid's side (4.5%)   // image px: board.webp is size x size, a8's top-left is (x,y), squares are sq px
 const ART_CODES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
 // Each theme keeps its loaded Image objects in t.artCache (full resolution, preloaded, no flash on switch). The UI empties the cache of themes that aren't showing, so only one theme's art is held in memory.
 function probeImage(url, t) { return new Promise((res) => { const im = new Image(); im.onload = () => { (t.artCache = t.artCache || []).push(im); res(true); }; im.onerror = () => res(false); im.src = url; }); }
@@ -171,13 +171,13 @@ function loadThemeArt(t) {
   if (t.artLoad) return t.artLoad;
   const base = ART_ROOT + t.slug + '/';
   t.artLoad = (async () => {
-    const [hasBoard, hasK] = await Promise.all([probeImage(base + 'board.png', t), probeImage(base + 'wK.png', t)]);   // two cheap probes tell us if the folder exists
+    const [hasBoard, hasK] = await Promise.all([probeImage(base + 'board.webp', t), probeImage(base + 'wK.webp', t)]);   // two cheap probes tell us if the folder exists
     if (hasBoard || hasK) {
-      const got = await Promise.all(ART_CODES.map((c) => (c === 'wK' ? hasK : probeImage(base + c + '.png', t))));
-      const pieces = {}; ART_CODES.forEach((c, i) => { if (got[i]) pieces[c] = base + c + '.png'; });
-      const [bl, bp] = await Promise.all([probeImage(base + 'bg-landscape.png', t), probeImage(base + 'bg-portrait.png', t)]);
+      const got = await Promise.all(ART_CODES.map((c) => (c === 'wK' ? hasK : probeImage(base + c + '.webp', t))));
+      const pieces = {}; ART_CODES.forEach((c, i) => { if (got[i]) pieces[c] = base + c + '.webp'; });
+      const [bl, bp] = await Promise.all([probeImage(base + 'bg-landscape.webp', t), probeImage(base + 'bg-portrait.webp', t)]);
       t.pieces = pieces;
-      t.art = { base, board: hasBoard ? base + 'board.png' : null, bgLandscape: bl ? base + 'bg-landscape.png' : bp ? base + 'bg-portrait.png' : null, bgPortrait: bp ? base + 'bg-portrait.png' : bl ? base + 'bg-landscape.png' : null, grid: t.grid || ART_GRID };
+      t.art = { base, board: hasBoard ? base + 'board.webp' : null, bgLandscape: bl ? base + 'bg-landscape.webp' : bp ? base + 'bg-portrait.webp' : null, bgPortrait: bp ? base + 'bg-portrait.webp' : bl ? base + 'bg-landscape.webp' : null, grid: t.grid || ART_GRID };
     } else t.art = null;
     t.artPending = false;
     return t;
@@ -220,7 +220,7 @@ window.__fills=()=>{
   const list=[];
   for(const q of document.querySelectorAll('#board .sq')){
     const img=q.querySelector('.piece img.fit'); if(!img) continue;
-    const code=img.getAttribute('src').match(/([wb][KQRBNP])\.png/)[1];
+    const code=img.getAttribute('src').match(/([wb][KQRBNP])\.webp/)[1];
     const slug=THEMES[AriaChessApp.getTheme()].slug, b=(PIECE_BOXES[slug]||{})[code]; if(!b) continue;
     const ir=img.getBoundingClientRect(), sr=q.getBoundingClientRect(), k=ir.width/b[0];
     list.push({code,h:+(((b[5]-b[3])*k)/sr.height).toFixed(3),w:+(((b[4]-b[2])*k)/sr.width).toFixed(3),base:+((sr.bottom-(ir.top+b[5]*k))/sr.height).toFixed(3),cx:+((((ir.left+(b[2]+b[4])/2*k))-(sr.left+sr.width/2))/sr.width).toFixed(3)});

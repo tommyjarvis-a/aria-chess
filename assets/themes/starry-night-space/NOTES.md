@@ -1,6 +1,6 @@
 # Aria Chess - Starry Night Space theme
 
-## board.png (2048x2048, RGBA; transparent only outside the rounded frame corners, ~4.9% of pixels)
+## board.webp (2048x2048, RGBA; transparent only outside the rounded frame corners, ~4.9% of pixels)
 - Same grid geometry as Candy Castle (unchanged).
 - Playing grid origin (top-left of a8): x=232, y=178
 - Square size: 198 px (exact integer); grid = 1584x1584 (x 232-1815, y 178-1761)
@@ -22,6 +22,10 @@
 - Fully transparent pixels are RGBA(0,0,0,0). No shadow, no painted checkerboard.
 
 ## Backdrops
-- bg-landscape.png 2732x2048, bg-portrait.png 2048x2732 (RGB), upscaled from 1152x864 / 864x1152, centre softened and darkened to calm indigo. No board.
+- bg-landscape.webp 2048x1535, bg-portrait.webp 1535x2048 (RGB; WebP q85, scaled down from the 2732x2048 / 2048x2732 PNG masters), upscaled from 1152x864 / 864x1152, centre softened and darkened to calm indigo. No board.
 
 Sources and scripts: /workspace/aria-starry-night-space-work/ (pieces5.py + rim.py, board2.py, final3.py, i_/j3_/j4_/k*/q* raw piece images)
+
+## Web delivery format
+- The game loads WebP files: board.webp (WebP q85, alpha kept exactly as in the PNG master), 12 piece files wK.webp .. bP.webp (512x512, lossless WebP, pixel-identical to the PNG masters), bg-landscape.webp and bg-portrait.webp.
+- The full-size PNG masters are kept outside this repo.

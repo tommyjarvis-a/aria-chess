@@ -1,4 +1,4 @@
-// Opaque bounding boxes of the theme piece PNGs (canvas pixel reads are blocked on file:// in Chromium/WebKit, so they are precomputed).
+// Opaque bounding boxes of the theme piece WebP images (canvas pixel reads are blocked on file:// in Chromium/WebKit, so they are precomputed).
 // [imgW, imgH, x0, y0, x1, y1] in image px, alpha >= 8. Regenerate: python3 tools/measure-pieces.py
 const PIECE_BOXES = {
   'candy-castle': { wK:[512,512,63,12,448,500], wQ:[512,512,73,32,438,500], wR:[512,512,78,120,433,500], wB:[512,512,96,60,416,500], wN:[512,512,100,70,412,500], wP:[512,512,107,188,404,500], bK:[512,512,63,12,448,500], bQ:[512,512,73,32,438,500], bR:[512,512,87,120,425,500], bB:[512,512,96,60,416,500], bN:[512,512,100,70,412,500], bP:[512,512,111,188,401,500] },

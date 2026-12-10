@@ -144,7 +144,7 @@
     st.style.flex = ''; st.style.height = '';           // measure the free space first
     const cw = st.clientWidth, ch = st.clientHeight; if (!cw || !ch) return;
     const t = CURRENT_THEME, art = t.art && t.art.board ? t.art : null;
-    if (art) {                                           // painted board: crop board.png to the grid + a thin band of frame (ART_BAND) so the grid gets the space
+    if (art) {                                           // painted board: crop board.webp to the grid + a thin band of frame (ART_BAND) so the grid gets the space
       const g = t.grid || ART_GRID, grid = 8 * g.sq, m = grid * ART_BAND, crop = grid + 2 * m;
       const W = Math.max(120, Math.min(cw, ch) - 2);      // the cropped board image, as big as the stage allows
       const k = W / crop;                                // screen px per board-image px

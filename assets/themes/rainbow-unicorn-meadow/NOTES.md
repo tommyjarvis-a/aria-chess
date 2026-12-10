@@ -1,6 +1,6 @@
 # Aria Chess - Rainbow Unicorn Meadow theme
 
-## board.png (2048x2048, RGBA; transparent only outside the rainbow-cushion frame)
+## board.webp (2048x2048, RGBA; transparent only outside the rainbow-cushion frame)
 - Playing grid origin (top-left of a8): x=232, y=178  (SAME geometry as Candy Castle, no change)
 - Square size: 198 px (exact integer); grid = 1584x1584 (x 232-1815, y 178-1761)
 - Square (file f, rank r) top-left = (232 + f*198, 178 + (8-r)*198), f = 0..7 for a..h, r = 1..8, White at the bottom
@@ -19,7 +19,7 @@
 - White: cream with gold; black: dark charcoal-purple with silver. Knights are winged unicorns (horn + wing + mane), queen's crown is a ring of pastel flowers, king has a crown with a cross, bishop is a tall pointed mitre with slit and finial ball, rook is a battlement tower, pawn is a wide squat dome.
 
 ## Backdrops
-- bg-landscape.png 2732x2048, bg-portrait.png 2048x2732 (RGB), upscaled from 1152x864 / 864x1152, centre softened and veiled. Meadow with rainbow, clouds, hills, lupines and flowers; no board.
+- bg-landscape.webp 2048x1535, bg-portrait.webp 1535x2048 (RGB; WebP q85, scaled down from the 2732x2048 / 2048x2732 PNG masters), upscaled from 1152x864 / 864x1152, centre softened and veiled. Meadow with rainbow, clouds, hills, lupines and flowers; no board.
 
 Scripts and raw images: /workspace/aria-rainbow-unicorn-meadow-work/ (pieces_rm.py, board_rm.py, final_rm.py, h_*.jpg raw piece images, frame_raw2.jpg)
 
@@ -27,4 +27,8 @@ Scripts and raw images: /workspace/aria-rainbow-unicorn-meadow-work/ (pieces_rm.
 - bR regenerated: chubby short wide rounded toy rook like wR, battlements, silver band and base rings, big face on a light lavender face patch (old bR was a slim tall tower with a tiny face). Width 299 -> 319.
 - All six black pieces regenerated with bigger eyes (bright white highlights), brighter pink cheeks and a light pastel lavender face patch behind the face, following the light face patch used in Enchanted Forest, so the faces read at 130 and 90 px.
 - wP regenerated with a stronger, thicker polished gold collar band.
-- wK, wQ, wR, wB, wN, board.png and both backdrops are byte-identical to the previous version. Layout rules unchanged.
+- wK, wQ, wR, wB, wN, board.webp and both backdrops are converted from PNG masters that were byte-identical to the previous version. Layout rules unchanged.
+
+## Web delivery format
+- The game loads WebP files: board.webp (WebP q85, alpha kept exactly as in the PNG master), 12 piece files wK.webp .. bP.webp (512x512, lossless WebP, pixel-identical to the PNG masters), bg-landscape.webp and bg-portrait.webp.
+- The full-size PNG masters are kept outside this repo.

@@ -1,6 +1,6 @@
 # Aria Chess - Enchanted Forest theme
 
-## board.png (2048x2048, RGBA; transparent only outside the moss/stone frame, 2.3% of pixels)
+## board.webp (2048x2048, RGBA; transparent only outside the moss/stone frame, 2.3% of pixels)
 - SAME grid geometry as Candy Castle (no change): origin (top-left of a8) x=232, y=178; square 198 px; grid 1584x1584 (x 232-1815, y 178-1761)
 - Square (file f, rank r) top-left = (232 + f*198, 178 + (8-r)*198), f = 0..7 for a..h, r = 1..8, White at the bottom
 - a8 light (tan parchment), a1 dark (moss green), h1 light. Grid is fully opaque and drawn in code (exact).
@@ -21,6 +21,10 @@
 - Fully transparent pixels are RGBA(0,0,0,0). No shadow, no painted checkerboard, no green fringe.
 
 ## Backdrops
-- bg-landscape.png 2732x2048, bg-portrait.png 2048x2732 (RGB), upscaled from 1152x864 / 864x1152, centre softened/veiled; forest clearing with no board.
+- bg-landscape.webp 2048x1535, bg-portrait.webp 1535x2048 (RGB; WebP q85, scaled down from the 2732x2048 / 2048x2732 PNG masters), upscaled from 1152x864 / 864x1152, centre softened/veiled; forest clearing with no board.
 
 Sources and scripts: /workspace/aria-enchanted-forest-work/ (pieces_ef.py, board_ef.py, final_ef.py, raw_*.jpg, frame_raw.jpg, bg_*_raw.jpg)
+
+## Web delivery format
+- The game loads WebP files: board.webp (WebP q85, alpha kept exactly as in the PNG master), 12 piece files wK.webp .. bP.webp (512x512, lossless WebP, pixel-identical to the PNG masters), bg-landscape.webp and bg-portrait.webp.
+- The full-size PNG masters are kept outside this repo.
