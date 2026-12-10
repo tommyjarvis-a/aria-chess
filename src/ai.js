@@ -1,4 +1,4 @@
-// ===== AI: three levels. Pure functions over the engine; runs in a Web Worker (or main thread fallback) =====
+// ===== AI: four levels (beginner, easy, medium, hard). Pure functions over the engine; runs in a Web Worker (or main thread fallback) =====
 const AriaAI = (function () {
   'use strict';
   const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
@@ -103,6 +103,27 @@ const AriaAI = (function () {
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
+  // Beginner: for a child who is just learning. Mostly random legal moves with no look-ahead of its own.
+  //  - takes a free (undefended) piece only ~30% of the time (BEGINNER_TAKE)
+  //  - often wanders a piece onto a square where it can be taken (those moves get 15x weight) and rarely makes other captures (0.1x)
+  //  - never plays a checkmate before move 20 unless it is the only legal move
+  const BEGINNER_TAKE = 0.3, BEGINNER_MATE_FROM = 20, BEGINNER_EXPOSE = 15, BEGINNER_CAPTURE = 0.1;   // free piece taken 30%; "walk into an attack" moves x15; ordinary captures x0.1
+  function beginner(st, moves) {
+    if (moves.length === 1) return moves[0];
+    let info = moves.map((m) => {
+      const ns = Chess.makeMove(st, m), reply = Chess.legalMoves(ns);
+      const mate = reply.length === 0 && Chess.inCheck(ns, ns.turn);
+      const takenBack = reply.some((r) => r.to === m.to && r.capture);
+      return { m, mate, free: !!m.capture && !takenBack, exposed: !m.capture && m.piece.toLowerCase() !== 'p' && takenBack };
+    });
+    if (st.fullmove < BEGINNER_MATE_FROM) { const calm = info.filter((x) => !x.mate); if (calm.length) info = calm; }
+    const free = info.filter((x) => x.free), rest = info.filter((x) => !x.free);
+    if (free.length && (!rest.length || Math.random() < BEGINNER_TAKE)) return pick(free).m;
+    const w = rest.map((x) => (x.exposed ? BEGINNER_EXPOSE : 1) * (x.m.capture ? BEGINNER_CAPTURE : 1) * (x.m.promo && x.m.promo !== 'q' ? 0.4 : 1));
+    let t = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < rest.length; i++) { t -= w[i]; if (t <= 0) return rest[i].m; }
+    return rest[rest.length - 1].m;
+  }
   function easy(st, moves) {
     const w = moves.map((m) => (m.capture ? 3 : 1) * (m.promo ? (m.promo === 'q' ? 3 : 0.5) : 1));
     let t = Math.random() * w.reduce((a, b) => a + b, 0);
@@ -141,7 +162,7 @@ const AriaAI = (function () {
     const st = Chess.parseFEN(fen);
     const moves = Chess.legalMoves(st);
     if (!moves.length) return null;
-    const m = level === 'easy' ? easy(st, moves) : level === 'medium' ? medium(st, moves) : hard(st, moves, ms || 1000);
+    const m = level === 'beginner' ? beginner(st, moves) : level === 'easy' ? easy(st, moves) : level === 'medium' ? medium(st, moves) : hard(st, moves, ms || 1000);
     return Chess.moveToUCI(m);
   }
   return { choose, evaluate };

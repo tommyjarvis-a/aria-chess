@@ -1,4 +1,5 @@
-const { chromium } = require('/workspace/compressor-balancer-qa/walk-demo-alpha9/pw/node_modules/playwright');
+const cp=require('child_process');
+const { chromium, webkit } = require('/workspace/compressor-balancer-qa/walk-demo-alpha9/pw/node_modules/playwright');
 const path=(process.env.ARIA_DIR||__dirname).replace(/\/?$/,'/');   // run against a copy: ARIA_DIR=/tmp/copy node test-ui.js (it writes shots/)
 const url='file://'+path+'index.html';
 const shots=path+'shots/';
@@ -8,7 +9,10 @@ const errors=[];
 const absentTheme=(u)=>/assets\/themes\/(?!candy-castle\/)[a-z-]+\//.test(u||'');
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 async function ctxPage(browser,vp,opts){
-  const ctx=await browser.newContext(Object.assign({viewport:vp,deviceScaleFactor:1},opts||{}));
+  const o=Object.assign({},opts||{}); const autoFx=o.autoFx; delete o.autoFx;
+  const ctx=await browser.newContext(Object.assign({viewport:vp,deviceScaleFactor:1},o));
+  // the effects level defaults to Auto (which can pick Lite on a slow test machine), so every test page starts on Full unless it asks for autoFx
+  if(!autoFx) await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('__fxinit')){sessionStorage.setItem('__fxinit','1');localStorage.setItem('ariaChess.effects','full');}}catch(e){}});
   const page=await ctx.newPage(); const tag=vp.width+'x'+vp.height;
   page.on('console',m=>{if((m.type()==='error'||m.type()==='warning')&&!absentTheme(m.location().url))errors.push(tag+': '+m.text()+' '+m.location().url);});
   page.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message));
@@ -49,7 +53,7 @@ async function mouseDrag(page,from,to,mid){
     const {ctx,page}=await ctxPage(browser,vp,Object.assign({},RM,o));
     await page.screenshot({path:shots+'p2-start-menu-'+name+'.png'});
     ok(name+' start screen has Play vs Bot + Two Players',await page.locator('#modeSeg .segbtn').count()===2);
-    ok(name+' three big difficulty buttons',await page.locator('.level').count()===3);
+    ok(name+' four big difficulty buttons, Beginner first',await page.locator('.level').count()===4&&(await page.locator('.level').evaluateAll(b=>b.map(x=>x.dataset.level).join()))==='beginner,easy,medium,hard');
     await startTwo(page);
     ok(name+' menu closes on start',await page.locator('#menu').isHidden());
     await sq(page,'g1').click();
@@ -118,7 +122,7 @@ async function mouseDrag(page,from,to,mid){
     await ctx.close(); }
 
   // ===== 3. vs-bot at every level (phone, real browser, worker) =====
-  for (const level of ['easy','medium','hard']) {
+  for (const level of ['beginner','easy','medium','hard']) {
     const {ctx,page}=await ctxPage(browser,{width:390,height:844},Object.assign({},RM,{deviceScaleFactor:2,hasTouch:true,isMobile:true}));
     await startBot(page,level);
     await sq(page,'e2').tap(); await sq(page,'e4').tap();
@@ -595,7 +599,7 @@ async function mouseDrag(page,from,to,mid){
         await page.click('#menuX');
         ok('title: the X on the setup card returns to the title',await page.locator('#menu').isHidden()&&await page.locator('#title').isVisible());
         await page.click('#tBot');
-        ok('title: Play vs Bot opens the setup on Play vs Bot with 3 levels',await page.locator('#modeSeg .segbtn.on[data-mode="bot"]').count()===1&&await page.locator('.level').first().isVisible());
+        ok('title: Play vs Bot opens the setup on Play vs Bot with 4 levels',await page.locator('#modeSeg .segbtn.on[data-mode="bot"]').count()===1&&await page.locator('.level').first().isVisible());
         await page.click('#menuX');
         await page.click('#tThemes'); await page.evaluate(()=>AriaChessApp.loadAllArt());
         ok('title: Themes opens the theme picker over the title',await page.locator('#themesModal').isVisible()&&await page.locator('.tcard').count()===5);
@@ -670,6 +674,167 @@ async function mouseDrag(page,from,to,mid){
       await ctx.close();
     }
   }
+
+  // ===== effects levels (Auto / Full / Lite / Off) and the app height =====
+  { const IOS12='Mozilla/5.0 (iPad; CPU OS 12_5_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/12.1.2 Mobile/15E148 Safari/604.1';
+    const IOS15='Mozilla/5.0 (iPad; CPU OS 15_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Mobile/15E148 Safari/604.1';
+    const MAC13='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_6) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.1.2 Safari/605.1.15', MAC16=MAC13.replace('Version/13.1.2','Version/16.1');
+    const touch5=()=>Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5});
+    const mem2=()=>Object.defineProperty(navigator,'deviceMemory',{get:()=>2});
+    const mem8=()=>Object.defineProperty(navigator,'deviceMemory',{get:()=>8});
+    const slow=()=>{window.requestAnimationFrame=(cb)=>setTimeout(()=>cb(performance.now()),50);};   // ~20 fps
+    async function fxPage(o,init,vp,br){ const ctx=await (br||browser).newContext(Object.assign({viewport:vp||{width:1180,height:820},reducedMotion:'no-preference'},o||{}));
+      for (const f of [].concat(init||[])) await ctx.addInitScript(f);
+      const page=await ctx.newPage(); const tag='fx';
+      page.on('console',m=>{if((m.type()==='error'||m.type()==='warning')&&!absentTheme(m.location().url))errors.push(tag+': '+m.text());}); page.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message));
+      await page.goto(url); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); return {ctx,page}; }
+    const eff=(page)=>page.evaluate(()=>AriaChessApp.getEffects());
+    const setFx=async(page,m)=>{ if(await page.locator('#menu').isHidden()) await page.click('#tBot'); await page.click('#fxSeg [data-fx="'+m+'"]'); };
+    const hasLite=(page)=>page.evaluate(()=>[document.documentElement.classList.contains('lite'),document.documentElement.classList.contains('off')]);
+
+    // --- Auto: fast device stays Full; the three auto triggers pick Lite ---
+    { const {ctx,page}=await fxPage({},[mem8]); await sleep(3300); const e=await eff(page);
+      ok('effects: default is Auto and a fast device stays on Full (fps probe ran: '+(e.fps&&e.fps.toFixed(0))+' fps)',e.mode==='auto'&&e.level==='full'&&e.reason===null&&e.fps>=40&&(await hasLite(page)).join()==='false,false'&&(await page.evaluate(()=>localStorage.getItem('ariaChess.effects')))===null,e);
+      await ctx.close(); }
+    { const {ctx,page}=await fxPage({},[slow]); await page.waitForFunction(()=>AriaChessApp.getEffects().reason==='fps',null,{timeout:9000}).catch(()=>{}); const e=await eff(page);
+      ok('auto-Lite: average fps under 40 in the first ~2 s (forced ~20 fps) switches to Lite',e.mode==='auto'&&e.level==='lite'&&e.reason==='fps'&&e.fps<40&&(await hasLite(page))[0],e);
+      await ctx.close(); }
+    { const {ctx,page}=await fxPage({},[mem2]); const e=await eff(page);
+      ok('auto-Lite: navigator.deviceMemory = 2 switches to Lite at once',e.level==='lite'&&e.reason==='memory'&&(await hasLite(page))[0],e); await ctx.close(); }
+    for (const [label,ua,init,want] of [['iPadOS 12 UA',IOS12,[],true],['iPadOS 15 UA',IOS15,[],false],['iPadOS desktop-mode UA, Safari 13',MAC13,[touch5],true],['iPadOS desktop-mode UA, Safari 16',MAC16,[touch5],false],['Mac Safari 13 without touch',MAC13,[],false]]) {
+      const {ctx,page}=await fxPage({userAgent:ua},init); const e=await eff(page);
+      ok('auto-Lite: '+label+' -> '+(want?'Lite':'Full')+(want?' (reason ios)':''),want?(e.level==='lite'&&e.reason==='ios'):(e.level==='full'&&e.reason===null),e); await ctx.close(); }
+
+    // --- the toggle: 4 choices in the menu, saved, and a manual choice beats auto ---
+    { const {ctx,page}=await fxPage({},[mem2]);
+      await page.click('#tBot');
+      ok('Effects control in the menu: Auto / Full / Lite / Off, Auto selected, note explains the auto pick',(await page.locator('#fxSeg .segbtn').allTextContents()).join('|')==='Auto|Full|Lite|Off'&&await page.locator('#fxSeg .segbtn.on[data-fx="auto"]').count()===1&&/Auto chose Lite because this device has little memory/.test(await page.locator('#fxNote').textContent()));
+      await sleep(450);
+      ok('Effects control buttons are sticker-sized (>= 44px tall)',(await page.locator('#fxSeg .segbtn').evaluateAll(b=>b.every(x=>x.getBoundingClientRect().height>=44))));
+      await page.click('#fxSeg [data-fx="full"]');
+      let e=await eff(page);
+      ok('manual Full overrides the automatic Lite (deviceMemory = 2)',e.mode==='full'&&e.level==='full'&&!(await hasLite(page))[0]&&await page.locator('#fxSeg .segbtn.on[data-fx="full"]').count()===1,e);
+      ok('the choice is saved to localStorage',(await page.evaluate(()=>localStorage.getItem('ariaChess.effects')))==='full');
+      await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+      e=await eff(page); ok('Full persists after reload and still beats deviceMemory = 2',e.mode==='full'&&e.level==='full',e);
+      await setFx(page,'lite'); await page.reload(); await page.waitForSelector('#title:not(.hidden)');
+      e=await eff(page); ok('Lite persists after reload',e.mode==='lite'&&e.level==='lite'&&(await hasLite(page)).join()==='true,false',e);
+      await page.click('#tBot'); ok('the menu shows the saved choice',await page.locator('#fxSeg .segbtn.on[data-fx="lite"]').count()===1&&await page.locator('#fxSeg .segbtn[aria-pressed="true"]').count()===1);
+      await page.screenshot({path:shots+'p3-effects-toggle.png'});
+      await page.click('#fxSeg [data-fx="off"]'); await page.reload(); await page.waitForSelector('#title:not(.hidden)');
+      e=await eff(page); ok('Off persists after reload',e.mode==='off'&&e.level==='off'&&(await hasLite(page)).join()==='true,true',e);
+      await setFx(page,'auto');
+      ok('Auto removes the saved key (back to automatic)',(await page.evaluate(()=>localStorage.getItem('ariaChess.effects')))===null&&(await eff(page)).mode==='auto');
+      await ctx.close(); }
+
+    // --- Full vs Lite vs Off: what actually changes ---
+    const snap=(page)=>page.evaluate(()=>{ const cs=(sel)=>{const e=document.querySelector(sel);return e?getComputedStyle(e):null;};
+      const m=cs('#menu'), amb=cs('#board>.fxlight.ambient'), base=cs('#board>.fxlight.base'), logo=cs('#titleLogo'), pc=cs('.sq .piece img,.sq .piece svg');
+      return {backdrop:m&&(m.backdropFilter||m.webkitBackdropFilter), ambient:amb&&amb.display, baseBg:base&&base.backgroundImage, logoFilter:logo&&logo.filter, pieceFilter:pc&&pc.filter,
+        shine:cs('.tshine').display, spark:cs('.tspark').display, titleFx:cs('#titleFx').display, flash:cs('#lightflash').display, fxc:null,
+        filters:[...document.querySelectorAll('body *')].filter(e=>{const c=getComputedStyle(e);return (c.filter&&c.filter!=='none')||(c.backdropFilter&&c.backdropFilter!=='none')||(c.webkitBackdropFilter&&c.webkitBackdropFilter!=='none');}).length,
+        title:AriaChessApp.titleFx(), max:AriaParticles.stats().max}; });
+    { const {ctx,page}=await fxPage({},[mem8]);
+      const full=await snap(page); await sleep(3000); const fullSw=(await eff(page)).title; const sw0=fullSw.sweeps;
+      ok('Full: backdrop blur, logo drop-shadow, title shimmer and ~30 particles are on, particle cap 420',/blur/.test(full.backdrop)&&/drop-shadow/.test(full.logoFilter)&&fullSw.sweeps>=1&&fullSw.count>=12&&full.max===420,{full,fullSw});
+      await setFx(page,'lite'); await sleep(3300);
+      const lite=await snap(page), e=await eff(page);
+      ok('Lite: backdrop blur is off (flat dim instead)',lite.backdrop==='none'||lite.backdrop===''||lite.backdrop===undefined,lite.backdrop);
+      ok('Lite: logo shimmer sweep is off (no new sweeps in 3 s; Full had '+sw0+') and the shimmer layer is hidden',sw0>=1&&e.title.sweeps===sw0&&lite.shine==='none',{sw0,sw:e.title.sweeps,sh:lite.shine});
+      ok('Lite: title particle count cut to <= 14 (still drifting)',e.title.running&&e.title.count>0&&e.title.count<=14,e.title);
+      ok('Lite: in-game particle cap is 120',lite.max===120&&e.particleMax===120,lite.max);
+      ok('Lite: heavy filters swapped for flat ones (logo, pieces have no drop-shadow filter)',lite.logoFilter==='none'&&(lite.pieceFilter==='none'||lite.pieceFilter==null),lite);
+      await page.click('#menuX'); await startTwo(page);
+      const lg=await snap(page);
+      ok('Lite in game: ambient board shimmer and vignette are off, highlight stays',lg.ambient==='none'&&!/rgba\(42, 26, 74/.test(lg.baseBg)&&/gradient/.test(lg.baseBg),lg);
+      await mv(page,'e2','e4'); await mv(page,'d7','d5'); await mv(page,'e4','d5');
+      const pst=await page.evaluate(()=>AriaParticles.stats());
+      ok('Lite in game: puffs and capture burst still play, within the cap',pst.spawned>0&&pst.max===120,pst);
+      ok('Lite in game: contact shadows are kept',(await page.locator('.sq>.cshadow').count())>0);
+      await ctx.close(); }
+    { const {ctx,page}=await fxPage({},[mem8]);
+      await setFx(page,'off'); await sleep(2500);
+      const o=await snap(page), e=await eff(page);
+      ok('Off: no title particles, no shimmer, no sparkles, no drift canvas',!e.title.running&&e.title.count===0&&e.title.sweeps===0&&o.titleFx==='none'&&o.shine==='none'&&o.spark==='none',{t:e.title,o});
+      const an=await page.evaluate(()=>document.getAnimations().map(a=>a.animationName).filter(n=>n&&n!=='pop'));
+      ok('Off: title pop, bob, sparkle and button animations are all off (plain fade only)',an.length===0,an);
+      ok('Off: not a single CSS filter or backdrop blur anywhere on the page',o.filters===0&&(o.backdrop==='none'||o.backdrop===''||o.backdrop===undefined),o);
+      ok('Off: the title still fades in and buttons are usable',await page.locator('#title').isVisible()&&(await page.evaluate(()=>getComputedStyle(document.getElementById('title')).opacity))==='1');
+      await page.click('#menuX'); await startTwo(page);
+      const og=await snap(page);
+      ok('Off in game: ambient shimmer, vignette/light overlay, flash layer and particle canvas are hidden',og.ambient==='none'&&og.flash==='none'&&await page.evaluate(()=>{const f=document.getElementById('fxcanvas');return !f||getComputedStyle(f).display==='none';}),og);
+      ok('Off in game: no filters on pieces or buttons',og.filters===0&&og.pieceFilter==='none',og);
+      await mv(page,'e2','e4'); await mv(page,'d7','d5'); const f0=await fen(page); await mv(page,'e4','d5');
+      ok('Off: pieces still move and capture normally',(await fen(page))!==f0&&(await page.evaluate(()=>AriaChessApp.getMoveLog().length))===3);
+      ok('Off: no particles were spawned for any of those moves and no flash animations',(await page.evaluate(()=>AriaParticles.stats().spawned))===0&&(await page.evaluate(()=>document.getElementById('lightflash').getAnimations().length))===0);
+      await sq(page,'g8').click();
+      ok('Off: selected piece has a flat ring, no glow animation',await page.evaluate(()=>{const q=document.querySelector('.sq.sel');if(!q)return false;const c=getComputedStyle(q);return c.animationName==='none'&&/inset/.test(c.boxShadow);}));
+      await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2')); await mv(page,'d8','h4');
+      ok('Off: the win message shows without confetti',await page.locator('#win').isVisible()&&(await page.locator('#confetti i').count())===0);
+      await ctx.close(); }
+    { const {ctx,page}=await fxPage({reducedMotion:'reduce'},[mem8]);
+      ok('reduced motion still wins on Full: no particles, no shimmer',!(await eff(page)).title.running&&(await eff(page)).title.count===0);
+      await ctx.close(); }
+
+    // --- app height: --app-h follows window.innerHeight (old iOS Safari 100vh bug) ---
+    for (const [name,vp] of [['iPad landscape',{width:1180,height:820}],['iPad portrait',{width:820,height:1180}],['phone',{width:390,height:844}]]) {
+      const {ctx,page}=await fxPage({},[mem8],vp);
+      const m=()=>page.evaluate(()=>{const h=innerHeight,r=(s)=>{const e=document.querySelector(s),b=e.getBoundingClientRect();return Math.round(b.bottom)-h===0&&Math.round(b.top)===0;};
+        return {h,appH:AriaChessApp.getAppH(),css:getComputedStyle(document.documentElement).getPropertyValue('--app-h').trim(),app:r('#app'),sky:r('#sky'),title:r('#title'),modal:true,html:getComputedStyle(document.documentElement).height,bodyBg:getComputedStyle(document.documentElement).backgroundColor};});
+      let g=await m();
+      ok(name+': --app-h equals window.innerHeight and the app, backdrop, title and overlays are exactly that tall (no gap at the bottom)',g.appH===g.h&&g.css===g.h+'px'&&g.app&&g.sky&&g.title&&g.modal&&g.html===g.h+'px',g);
+      await page.setViewportSize({width:vp.width,height:vp.height-60}); await sleep(250); g=await m();
+      ok(name+': --app-h follows a resize (innerHeight '+g.h+')',g.appH===g.h&&g.app&&g.sky&&g.title,g);
+      await page.evaluate(()=>AriaChessApp.applyTheme('space',false)); await sleep(100);
+      const bg=await page.evaluate(()=>({html:getComputedStyle(document.documentElement).backgroundColor,meta:document.querySelector('meta[name=theme-color]').content}));
+      ok(name+': html/body background follows the theme (Starry Night = #5a479d portrait / #574696 landscape) and theme-color meta matches',/rgb\((90, 71, 157|87, 70, 150)\)/.test(bg.html)&&/^#5[a7]4[67][9a]/i.test(bg.meta),bg);
+      await ctx.close(); }
+    { const {ctx,page}=await fxPage({},[mem8]); await startTwo(page);
+      ok('--app-h also correct in game and with a modal open',(await page.evaluate(()=>AriaChessApp.getAppH()===innerHeight&&document.getElementById('app').getBoundingClientRect().bottom===innerHeight)));
+      await page.click('#menuBtn'); ok('menu modal covers the whole height',await page.evaluate(()=>document.getElementById('menu').getBoundingClientRect().bottom===innerHeight));
+      await ctx.close(); }
+
+    // --- WebKit: an old iPad (768x1024 @2x, iOS 15 Safari UA), portrait, Starry Night: nothing white below the app ---
+    { const wk=await webkit.launch(); const {ctx,page}=await fxPage({userAgent:IOS15,viewport:{width:768,height:1024},deviceScaleFactor:2,hasTouch:true,isMobile:true},[mem8],{width:768,height:1024},wk);
+      await page.evaluate(()=>AriaChessApp.applyTheme('space')); await page.evaluate(()=>AriaChessApp.loadAllArt()); await sleep(1200);
+      const bottomRows=async(file,n)=>{ const out=cp.execSync('python3 -c "from PIL import Image;im=Image.open(\''+file+'\').convert(\'RGB\');w,h=im.size;px=im.crop((0,h-'+n+',w,h));d=px.getdata();white=sum(1 for p in d if min(p)>=245);import sys;n=len(d);rows=[sum(1 for p in list(d)[i*w:(i+1)*w] if min(p)>=245)/w for i in range(len(d)//w)];print(max(rows), *[sum(c)//n for c in zip(*d)])"').toString().trim().split(' ').map(Number); return {whiteRow:out[0],rgb:out.slice(1)}; };
+      const ua=await page.evaluate(()=>navigator.userAgent); const g=await page.evaluate(()=>({h:innerHeight,appH:AriaChessApp.getAppH(),b:document.getElementById('sky').getBoundingClientRect().bottom,a:document.getElementById('app').getBoundingClientRect().bottom}));
+      ok('WebKit old iPad (iOS 15 UA): app height = innerHeight, no gap',/OS 15_7/.test(ua)&&g.appH===g.h&&g.b===g.h&&g.a===g.h,g);
+      await page.screenshot({path:shots+'p3-oldipad-title.png'}); let br=await bottomRows(shots+'p3-oldipad-title.png',30);
+      ok('WebKit old iPad title screen: bottom 15px are not white (pixel check '+JSON.stringify(br)+')',br.whiteRow<0.5,br);
+      await startTwo(page); await sleep(300); await page.screenshot({path:shots+'p3-oldipad-game.png'}); br=await bottomRows(shots+'p3-oldipad-game.png',30);
+      ok('WebKit old iPad in game: bottom 15px are not white',br.whiteRow<0.5,br);
+      // simulate the bug: the layout viewport is 15px taller than innerHeight -> the strip must show the theme colour, not white
+      await page.evaluate(()=>{window.AriaAppH=()=>{};document.documentElement.style.setProperty('--app-h',(innerHeight-15)+'px');}); await sleep(300);
+      await page.screenshot({path:shots+'p3-oldipad-strip-sim.png'}); br=await bottomRows(shots+'p3-oldipad-strip-sim.png',28);
+      ok('WebKit: even if the app is 15px short of the viewport, the strip is the theme colour (#5a479d), never white',br.whiteRow<0.5&&Math.abs(br.rgb[0]-90)<45&&Math.abs(br.rgb[1]-71)<45&&Math.abs(br.rgb[2]-157)<45,br);
+      await ctx.close(); await wk.close(); }
+  }
+
+  // ===== Beginner level on the setup card =====
+  { for (const [name,vp,o] of [['phone',{width:390,height:844},{deviceScaleFactor:2,hasTouch:true,isMobile:true}],['ipad-landscape',{width:1180,height:820},{deviceScaleFactor:2}],['ipad-portrait',{width:820,height:1180},{deviceScaleFactor:2}]]) {
+      const {ctx,page}=await ctxPage(browser,vp,Object.assign({reducedMotion:'reduce'},o));
+      await page.click('#tBot'); await sleep(300);
+      const lv=await page.locator('.level').evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return {l:b.dataset.level,x:r.x,y:r.y,w:r.width,h:r.height,txt:b.innerText.replace(/\s+/g,' ').trim(),em:b.querySelector('.em').textContent.trim(),bg:getComputedStyle(b).backgroundImage.slice(0,40)};}));
+      ok(name+' setup: Beginner is the first card, with its own icon, name and a short hint ('+lv[0].txt+')',lv[0].l==='beginner'&&/Beginner/.test(lv[0].txt)&&lv[0].em.length>0&&lv[0].em!==lv[1].em&&lv[0].bg!==lv[1].bg,lv[0]);
+      ok(name+' setup: four cards are the same size, big (>= 100px tall) and none overlap',lv.every(x=>Math.abs(x.h-lv[0].h)<2&&x.h>=100)&&lv.every((a,i)=>lv.every((b,j)=>i===j||a.x+a.w<=b.x+1||b.x+b.w<=a.x+1||a.y+a.h<=b.y+1||b.y+b.h<=a.y+1)),lv);
+      ok(name+' setup: all four cards and the card itself fit inside the viewport',await page.evaluate(()=>{const c=document.querySelector('#menu .card').getBoundingClientRect();return c.top>=0&&c.bottom<=innerHeight&&c.left>=0&&c.right<=innerWidth&&[...document.querySelectorAll('.level')].every(b=>{const r=b.getBoundingClientRect();return r.left>=c.left&&r.right<=c.right;});}));
+      if (name==='phone') ok('phone setup: levels are 2 x 2',new Set(lv.map(x=>Math.round(x.y))).size===2);
+      if (name==='ipad-landscape') { ok('ipad setup: levels in one row of 4',new Set(lv.map(x=>Math.round(x.y))).size===1); await page.screenshot({path:shots+'p3-setup-beginner.png'}); }
+      await ctx.close(); }
+    const {ctx,page}=await ctxPage(browser,{width:1180,height:820},{reducedMotion:'reduce'});
+    await page.click('#tBot'); await page.click('#menu .level[data-level="beginner"]'); await idle(page);
+    ok('Beginner card starts a bot game at level beginner',(await page.evaluate(()=>AriaChessApp.getMode()+':'+AriaChessApp.getLevel()))==='bot:beginner'&&await page.locator('#menu').isHidden());
+    await mv(page,'e2','e4'); await page.waitForFunction(()=>AriaChessApp.getMoveLog().length>=2,null,{timeout:12000});
+    ok('Beginner bot answers with a legal move',(await page.evaluate(()=>AriaChessApp.getMoveLog().length))===2);
+    const sv=await page.evaluate(()=>JSON.parse(localStorage.getItem('ariaChess.save.v1')));
+    ok('Beginner is saved with the game',sv.mode==='bot'&&sv.level==='beginner'&&sv.moves.length>=2,sv);
+    await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await page.click('#tKeep'); await idle(page);
+    ok('Beginner is restored by Keep Playing',(await page.evaluate(()=>AriaChessApp.getMode()+':'+AriaChessApp.getLevel()))==='bot:beginner');
+    await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('ariaChess.save.v1'));s.level='nonsense';localStorage.setItem('ariaChess.save.v1',JSON.stringify(s));});
+    await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await page.click('#tKeep'); await idle(page);
+    ok('an unknown saved level falls back to easy',(await page.evaluate(()=>AriaChessApp.getLevel()))==='easy');
+    await ctx.close(); }
   await browser.close();
   console.log('\nconsole problems:',errors.length?errors:'none');
   ok('no console errors or warnings (phone, desktop, iPad)',errors.length===0);

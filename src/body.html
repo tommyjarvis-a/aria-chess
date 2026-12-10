@@ -49,6 +49,7 @@
         <div class="seg" id="sideSeg"><button class="segbtn on" data-side="w">&#9898; White</button><button class="segbtn" data-side="b">&#9899; Black</button></div>
         <div class="lbl">Pick a bot to play:</div>
         <div class="levels">
+          <button class="level beginner" data-level="beginner"><span class="em">&#129370;</span><b>Beginner</b><small>Just learning</small></button>
           <button class="level easy" data-level="easy"><span class="em">&#128035;</span><b>Easy</b><small>Just for fun</small></button>
           <button class="level medium" data-level="medium"><span class="em">&#129418;</span><b>Medium</b><small>A little tricky</small></button>
           <button class="level hard" data-level="hard"><span class="em">&#129409;</span><b>Hard</b><small>Big brain!</small></button>
@@ -59,6 +60,9 @@
         <label class="switch"><input type="checkbox" id="flipChk"><span class="track"></span><span>Flip board each turn</span></label>
         <div class="row"><button class="big lime" id="startTwo"><img class="sticon" src="assets/ui/icons/play.svg" alt="" draggable="false"><span class="bl">Start!</span></button></div>
       </div>
+      <div id="fxRow"><div class="lbl">Effects:</div>
+        <div class="seg" id="fxSeg" role="group" aria-label="Effects"><button class="segbtn on" data-fx="auto" aria-pressed="true">Auto</button><button class="segbtn" data-fx="full" aria-pressed="false">Full</button><button class="segbtn" data-fx="lite" aria-pressed="false">Lite</button><button class="segbtn" data-fx="off" aria-pressed="false">Off</button></div>
+        <div class="fxnote" id="fxNote" aria-live="polite"></div></div>
       <div class="row" id="backRow"><button class="big teal" id="closeMenu"><img class="sticon" src="assets/ui/icons/undo.svg" alt="" draggable="false"><span class="bl">Back to game</span></button></div>
     </div>
   </div>

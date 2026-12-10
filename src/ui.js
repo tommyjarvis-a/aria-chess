@@ -141,6 +141,7 @@
 
   // ================= fit the board to the screen =================
   function fit() {
+    if (window.AriaAppH) window.AriaAppH();             // keep --app-h = window.innerHeight (old iOS Safari: 100vh is wrong)
     const st = $('stage'), land = getComputedStyle($('mid')).display === 'contents';
     st.style.flex = ''; st.style.height = '';           // measure the free space first
     const cw = st.clientWidth, ch = st.clientHeight; if (!cw || !ch) return;
@@ -165,7 +166,7 @@
     root.style.setProperty('--bw', (bs + 2 * frame) + 'px');
     root.style.setProperty('--cap', Math.round(Math.min(46, Math.max(26, bs / 8 * 0.42))) + 'px');
   }
-  if (window.ResizeObserver) new ResizeObserver(fit).observe($('app'));
+  if (window.ResizeObserver) { let roq = 0; new ResizeObserver(() => { if (!roq) roq = requestAnimationFrame(() => { roq = 0; fit(); }); }).observe($('app')); };
   window.addEventListener('resize', fit); window.addEventListener('orientationchange', () => setTimeout(fit, 120));
 
   // ================= effects: whimsical animations live in the AriaFx hooks =================
@@ -256,7 +257,8 @@
     return Promise.all(ps);
   }
   function confetti(n) {
-    if (reduced()) return;
+    if (reduced() || AriaLite.level() === 'off') return;
+    if (AriaLite.level() === 'lite') n = Math.round((n || 90) * 0.4);
     const layer = $('confetti'), cols = ['#ff6b8b', '#ffd84a', '#7fdc7a', '#5ec8ff', '#b07dff', '#ff9a56', '#fff'];
     for (let i = 0; i < (n || 90); i++) {
       const d = document.createElement('i'), x = Math.random() * 100, dur = 2200 + Math.random() * 1800, sway = (Math.random() - 0.5) * 160;
@@ -269,7 +271,7 @@
   const clearConfetti = () => { $('confetti').innerHTML = ''; };
   // brief light flash (capture / check / win). Opacity-only animation, skipped for reduced motion.
   function lightFlash(kind, ms) {
-    const f = $('lightflash'); if (!f || reduced() || !f.animate) return;
+    const f = $('lightflash'); if (!f || reduced() || AriaLite.level() === 'off' || !f.animate) return;
     f.className = kind || '';
     f.animate([{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 0 }], { duration: ms || 600, easing: 'ease-out' });
   }
@@ -382,7 +384,7 @@
     thinking = true; const token = ++botToken; renderChrome(); render();
     const t0 = performance.now(), fen = Chess.toFEN(state);
     askAI(fen, level).then(async (uci) => {
-      const minWait = level === 'easy' ? 650 : level === 'medium' ? 800 : 900;
+      const minWait = level === 'beginner' ? 600 : level === 'easy' ? 650 : level === 'medium' ? 800 : 900;
       await sleep(reduced() ? 150 : Math.max(0, minWait - (performance.now() - t0)));
       if (token !== botToken) return;
       thinking = false;
@@ -422,7 +424,7 @@
   }
   function restore(sv) {
     dispState = null; dispStatus = null;
-    const o = sv.o; mode = o.mode === 'bot' ? 'bot' : 'two'; level = o.level || 'easy'; side = o.side === 'b' ? 'b' : 'w'; flip = !!o.flip;
+    const o = sv.o; mode = o.mode === 'bot' ? 'bot' : 'two'; level = ['beginner', 'easy', 'medium', 'hard'].includes(o.level) ? o.level : 'easy'; side = o.side === 'b' ? 'b' : 'w'; flip = !!o.flip;
     startFEN = o.startFEN; states = sv.ss; moves = sv.ms; keys = sv.ks; state = states[states.length - 1]; lastMove = moves[moves.length - 1] || null;
     selected = null; targets = []; busy = false; thinking = false; pendingPromo = null; botToken++; status = computeStatus(); orient = computeOrient();
     hideWin(); renderAll();
@@ -452,8 +454,17 @@
     menuOpen = true;
     ui.mode = modeHint || (moves.length ? mode : 'bot'); ui.side = side; $('flipChk').checked = false; syncMenu();
     $('backRow').classList.toggle('hidden', titleOpen || !gameInProgress());
-    $('menu').classList.remove('hidden'); render();
+    syncFx(); $('menu').classList.remove('hidden'); render();
   }
+  // Effects control in the menu: Auto / Full / Lite / Off
+  const FX_WHY = { fps: 'this screen looks slow', memory: 'this device has little memory', ios: 'this is an older iPad/iPhone' };
+  function syncFx() {
+    const m = AriaLite.mode(), l = AriaLite.level();
+    document.querySelectorAll('#fxSeg .segbtn').forEach((b) => { const on = b.dataset.fx === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    $('fxNote').textContent = m === 'auto' ? (l === 'full' ? 'Auto: full effects.' : 'Auto chose Lite because ' + (FX_WHY[AriaLite.reason()] || 'this device is slow') + '.') : m === 'full' ? 'All the sparkles!' : m === 'lite' ? 'Fewer sparkles, no blur. Easier on older iPads.' : 'No sparkles or glow at all.';
+  }
+  document.querySelectorAll('#fxSeg .segbtn').forEach((b) => b.addEventListener('click', () => AriaLite.setMode(b.dataset.fx)));
+  AriaLite.onChange(() => { syncFx(); if (titleOpen) AriaTitleFx.start(themeId); });
   function closeMenu(skipBot) { menuOpen = false; $('menu').classList.add('hidden'); renderAll(); if (!skipBot) maybeBot(); }
 
   // ================= title screen: shown first on launch, and from the Home button =================
@@ -523,7 +534,7 @@
     sky.classList.toggle('artbg', !!bgL);
     if (bgL) { sky.style.setProperty('--bgl', 'url("' + bgL + '")'); sky.style.setProperty('--bgp', 'url("' + art.bgPortrait + '")'); sky.innerHTML = ''; }
     else { sky.innerHTML = t.artPending ? '' : t.scene(); }
-    const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.setAttribute('content', t.id === 'space' ? '#1d1450' : '#dcd6ff');
+    const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.setAttribute('content', t.vars['--bgc'] || '#dfb3ca');
     Object.keys(t.pieces || {}).forEach((k) => { const im = new Image(); im.src = t.pieces[k]; });   // preload full-res art
     fit();
     if (state) { renderAll(); $('trayTop')._sig = $('trayBottom')._sig = null; renderTrays(); }
@@ -668,7 +679,7 @@
     getState: () => state, getFEN: () => Chess.toFEN(state), getStatus: () => status, getMoveLog: () => moves.map((m) => Chess.moveToUCI(m)), getStartFEN: () => startFEN,
     loadFEN(fen) { resetGame(fen); closeMenu(true); save(); }, newGame: () => resetGame(), playMove, render: renderAll, startGame, doUndo, undoCount,
     isBusy: () => busy || thinking, isThinking: () => thinking, getMode: () => mode, getLevel: () => level, getSide: () => side, getOrient: () => orient,
-    getTheme: () => themeId, applyTheme, fxLog, showTitle, hideTitle, isTitleOpen: () => titleOpen, titleFx: () => AriaTitleFx.stats(), aiMode: () => aiMode, getSquarePx: sqPx, hasWorker: () => !!worker, artReady: null, loadAllArt,
+    getTheme: () => themeId, applyTheme, fxLog, showTitle, hideTitle, isTitleOpen: () => titleOpen, titleFx: () => AriaTitleFx.stats(), getEffects: () => ({ mode: AriaLite.mode(), level: AriaLite.level(), reason: AriaLite.reason(), fps: AriaLite.fps(), particleMax: AriaParticles.stats().max, title: AriaTitleFx.stats() }), getAppH: () => parseFloat(root.style.getPropertyValue('--app-h')), aiMode: () => aiMode, getSquarePx: sqPx, hasWorker: () => !!worker, artReady: null, loadAllArt,
   };
 
   // ================= boot =================

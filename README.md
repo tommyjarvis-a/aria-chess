@@ -8,7 +8,7 @@ Play online: https://tommyjarvis-a.github.io/aria-chess/
 ## How to play
 
 1. The game opens on the **Aria Chess** title screen. Choose **Play vs Bot** or **Two Players** (or **Themes** to pick a world first).
-   - **Play vs Bot:** pick your colour (White or Black) and a bot: **Easy** (just for fun), **Medium** (a little tricky) or **Hard** (big brain!).
+   - **Play vs Bot:** pick your colour (White or Black) and a bot: **Beginner** (just learning: it often leaves pieces to be taken), **Easy** (just for fun), **Medium** (a little tricky) or **Hard** (big brain!).
    - **Two Players:** share the screen and take turns. You can turn on **Flip board each turn**.
 2. Tap **Start!**
 3. Tap a piece to see its legal moves, then tap the square you want. You can also drag a piece.

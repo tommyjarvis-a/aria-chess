@@ -103,6 +103,7 @@ const THEMES = (function () {
   };
 
   const CANDY = {
+    '--bgc': '#dfb3ca', '--bgcl': '#d4b2ca',   // bottom colour of the backdrop art: fills html/body so nothing white shows below the app
     '--bg': 'linear-gradient(180deg,#b9e0ff 0%,#dcd6ff 42%,#ffd6ec 78%,#fff0d6 100%)', '--ink': '#5a3e7a', '--accent': '#a05bd6', '--cloud': '#fff',
     '--card': 'linear-gradient(#fff,#fff4fb)', '--card-edge': '#e0c8f3', '--pill': '#fffffff0', '--pill-edge': '#e0c8f3', '--tray': '#ffffff99',
     '--light': 'radial-gradient(circle at 30% 25%,#ffffffcc 0 2px,transparent 3px) 0 0/14px 14px,linear-gradient(145deg,#fffaf0,#ffe9c4)',
@@ -117,7 +118,7 @@ const THEMES = (function () {
   };
   const T = {
     candy: { id: 'candy', name: 'Candy Castle', emoji: '\u{1F3F0}', vars: {}, scene: candyScene, pieces: {} },
-    forest: { id: 'forest', name: 'Enchanted Forest', emoji: '\u{1F344}', scene: forestScene, pieces: {}, vars: {
+    forest: { id: 'forest', name: 'Enchanted Forest', emoji: '\u{1F344}', scene: forestScene, pieces: {}, vars: { '--bgc': '#222e10', '--bgcl': '#303815',
       '--bg': 'linear-gradient(180deg,#e9f9d0 0%,#bde8b0 40%,#7fc98f 78%,#4a9a68 100%)', '--ink': '#3f5a34', '--accent': '#3f9a5c', '--card': 'linear-gradient(#fffef2,#f1fbe6)', '--card-edge': '#bfe3b0', '--pill-edge': '#bfe3b0',
       '--light': 'radial-gradient(ellipse at 20% 30%,#ffffff66 0 3px,transparent 4px) 0 0/18px 12px,repeating-linear-gradient(100deg,#0000 0 5px,#8a6a2a0d 5px 9px),linear-gradient(145deg,#fdf8dc,#f0e5b4)',
       '--dark': 'radial-gradient(ellipse at 70% 60%,#ffffff44 0 2px,transparent 3px) 0 0/16px 16px,radial-gradient(circle at 20% 80%,#2f7a4a22 0 5px,transparent 6px) 0 0/22px 22px,linear-gradient(145deg,#a8dc92,#6cb673)',
@@ -125,7 +126,7 @@ const THEMES = (function () {
       '--frame-shadow': '0 7px 0 #523219,0 16px 28px #1f3a1f77,inset 0 3px 0 #ffffff44,inset 0 -3px 0 #3a210f88',
       '--dot': '#ffe66d', '--dotglow': '#ffe66d99', '--ring': '#ff7a59', '--ringglow': '#ff7a5988', '--sel': 'radial-gradient(circle,#fffbc0 0,#ffee88 70%)', '--last': '#fff6a8',
       '--b1': '#8fe08a', '--b2': '#3fa356', '--bedge': '#2b7a40', '--a1': '#ffd59a', '--a2': '#ff9f4a', '--aedge': '#c46f1a', '--ban1': '#8fe08a', '--ban2': '#3fa356', '--banedge': '#2b7a40', '--bantail': '#e0924a' } },
-    sea: { id: 'sea', name: 'Under the Sea', emoji: '\u{1F420}', scene: seaScene, pieces: {}, vars: {
+    sea: { id: 'sea', name: 'Under the Sea', emoji: '\u{1F420}', scene: seaScene, pieces: {}, vars: { '--bgc': '#4b6b7b', '--bgcl': '#847e76',
       '--bg': 'linear-gradient(180deg,#c9f6ff 0%,#74cdee 38%,#2f8fd0 74%,#17609f 100%)', '--ink': '#1f5280', '--accent': '#1f8fd0', '--cloud': '#ffffff88', '--card': 'linear-gradient(#fff,#e9f9ff)', '--card-edge': '#a9e0f5', '--pill-edge': '#a9e0f5', '--tray': '#ffffffaa',
       '--light': 'radial-gradient(circle at 50% 125%,#ffffff 0 30%,transparent 31%) 0 0/22px 14px,linear-gradient(145deg,#f7feff,#d3f4ff)',
       '--dark': 'radial-gradient(circle at 50% 125%,#ffffff66 0 28%,transparent 30%) 0 0/22px 14px,linear-gradient(145deg,#74d3f0,#3a9fd4)',
@@ -133,7 +134,7 @@ const THEMES = (function () {
       '--frame-shadow': '0 7px 0 #d9645e,0 16px 28px #0b3a6b88,inset 0 3px 0 #ffffff88,inset 0 -3px 0 #c9534c88',
       '--dot': '#ffe66d', '--dotglow': '#ffe66d99', '--ring': '#ff5f8f', '--ringglow': '#ff5f8f88', '--sel': 'radial-gradient(circle,#fff8c0 0,#ffeb85 70%)', '--last': '#fff6a8',
       '--b1': '#6fd8ff', '--b2': '#1f8fd0', '--bedge': '#16639b', '--a1': '#ffc0b0', '--a2': '#ff8a80', '--aedge': '#d65a52', '--ban1': '#6fd8ff', '--ban2': '#2f8fd0', '--banedge': '#16639b', '--bantail': '#ff8a80' } },
-    space: { id: 'space', name: 'Starry Night Space', emoji: '\u{1F680}', scene: spaceScene, pieces: {}, vars: {
+    space: { id: 'space', name: 'Starry Night Space', emoji: '\u{1F680}', scene: spaceScene, pieces: {}, vars: { '--bgc': '#5a479d', '--bgcl': '#574696',
       '--bg': 'radial-gradient(ellipse at 18% 14%,#7a3fd166,transparent 50%),radial-gradient(ellipse at 88% 72%,#ff5fa044,transparent 46%),radial-gradient(ellipse at 62% 20%,#3aa8ff33,transparent 42%),linear-gradient(180deg,#0c0a30,#1d1450 60%,#2e1a6b)',
       '--ink': '#3f2f8a', '--accent': '#7a56e8', '--card': 'linear-gradient(#fbf9ff,#ece6ff)', '--card-edge': '#c5b8f5', '--pill': '#f4f0ffee', '--pill-edge': '#9a86e0', '--tray': '#ffffffcc',
       '--light': 'radial-gradient(circle at 25% 30%,#ffffffcc 0 1px,transparent 1.6px) 0 0/19px 17px,linear-gradient(145deg,#ece6ff,#cfc4ff)',
@@ -142,7 +143,7 @@ const THEMES = (function () {
       '--frame-shadow': '0 7px 0 #27316a,0 0 36px 6px #6fd8ff55,0 16px 28px #00000099,inset 0 3px 0 #ffffff66,inset 0 -3px 0 #1b2250aa',
       '--dot': '#7dffb3', '--dotglow': '#7dffb3aa', '--ring': '#ff8fd8', '--ringglow': '#ff8fd899', '--sel': 'radial-gradient(circle,#d5faff 0,#8fe6ff 70%)', '--selring': '#38c9f5', '--selglow': '#6fe3ffcc', '--last': '#ffe9a0',
       '--b1': '#a58bff', '--b2': '#5a3fd6', '--bedge': '#3b27a0', '--a1': '#ff9ce0', '--a2': '#e0489f', '--aedge': '#a02c75', '--ban1': '#a58bff', '--ban2': '#e0489f', '--banedge': '#4a2fa8', '--bantail': '#7a56e8' } },
-    meadow: { id: 'meadow', name: 'Rainbow Unicorn Meadow', emoji: '\u{1F984}', scene: meadowScene, pieces: {}, vars: {
+    meadow: { id: 'meadow', name: 'Rainbow Unicorn Meadow', emoji: '\u{1F984}', scene: meadowScene, pieces: {}, vars: { '--bgc': '#506853', '--bgcl': '#5f7b4a',
       '--bg': 'linear-gradient(180deg,#8fd0ff 0%,#cdeeff 46%,#fff4e0 100%)', '--ink': '#6a4a8a', '--accent': '#d65fb0', '--card': 'linear-gradient(#fff,#fff5fc)', '--card-edge': '#f0cde6', '--pill-edge': '#f0cde6',
       '--light': 'radial-gradient(circle at 30% 30%,#ffffff 0 2px,transparent 3px) 0 0/16px 16px,linear-gradient(145deg,#fffef2,#fff1c0)',
       '--dark': 'radial-gradient(circle at 70% 70%,#ffffff99 0 2px,transparent 3px) 0 0/16px 16px,linear-gradient(145deg,#dccbff,#b99cf5)',

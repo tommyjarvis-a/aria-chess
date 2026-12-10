@@ -11,6 +11,7 @@ const head='<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
 '<meta name="format-detection" content="telephone=no">\n<meta name="theme-color" content="#dcd6ff">\n'+
 '<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">\n<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">\n'+
 '<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">\n<link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">\n'+
+'<script id="apph">(function(){var d=document.documentElement;function s(){var h=window.innerHeight;if(h>0)d.style.setProperty("--app-h",h+"px");}window.AriaAppH=s;s();window.addEventListener("resize",s);window.addEventListener("orientationchange",function(){s();setTimeout(s,150);setTimeout(s,500);});window.addEventListener("pageshow",s);window.addEventListener("load",s);document.addEventListener("DOMContentLoaded",s);if(window.visualViewport)window.visualViewport.addEventListener("resize",s);})();'+C+'\n'+
 '<title>Aria Chess</title>\n<style>'+FONT+rd('style.css')+'</style>\n</head>\n<body>\n';
 const sc=(id,f,note)=>'<script id="'+id+'">\n'+(note||'')+rd(f)+C+'\n';
 const out=head+rd('body.html')+
@@ -18,6 +19,6 @@ const out=head+rd('body.html')+
  sc('engine','engine.js')+
  '<!-- AI: easy / medium / hard. Runs in a Web Worker built from the engine + this source. -->\n'+sc('ai','ai.js')+
  '<!-- PIECE ART (placeholders): one inline SVG per piece. Real art goes in THEMES[x].pieces (see themes script). -->\n'+sc('art','art.js')+
- sc('sfx','sfx.js')+sc('pieceboxes','piece-boxes.js')+sc('themes','themes.js')+sc('fx','fx.js')+sc('titlefx','title.js')+sc('ui','ui.js')+'</body>\n</html>\n';
+ sc('sfx','sfx.js')+sc('pieceboxes','piece-boxes.js')+sc('themes','themes.js')+sc('lite','lite.js')+sc('fx','fx.js')+sc('titlefx','title.js')+sc('ui','ui.js')+'</body>\n</html>\n';
 fs.writeFileSync(path.join(__dirname,'..','index.html'),out);
 console.log('built index.html',out.length,'bytes');

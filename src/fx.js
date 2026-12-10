@@ -2,7 +2,7 @@
 // Kinds: 'puff' (soft round dust/smoke), 'bubble', 'star' (4-point sparkle), 'leaf', 'petal', 'sprinkle', 'firefly'.
 // Everything is drawn with plain canvas arcs/paths (no filters, no shadowBlur) so it stays cheap on an iPad.
 const AriaParticles = (function () {
-  const MAX = 420;
+  const maxP = () => (AriaLite.level() === 'lite' ? 120 : 420);   // particle cap: Full 420, Lite 120, Off none
   let canvas = null, ctx = null, pool = [], active = [], running = false, last = 0, dpr = 1, spawned = 0;
   const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -31,12 +31,12 @@ const AriaParticles = (function () {
   }
   function resize() {
     if (!canvas) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, AriaLite.level() === 'full' ? 2 : 1);
     canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
     canvas.style.width = innerWidth + 'px'; canvas.style.height = innerHeight + 'px';
   }
   function obtain() {
-    if (active.length >= MAX) return null;
+    if (active.length >= maxP()) return null;
     const p = pool.pop() || {};
     active.push(p); spawned++;
     return p;
@@ -101,12 +101,12 @@ const AriaParticles = (function () {
 
   // ---- public emitters (x, y in viewport px; sq = square size px) ----
   const api = {
-    enabled: () => !reduced(),
-    stats: () => ({ active: active.length, pooled: pool.length, spawned }),
+    enabled: () => !reduced() && AriaLite.level() !== 'off',
+    stats: () => ({ active: active.length, pooled: pool.length, spawned, max: maxP(), level: AriaLite.level() }),
     // sliding trail: a few soft particles at the piece's position
     trail(x, y, sq) {
-      if (reduced()) return; init();
-      const st = style(), n = 3;
+      if (!api.enabled()) return; init();
+      const st = style(), n = AriaLite.level() === 'lite' ? 2 : 3;
       for (let i = 0; i < n; i++) {
         const kind = pick(st.trail), col = st.colors[(Math.random() * st.colors.length) | 0];
         const up = kind === 'bubble' ? -rnd(20, 50) : rnd(-18, 6);
@@ -116,8 +116,8 @@ const AriaParticles = (function () {
     },
     // puff kicked up on takeoff / landing of a jumping piece
     puff(x, y, sq, strength) {
-      if (reduced()) return; init();
-      const st = style(), n = Math.round(7 * (strength || 1));
+      if (!api.enabled()) return; init();
+      const st = style(), n = Math.round((AriaLite.level() === 'lite' ? 4 : 7) * (strength || 1));
       for (let i = 0; i < n; i++) {
         const kind = pick(st.puff), col = st.colors[(Math.random() * st.colors.length) | 0];
         const a = Math.PI + rnd(-0.9, 0.9) + (Math.random() < 0.5 ? 0 : Math.PI), sp = rnd(40, 120) * (strength || 1);
@@ -127,8 +127,8 @@ const AriaParticles = (function () {
     },
     // capture / big burst in the theme's style
     burst(x, y, sq) {
-      if (reduced()) return; init();
-      const st = style(), n = 34;
+      if (!api.enabled()) return; init();
+      const st = style(), n = AriaLite.level() === 'lite' ? 16 : 34;
       for (let i = 0; i < n; i++) {
         const kind = pick(st.burst), col = st.colors[(Math.random() * st.colors.length) | 0];
         const a = (i / n) * 6.2832 + rnd(-0.1, 0.1), sp = rnd(90, 260);
@@ -137,5 +137,6 @@ const AriaParticles = (function () {
       }
     },
   };
+  AriaLite.onChange(() => { if (canvas) { resize(); while (active.length) pool.push(active.pop()); if (ctx) ctx.clearRect(0, 0, innerWidth, innerHeight); } });
   return api;
 })();

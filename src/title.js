@@ -53,7 +53,7 @@ const AriaTitleFx = (function () {
     p.age = 0; p.life = p.motion === 'wander' ? 5 + Math.random() * 6 : 1e9; p.a = 0;
   }
   function resize() {
-    if (!canvas) return; const r = canvas.getBoundingClientRect(); W = r.width || innerWidth; H = r.height || innerHeight; dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (!canvas) return; const r = canvas.getBoundingClientRect(); W = r.width || innerWidth; H = r.height || innerHeight; dpr = Math.min(AriaLite.level() === 'full' ? 2 : 1, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   }
   function frame(now) {
@@ -76,10 +76,10 @@ const AriaTitleFx = (function () {
   function start(th) {
     canvas = canvas || document.getElementById('titleFx'); if (!canvas) return; ctx = ctx || canvas.getContext('2d');
     stop(); theme = THEMEFX[th] ? th : 'candy';
-    if (reduced()) { resize(); ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
-    resize(); const n = Math.round((THEMEFX[theme].n) * Math.max(0.6, Math.min(1.2, (W * H) / (1180 * 820))));
+    if (reduced() || AriaLite.level() === 'off') { resize(); ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+    resize(); let n = Math.round((THEMEFX[theme].n) * Math.max(0.6, Math.min(1.2, (W * H) / (1180 * 820)))); if (AriaLite.level() === 'lite') n = Math.min(n, 14);   // Lite: ~14 drifting sprites
     parts = []; for (let i = 0; i < n; i++) { const p = {}; spawn(p, true); p.age = 1; parts.push(p); }
-    running = true; last = 0; raf = requestAnimationFrame(frame); shine.start();
+    running = true; last = 0; raf = requestAnimationFrame(frame); if (AriaLite.level() === 'full') shine.start();   // no logo shimmer in Lite / Off
   }
   function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; parts = []; if (ctx && canvas) ctx.clearRect(0, 0, canvas.width, canvas.height); shine.stop(); }
   window.addEventListener('resize', () => { if (running) { resize(); } });
@@ -114,5 +114,5 @@ const AriaTitleFx = (function () {
       count: () => sweeps,
     };
   })();
-  return { start, stop, stats: () => ({ running, count: parts.length, theme, frames, kinds: [...new Set(parts.map((p) => p.kind))].sort(), sweeps: shine.count() }) };
+  return { start, stop, stats: () => ({ level: AriaLite.level(), running, count: parts.length, theme, frames, kinds: [...new Set(parts.map((p) => p.kind))].sort(), sweeps: shine.count() }) };
 })();
