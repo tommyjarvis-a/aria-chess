@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs>
+    <linearGradient id="fill" x1="0.15" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ccabf5"/>
+      <stop offset="38%" stop-color="#a261e8"/>
+      <stop offset="100%" stop-color="#8d4ad4"/>
+    </linearGradient>
+    <clipPath id="clipglyph"><path fill-rule="evenodd" d="M46 128 C46 78 84 42 132 42 C184 42 220 80 220 126 C220 176 184 214 132 214 C82 214 46 176 46 128 Z M158 150 A22 22 0 1 0 202 150 A22 22 0 1 0 158 150 Z"/></clipPath>
+  </defs><g fill="#522299" stroke="#522299" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"><path fill-rule="evenodd" d="M46 128 C46 78 84 42 132 42 C184 42 220 80 220 126 C220 176 184 214 132 214 C82 214 46 176 46 128 Z M158 150 A22 22 0 1 0 202 150 A22 22 0 1 0 158 150 Z"/></g><g fill="#ffffff" stroke="#ffffff" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"><path fill-rule="evenodd" d="M46 128 C46 78 84 42 132 42 C184 42 220 80 220 126 C220 176 184 214 132 214 C82 214 46 176 46 128 Z M158 150 A22 22 0 1 0 202 150 A22 22 0 1 0 158 150 Z"/></g><g fill="url(#fill)" fill-rule="evenodd"><path fill-rule="evenodd" d="M46 128 C46 78 84 42 132 42 C184 42 220 80 220 126 C220 176 184 214 132 214 C82 214 46 176 46 128 Z M158 150 A22 22 0 1 0 202 150 A22 22 0 1 0 158 150 Z"/></g><g clip-path="url(#clipglyph)">
+<circle cx="92" cy="108" r="13" fill="#ff4397"/>
+<circle cx="128" cy="86" r="13" fill="#ffc50d"/>
+<circle cx="108" cy="156" r="13" fill="#2bd3dc"/>
+<circle cx="78" cy="140" r="11" fill="#a8dc30"/>
+</g><g clip-path="url(#clipglyph)"><ellipse cx="96" cy="80" rx="30" ry="10" fill="#f0e4fd" opacity="0.95" transform="rotate(-34 96 80)"/><circle cx="83.4" cy="98.5" r="4.8" fill="#f0e4fd" opacity="0.95"/></g></svg>

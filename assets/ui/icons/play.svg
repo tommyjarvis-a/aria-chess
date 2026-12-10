@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs>
+    <linearGradient id="fill" x1="0.15" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d6f27e"/>
+      <stop offset="38%" stop-color="#a8dc30"/>
+      <stop offset="100%" stop-color="#8fc41e"/>
+    </linearGradient>
+    <clipPath id="clipglyph"><path d="M68 46 L190 128 L68 210 Z" /></clipPath>
+  </defs><g fill="#522299" stroke="#522299" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"><path d="M68 46 L190 128 L68 210 Z" /></g><g fill="#ffffff" stroke="#ffffff" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"><path d="M68 46 L190 128 L68 210 Z" /></g><g fill="url(#fill)" fill-rule="evenodd" stroke="url(#fill)" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"><path d="M68 46 L190 128 L68 210 Z" /></g><g clip-path="url(#clipglyph)"><ellipse cx="116" cy="96" rx="24" ry="9" fill="#f4fdcf" opacity="0.95" transform="rotate(48 116 96)"/><circle cx="105.9" cy="112.7" r="4.3" fill="#f4fdcf" opacity="0.95"/></g></svg>

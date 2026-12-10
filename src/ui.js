@@ -19,14 +19,14 @@
   let startFEN = Chess.START_FEN, states = [], moves = [], keys = [];
   let state, status, lastMove = null, selected = null, targets = [];
   let dispState = null, dispStatus = null;   // preview of the position after the move that is currently animating (status pill only)
-  let busy = false, thinking = false, pendingPromo = null, botToken = 0, orient = 'w', menuOpen = false;
+  let busy = false, thinking = false, pendingPromo = null, botToken = 0, orient = 'w', menuOpen = false, titleOpen = false;
   let themeId = 'candy', appliedKey = '';
   const fxLog = [];
 
   const humanTurn = () => mode === 'two' || state.turn === side;
   const botColor = () => (side === 'w' ? 'b' : 'w');
   const modalOpen = () => !$('themesModal').classList.contains('hidden') || !$('win').classList.contains('hidden');
-  const interactive = () => !busy && !thinking && !pendingPromo && !menuOpen && !modalOpen() && status.status === 'playing' && humanTurn();
+  const interactive = () => !busy && !thinking && !pendingPromo && !menuOpen && !titleOpen && !modalOpen() && status.status === 'playing' && humanTurn();
   function computeStatus(st, ks) {
     let s = Chess.gameStatus(st || state); ks = ks || keys;
     if (s.status === 'playing') {
@@ -117,9 +117,10 @@
     stEl.className = cls; tt.textContent = turn;
     msg.className = mcls; if (text !== null) msg.textContent = text;
     $('undoBtn').disabled = undoCount() === 0;
-    $('muteBtn').textContent = AriaSfx.muted ? '\u{1F507}' : '\u{1F50A}';
-    $('muteBtn').classList.toggle('muted', AriaSfx.muted);
-    $('muteBtn').setAttribute('aria-pressed', AriaSfx.muted ? 'true' : 'false');
+    for (const b of ['muteBtn', 'tMute']) {             // both icons are in the button; .muted shows the sound-off one
+      $(b).classList.toggle('muted', AriaSfx.muted); $(b).setAttribute('aria-pressed', AriaSfx.muted ? 'true' : 'false');
+      $(b).setAttribute('aria-label', AriaSfx.muted ? 'Sound is off. Turn sound on' : 'Sound is on. Turn sound off');
+    }
   }
 
   function renderTrays() {
@@ -345,7 +346,7 @@
     else text = ({ insufficient: "There aren't enough pieces left to win.", fifty: 'No captures or pawn moves for a long time.', repetition: 'The same position happened three times.' }[s.reason]) || '';
     if (celebrate) AriaSfx.win();
     await Fx.gameOver({ status: s.status, winner: s.winner, reason: s.reason, celebrate, sqEls, boardEl });
-    $('winEm').textContent = em; $('winTitle').textContent = title; $('winText').textContent = text;
+    $('winEm').textContent = em; candy($('winTitle'), title); $('winText').textContent = text;
     await sleep(reduced() ? 0 : 500);
     $('win').classList.remove('hidden');
   }
@@ -377,7 +378,7 @@
     });
   }
   function maybeBot() {
-    if (mode !== 'bot' || status.status !== 'playing' || state.turn !== botColor() || thinking || busy || menuOpen) return;
+    if (mode !== 'bot' || status.status !== 'playing' || state.turn !== botColor() || thinking || busy || menuOpen || titleOpen) return;
     thinking = true; const token = ++botToken; renderChrome(); render();
     const t0 = performance.now(), fen = Chess.toFEN(state);
     askAI(fen, level).then(async (uci) => {
@@ -437,7 +438,7 @@
   }
   function startGame(o) {
     mode = o.mode; level = o.level || level; side = o.side || 'w'; flip = !!o.flip;
-    resetGame(); closeMenu(true); save(); AriaSfx.musicStart(); maybeBot();
+    resetGame(); hideTitle(); closeMenu(true); save(); AriaSfx.musicStart(); maybeBot();
   }
   const ui = { mode: 'bot', side: 'w' };
   const gameInProgress = () => moves.length > 0 && status.status === 'playing';
@@ -446,22 +447,51 @@
     document.querySelectorAll('#sideSeg .segbtn').forEach((b) => b.classList.toggle('on', b.dataset.side === ui.side));
     $('botOpts').classList.toggle('hidden', ui.mode !== 'bot'); $('twoOpts').classList.toggle('hidden', ui.mode !== 'two');
   }
-  function openMenu(resume) {
-    menuOpen = true; botToken += 0;
-    ui.mode = moves.length ? mode : 'bot'; ui.side = side; $('flipChk').checked = false; syncMenu();
-    $('resume').classList.toggle('hidden', !resume); $('setup').classList.toggle('hidden', !!resume);
-    $('backRow').classList.toggle('hidden', !gameInProgress());
-    if (resume) $('resumeInfo').textContent = mode === 'bot' ? 'You were playing the ' + ({ easy: 'Easy', medium: 'Medium', hard: 'Hard' }[level]) + ' bot (' + moves.length + ' moves).' : 'Two-player game (' + moves.length + ' moves).';
+  // the setup card: pick mode / colour / bot level. Opened from the title screen (Play vs Bot, Two Players) or in game (menu, New Game, Play again)
+  function openMenu(modeHint) {
+    menuOpen = true;
+    ui.mode = modeHint || (moves.length ? mode : 'bot'); ui.side = side; $('flipChk').checked = false; syncMenu();
+    $('backRow').classList.toggle('hidden', titleOpen || !gameInProgress());
     $('menu').classList.remove('hidden'); render();
   }
   function closeMenu(skipBot) { menuOpen = false; $('menu').classList.add('hidden'); renderAll(); if (!skipBot) maybeBot(); }
+
+  // ================= title screen: shown first on launch, and from the Home button =================
+  function showTitle() {
+    if (pendingPromo) { pendingPromo = null; $('promo').classList.add('hidden'); }
+    selected = null; targets = []; hideWin(); menuOpen = false; $('menu').classList.add('hidden'); $('themesModal').classList.add('hidden');
+    titleOpen = true;
+    $('tKeep').classList.toggle('hidden', !gameInProgress());
+    const t = $('title'); t.classList.remove('in'); t.classList.remove('hidden'); document.body.classList.add('titleon');
+    void t.offsetWidth; t.classList.add('in');               // restart the pop-in / fade
+    AriaTitleFx.start(themeId); renderAll();
+  }
+  function hideTitle() {
+    if (!titleOpen) return;
+    titleOpen = false; AriaTitleFx.stop();
+    $('title').classList.add('hidden'); $('title').classList.remove('in'); document.body.classList.remove('titleon');
+    fit(); renderAll();
+  }
+  // each letter of a heading in a logo colour (pink, orange, purple, teal, lime, yellow), read out as one word
+  function candy(el, text) {
+    text = text == null ? el.textContent : text;
+    el.setAttribute('aria-label', text);
+    el.innerHTML = text.split(' ').map((w) => '<span class="cw" aria-hidden="true">' + [...w].map((c) => '<span class="cl">' + c.replace(/[&<>]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[x])) + '</span>').join('') + '</span>').join('<span class="sp" aria-hidden="true"> </span>');
+    el.querySelectorAll('.cl').forEach((c, i) => { c.style.color = ['var(--pk)', 'var(--or)', 'var(--pu)', 'var(--te)', 'var(--li)', 'var(--ye)'][i % 6]; });
+  }
+  document.querySelectorAll('h2.candy').forEach((h) => candy(h));
   document.querySelectorAll('#modeSeg .segbtn').forEach((b) => b.addEventListener('click', () => { ui.mode = b.dataset.mode; syncMenu(); }));
   document.querySelectorAll('#sideSeg .segbtn').forEach((b) => b.addEventListener('click', () => { ui.side = b.dataset.side; syncMenu(); }));
   document.querySelectorAll('.level').forEach((b) => b.addEventListener('click', () => startGame({ mode: 'bot', level: b.dataset.level, side: ui.side })));
   $('startTwo').addEventListener('click', () => startGame({ mode: 'two', flip: $('flipChk').checked }));
-  $('keepBtn').addEventListener('click', () => closeMenu(false));
-  $('freshBtn').addEventListener('click', () => { $('resume').classList.add('hidden'); $('setup').classList.remove('hidden'); $('backRow').classList.add('hidden'); });
   $('closeMenu').addEventListener('click', () => closeMenu(false));
+  $('menuX').addEventListener('click', () => { if (titleOpen) { menuOpen = false; $('menu').classList.add('hidden'); } else closeMenu(false); });
+  $('tKeep').addEventListener('click', () => { hideTitle(); closeMenu(false); });
+  $('tBot').addEventListener('click', () => openMenu('bot'));
+  $('tTwo').addEventListener('click', () => openMenu('two'));
+  $('tThemes').addEventListener('click', openThemes);
+  $('homeBtn').addEventListener('click', () => { if (!busy) showTitle(); });
+  $('tMute').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); });
   $('menuBtn').addEventListener('click', () => { if (!busy) openMenu(false); });
   $('newGame').addEventListener('click', () => { if (!busy) openMenu(false); });
   $('undoBtn').addEventListener('click', doUndo);
@@ -498,6 +528,7 @@
     fit();
     if (state) { renderAll(); $('trayTop')._sig = $('trayBottom')._sig = null; renderTrays(); }
     if (persist !== false) { LS.set(THEME_KEY, t.id); if (states.length) save(); }
+    if (titleOpen && AriaTitleFx.stats().theme !== t.id) AriaTitleFx.start(t.id);
   }
   function buildThemeGrid() {
     const g = $('themeGrid'); g.innerHTML = '';
@@ -511,8 +542,11 @@
       g.appendChild(c);
     });
   }
-  $('themeBtn').addEventListener('click', () => { loadAllArt(); buildThemeGrid(); $('themesModal').classList.remove('hidden'); render(); });
-  $('themeDone').addEventListener('click', () => { $('themesModal').classList.add('hidden'); renderAll(); });
+  function openThemes() { loadAllArt(); buildThemeGrid(); $('themesModal').classList.remove('hidden'); render(); }
+  function closeThemes() { $('themesModal').classList.add('hidden'); renderAll(); }
+  $('themeBtn').addEventListener('click', openThemes);
+  $('themeDone').addEventListener('click', closeThemes);
+  $('themeX').addEventListener('click', closeThemes);
 
   // ================= promotion picker =================
   function askPromotion(ms) {
@@ -634,7 +668,7 @@
     getState: () => state, getFEN: () => Chess.toFEN(state), getStatus: () => status, getMoveLog: () => moves.map((m) => Chess.moveToUCI(m)), getStartFEN: () => startFEN,
     loadFEN(fen) { resetGame(fen); closeMenu(true); save(); }, newGame: () => resetGame(), playMove, render: renderAll, startGame, doUndo, undoCount,
     isBusy: () => busy || thinking, isThinking: () => thinking, getMode: () => mode, getLevel: () => level, getSide: () => side, getOrient: () => orient,
-    getTheme: () => themeId, applyTheme, fxLog, aiMode: () => aiMode, getSquarePx: sqPx, hasWorker: () => !!worker, artReady: null, loadAllArt,
+    getTheme: () => themeId, applyTheme, fxLog, showTitle, hideTitle, isTitleOpen: () => titleOpen, titleFx: () => AriaTitleFx.stats(), aiMode: () => aiMode, getSquarePx: sqPx, hasWorker: () => !!worker, artReady: null, loadAllArt,
   };
 
   // ================= boot =================
@@ -644,9 +678,7 @@
   fit();
   const sv = loadSave();
   if (sv) { if (!LS.get(THEME_KEY) && sv.o.theme) applyTheme(sv.o.theme, false); }
-  if (sv && sv.ms.length > 0) {
-    restore(sv);
-    if (status.status === 'playing') openMenu(true); else { resetGame(); openMenu(false); }
-  } else openMenu(false);
+  if (sv && sv.ms.length > 0) { restore(sv); if (status.status !== 'playing') resetGame(); }
+  showTitle();                                               // title screen first; "Keep Playing" shows when the saved game is still going
   fit(); setTimeout(fit, 60);
 })();

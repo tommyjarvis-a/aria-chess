@@ -1,5 +1,5 @@
 const { chromium } = require('/workspace/compressor-balancer-qa/walk-demo-alpha9/pw/node_modules/playwright');
-const path='/workspace/artifacts/aria-chess/';
+const path=(process.env.ARIA_DIR||__dirname).replace(/\/?$/,'/');   // run against a copy: ARIA_DIR=/tmp/copy node test-ui.js (it writes shots/)
 const url='file://'+path+'index.html';
 const shots=path+'shots/';
 let fails=0, total=0; const ok=(n,c,extra)=>{total++;console.log((c?'PASS ':'FAIL ')+n+(!c&&extra!==undefined?'  -> '+JSON.stringify(extra):''));if(!c)fails++;};
@@ -13,7 +13,7 @@ async function ctxPage(browser,vp,opts){
   page.on('console',m=>{if((m.type()==='error'||m.type()==='warning')&&!absentTheme(m.location().url))errors.push(tag+': '+m.text()+' '+m.location().url);});
   page.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message));
   page.on('requestfailed',r=>{if(!absentTheme(r.url()))errors.push(tag+' reqfail: '+r.url());});
-  await page.goto(url); await page.waitForSelector('#menu:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+  await page.goto(url); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
   return {ctx,page};
 }
 const BAND=0.045;
@@ -21,8 +21,9 @@ const idle=(page,t)=>page.waitForFunction(()=>!AriaChessApp.isBusy(),null,{timeo
 const sq=(page,n)=>page.locator('[data-sq="'+n+'"]');
 async function mv(page,a,b){await idle(page);await sq(page,a).click();await sq(page,b).click();await idle(page);}
 const fen=(page)=>page.evaluate(()=>AriaChessApp.getFEN());
-async function startTwo(page,flip){await page.click('#menu [data-mode="two"]');if(flip)await page.locator('.switch').click();await page.click('#startTwo');await idle(page);}
-async function startBot(page,level,side){if(side==='b')await page.click('#sideSeg [data-side="b"]');await page.click('#menu .level[data-level="'+level+'"]');}
+const fromTitle=async(page,btn)=>{if(await page.locator('#title').isVisible())await page.click(btn);};
+async function startTwo(page,flip){await fromTitle(page,'#tTwo');await page.click('#menu [data-mode="two"]');if(flip)await page.locator('.switch').click();await page.click('#startTwo');await idle(page);}
+async function startBot(page,level,side){await fromTitle(page,'#tBot');if(side==='b')await page.click('#sideSeg [data-side="b"]');await page.click('#menu .level[data-level="'+level+'"]');}
 const center=async(page,n)=>{const b=await sq(page,n).boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2,w:b.width};};
 async function touchDrag(page,cdp,from,to,opts){
   opts=opts||{}; const a=await center(page,from), b=await center(page,to); const lift=a.w*0.5;
@@ -162,16 +163,16 @@ async function mouseDrag(page,from,to,mid){
     ok('save has mode/level/side/fen/moves/theme',saved.mode==='bot'&&saved.level==='medium'&&saved.side==='w'&&saved.moves.length===6&&typeof saved.fen==='string'&&saved.theme==='candy',saved);
     await page.click('#muteBtn'); ok('mute toggles',await page.locator('#muteBtn').evaluate(e=>e.classList.contains('muted')));
     const f1=await fen(page);
-    await page.reload(); await page.waitForSelector('#menu:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
-    ok('reload offers Keep playing / New game',await page.locator('#keepBtn').isVisible()&&await page.locator('#freshBtn').isVisible());
-    await page.screenshot({path:shots+'p2-resume-prompt-phone.png'});
-    await page.click('#keepBtn'); await idle(page);
+    await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+    ok('reload shows the title screen with Keep Playing',await page.locator('#title').isVisible()&&await page.locator('#tKeep').isVisible());
+    await page.screenshot({path:shots+'p2-resume-title-phone.png'});
+    await page.click('#tKeep'); await idle(page);
     ok('Keep playing restores the exact position',(await fen(page))===f1);
     ok('mode/level restored',(await page.evaluate(()=>AriaChessApp.getMode()+':'+AriaChessApp.getLevel()))==='bot:medium');
     ok('mute remembered after reload',await page.locator('#muteBtn').evaluate(e=>e.classList.contains('muted')));
     await page.click('#muteBtn');
-    await page.reload(); await page.waitForSelector('#menu:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await page.click('#freshBtn');
-    ok('New game from the resume prompt shows the setup',await page.locator('#setup').isVisible()&&await page.locator('.level').first().isVisible());
+    await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await page.click('#tBot');
+    ok('Play vs Bot from the title (with a save) shows the setup',await page.locator('#setup').isVisible()&&await page.locator('.level').first().isVisible());
     await ctx.close(); }
 
   // ===== 5. captured tray + sfx events + theme switching =====
@@ -216,7 +217,7 @@ async function mouseDrag(page,from,to,mid){
     await page.click('.tcard[data-theme="space"]'); await page.click('#themeDone');
     const lightVar=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--light'));
     ok('theme vars really change the board',lightVar.includes('e6e0ff')||lightVar.includes('ece6ff'),lightVar.slice(0,60));
-    await page.reload(); await page.waitForSelector('#menu:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+    await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
     ok('theme is remembered after reload',(await page.evaluate(()=>AriaChessApp.getTheme()))==='space');
     // piece image override falls back/uses images
     const imgOk=await page.evaluate(()=>{const T={pieces:{wK:'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>'}};return pieceMarkup('wK',T).startsWith('<img')&&pieceMarkup('wQ',T).startsWith('<svg');});
@@ -401,7 +402,7 @@ async function mouseDrag(page,from,to,mid){
       d('rainbow-unicorn-meadow');                                                              // meadow: empty folder
       const ctx=await browser.newContext({viewport:{width:1180,height:820},reducedMotion:'reduce'}); const page=await ctx.newPage(); const errs=[];
       page.on('pageerror',e=>errs.push(e.message));
-      await page.goto('file://'+tmp+'index.html'); await page.waitForSelector('#menu:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+      await page.goto('file://'+tmp+'index.html'); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
       await startTwo(page);
       const info={};
       for (const id of ['forest','sea','space','meadow']) {
@@ -504,8 +505,8 @@ async function mouseDrag(page,from,to,mid){
       await ctx.close(); }
     { const {ctx,page}=await ctxPage(browser,{width:820,height:1180},{reducedMotion:'no-preference'});
       await startTwo(page); await mv(page,'d2','d4');
-      const p2=(await ctx.newPage()); await p2.goto(url); await p2.waitForSelector('#keepBtn',{state:'visible'});
-      await p2.click('#keepBtn'); await sleep(200);
+      const p2=(await ctx.newPage()); await p2.goto(url); await p2.waitForSelector('#tKeep',{state:'visible'});
+      await p2.click('#tKeep'); await sleep(200);
       ok('pill: resume from save (after d2-d4) -> Black\'s turn',(await p2.evaluate(()=>document.getElementById('turnText').textContent.trim()))==="Black's turn");
       await p2.locator('[data-sq="d7"]').click(); await p2.locator('[data-sq="d5"]').click();
       const d=[]; for (let i=0;i<4;i++){ await sleep(90); d.push(await p2.evaluate(()=>({t:document.getElementById('turnText').textContent.trim(),busy:AriaChessApp.isBusy()}))); }
@@ -552,6 +553,120 @@ async function mouseDrag(page,from,to,mid){
       }
       if (vp.width===820) await page.screenshot({path:shots+'p2-captured-tray-fit-820x1180.png'});
       if (vp.width===390) await page.screenshot({path:shots+'p2-captured-tray-fit-phone.png'});
+      await ctx.close();
+    }
+  }
+
+  // ===== title screen (logo, buttons, particles, Keep Playing, Home, reduced motion, assets) =====
+  { const inter=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+    const geoOf=(page)=>page.evaluate(()=>{const r=(e)=>{const q=e.getBoundingClientRect();return {id:e.id,x:q.x,y:q.y,w:q.width,h:q.height};};
+      return {L:r(document.getElementById('titleLogo')),bs:[...document.querySelectorAll('#tbtns .tb')].filter(b=>!b.classList.contains('hidden')).map(r),m:r(document.getElementById('tMute')),vw:innerWidth,vh:innerHeight};});
+    const fits=(g)=>{const inV=(a)=>a.x>=-0.5&&a.y>=-0.5&&a.x+a.w<=g.vw+0.5&&a.y+a.h<=g.vh+0.5;return inV(g.L)&&inV(g.m)&&g.bs.every(inV);};
+    const apart=(g)=>g.bs.every(b=>!inter(b,g.L)&&!inter(b,g.m))&&g.bs.every((b,i)=>g.bs.every((c,j)=>i===j||!inter(b,c)));
+    for (const [name,vp,o] of [['ipad-landscape',{width:1180,height:820}],['ipad-portrait',{width:820,height:1180},{hasTouch:true}],['phone',{width:390,height:844},{deviceScaleFactor:2,hasTouch:true,isMobile:true}]]) {
+      const {ctx,page}=await ctxPage(browser,vp,Object.assign({reducedMotion:'no-preference'},o||{}));
+      ok(name+' title: shown first on launch (setup card hidden, board hidden behind it)',await page.locator('#title').isVisible()&&await page.locator('#menu').isHidden()&&await page.evaluate(()=>AriaChessApp.isTitleOpen()&&getComputedStyle(document.querySelector('.app')).visibility==='hidden'));
+      await page.waitForFunction(()=>{const i=document.getElementById('titleLogo');return i.complete&&i.naturalWidth>0;});
+      ok(name+' title: logo image loaded',(await page.evaluate(()=>document.getElementById('titleLogo').naturalWidth))===1600);
+      ok(name+' title: Keep Playing hidden when there is no save',await page.locator('#tKeep').isHidden());
+      ok(name+' title: no interaction with the board while the title is up',!(await page.evaluate(()=>AriaChessApp.isBusy()))&&(await page.locator('.sel').count())===0);
+      await sleep(1500);
+      let g=await geoOf(page);
+      ok(name+' title: Play vs Bot, Two Players, Themes, each >= 64px tall',g.bs.map(b=>b.id).join()==='tBot,tTwo,tThemes'&&g.bs.every(b=>b.h>=64),g.bs);
+      ok(name+' title: buttons do not overlap the logo, the mute button or each other',apart(g),g);
+      ok(name+' title: logo, buttons and mute button all inside the viewport',fits(g),g);
+      const st=await page.evaluate(()=>AriaChessApp.titleFx());
+      ok(name+' title: particles drifting (candy: hearts + candy)',st.running&&st.count>=12&&st.frames>5&&st.kinds.includes('heart')&&st.kinds.includes('candy'),st);
+      const an=await page.evaluate(()=>document.getAnimations().map(a=>a.animationName).filter(Boolean));
+      ok(name+' title: logo bobs and sparkles',an.includes('tbob')&&an.includes('tspark'),an);
+      if (name==='ipad-landscape') {
+        await page.waitForFunction(()=>AriaChessApp.titleFx().sweeps>=1,null,{timeout:12000}).catch(()=>{});
+        ok('title: shimmer sweep runs across the logo',(await page.evaluate(()=>AriaChessApp.titleFx().sweeps))>=1);
+        const want={forest:['leaf','firefly'],sea:['bubble'],space:['star'],meadow:['twinkle','petal'],candy:['heart','candy']};
+        for (const [id,ks] of Object.entries(want)) {
+          await page.evaluate((id)=>AriaChessApp.applyTheme(id,false),id); await sleep(250);
+          const s=await page.evaluate(()=>AriaChessApp.titleFx());
+          ok('title: '+id+' particles ('+ks.join(' + ')+')',s.running&&s.theme===id&&ks.every(k=>s.kinds.includes(k)),s);
+        }
+        // the other buttons
+        await page.click('#tTwo');
+        ok('title: Two Players opens the setup on Two Players',await page.locator('#menu').isVisible()&&await page.locator('#modeSeg .segbtn.on[data-mode="two"]').count()===1&&await page.locator('#startTwo').isVisible());
+        ok('title: setup opened from the title has no "Back to game"',await page.locator('#closeMenu').isHidden());
+        await page.click('#menuX');
+        ok('title: the X on the setup card returns to the title',await page.locator('#menu').isHidden()&&await page.locator('#title').isVisible());
+        await page.click('#tBot');
+        ok('title: Play vs Bot opens the setup on Play vs Bot with 3 levels',await page.locator('#modeSeg .segbtn.on[data-mode="bot"]').count()===1&&await page.locator('.level').first().isVisible());
+        await page.click('#menuX');
+        await page.click('#tThemes'); await page.evaluate(()=>AriaChessApp.loadAllArt());
+        ok('title: Themes opens the theme picker over the title',await page.locator('#themesModal').isVisible()&&await page.locator('.tcard').count()===5);
+        await page.click('.tcard[data-theme="sea"]'); await sleep(200);
+        ok('title: picking a theme restyles the title (sea backdrop + bubbles)',(await page.evaluate(()=>document.body.dataset.theme+':'+AriaChessApp.titleFx().theme))==='sea:sea');
+        await page.click('#themeX');
+        ok('title: the X closes the picker back to the title',await page.locator('#themesModal').isHidden()&&await page.locator('#title').isVisible());
+        await page.evaluate(()=>AriaChessApp.applyTheme('candy'));
+        await page.click('#tMute');
+        ok('title: mute button toggles sound and both icons',await page.evaluate(()=>AriaSfx.muted&&document.getElementById('tMute').classList.contains('muted')&&[...document.querySelectorAll('#muteBtn .soff,#tMute .soff')].every(i=>i.offsetWidth>0)&&[...document.querySelectorAll('#muteBtn .son,#tMute .son')].every(i=>i.offsetWidth===0)));
+        await page.click('#tMute');
+        ok('title: unmute swaps the icons back',await page.evaluate(()=>!AriaSfx.muted&&document.querySelector('#tMute .son').offsetWidth>0&&document.querySelector('#tMute .soff').offsetWidth===0));
+        // start a game, go Home, Keep Playing
+        await startTwo(page);
+        ok('title: starting a game hides the title and stops the particles',await page.locator('#title').isHidden()&&!(await page.evaluate(()=>AriaChessApp.titleFx().running))&&(await page.evaluate(()=>getComputedStyle(document.querySelector('.app')).visibility))==='visible');
+        await mv(page,'e2','e4'); await mv(page,'e7','e5'); const f1=await fen(page);
+        await page.click('#homeBtn'); await sleep(1500);
+        ok('Home button returns to the title, with Keep Playing',await page.locator('#title').isVisible()&&await page.locator('#tKeep').isVisible()&&(await page.evaluate(()=>AriaChessApp.titleFx().running)));
+        g=await geoOf(page);
+        ok('title with Keep Playing: 4 buttons, apart from the logo, inside the viewport',g.bs.length===4&&g.bs[0].id==='tKeep'&&g.bs.every(b=>b.h>=64)&&apart(g)&&fits(g),g);
+        await page.click('#tKeep'); await idle(page);
+        ok('Keep Playing goes back to the same game',(await fen(page))===f1&&await page.locator('#title').isHidden()&&(await page.evaluate(()=>AriaChessApp.getMoveLog().length))===2);
+        await mv(page,'g1','f3');
+        ok('the board works again after Keep Playing',(await page.evaluate(()=>AriaChessApp.getMoveLog().length))===3);
+        // reload with a save -> Keep Playing; finished game -> no Keep Playing
+        await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+        ok('reload with a saved game: title shows Keep Playing',await page.locator('#tKeep').isVisible());
+        await page.click('#tKeep'); await idle(page);
+        ok('Keep Playing after reload restores the position',(await page.evaluate(()=>AriaChessApp.getMoveLog().length))===3);
+        await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2')); await mv(page,'d8','h4');
+        ok('checkmate shows the win message',await page.locator('#win').isVisible());
+        await page.evaluate(()=>AriaChessApp.showTitle());
+        ok('after a finished game the title has no Keep Playing',await page.locator('#tKeep').isHidden()&&await page.locator('#win').isHidden());
+        await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+        ok('reload after a finished game: no Keep Playing',await page.locator('#tKeep').isHidden());
+        // Play vs Bot all the way into a bot game
+        await startBot(page,'easy');
+        await page.waitForFunction(()=>AriaChessApp.getMode()==='bot'&&!AriaChessApp.isTitleOpen());
+        ok('Play vs Bot -> Easy starts a bot game',(await page.evaluate(()=>AriaChessApp.getMode()+':'+AriaChessApp.getLevel()))==='bot:easy'&&await page.locator('#title').isHidden());
+        // assets: favicons, apple-touch-icon, sticker icons, font
+        const as=await page.evaluate(async()=>{
+          const urls=[...document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]')].map(l=>l.href).concat([...document.querySelectorAll('img.sticon')].map(i=>i.src)).concat(['sound-off','close','home','menu','new-game','play','sound-on','themes','undo'].map(n=>new URL('assets/ui/icons/'+n+'.svg',location.href).href));
+          const res=await Promise.all([...new Set(urls)].map(u=>new Promise(r=>{const i=new Image();i.onload=()=>r({u,ok:i.naturalWidth>0});i.onerror=()=>r({u,ok:false});i.src=u;})));
+          const links=[...document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]')].map(l=>l.getAttribute('rel')+' '+(l.getAttribute('sizes')||'')+' '+l.getAttribute('href'));
+          const fonts=await document.fonts.load('700 24px AriaCandy');
+          return {res,links,font:fonts.length>0&&document.fonts.check('700 24px AriaCandy'),fam:getComputedStyle(document.body).fontFamily};
+        });
+        ok('favicon 32/192/512 + apple-touch-icon are linked',['icon 32x32 assets/favicon-32.png','icon 192x192 assets/favicon-192.png','icon 512x512 assets/favicon-512.png','apple-touch-icon 180x180 assets/apple-touch-icon.png'].every(s=>as.links.includes(s)),as.links);
+        ok('favicons, apple-touch-icon and all 9 sticker icons load ('+as.res.length+')',as.res.length>=13&&as.res.every(x=>x.ok),as.res.filter(x=>!x.ok));
+        ok('candy font (AriaCandy, inlined) loads and is the UI font',as.font&&/AriaCandy/.test(as.fam),as);
+        ok('headings are candy letters but read as one label',await page.evaluate(()=>{const h=document.getElementById('menuTitle');return h.getAttribute('aria-label')==="Let's play!"&&h.querySelectorAll('.cl').length===10;}));
+      }
+      await page.screenshot({path:shots+'p3-title-'+name+'.png'});
+      await ctx.close();
+    }
+    // reduced motion: no bob, no shimmer, no particles; the pop-in is a plain fade
+    for (const [name,vp] of [['ipad-landscape',{width:1180,height:820}],['phone',{width:390,height:844}]]) {
+      const {ctx,page}=await ctxPage(browser,vp,{reducedMotion:'reduce'});
+      const t0=await page.evaluate(()=>getComputedStyle(document.getElementById('title')).transitionProperty);
+      await sleep(900);
+      const r=await page.evaluate(()=>({op:getComputedStyle(document.getElementById('title')).opacity,an:document.getAnimations().map(a=>a.animationName||a.transitionProperty).filter(n=>n&&n!=='opacity'),fx:AriaChessApp.titleFx(),
+        tr:getComputedStyle(document.getElementById('tlogo')).transform}));
+      ok(name+' reduced motion: title fades in (opacity transition reaches 1)',/opacity/.test(t0)&&r.op==='1',{t0,r});
+      ok(name+' reduced motion: no bob, sparkle or pop animations',r.an.length===0,r.an);
+      ok(name+' reduced motion: no particles and no shimmer',!r.fx.running&&r.fx.count===0,r.fx);
+      await sleep(7000);
+      ok(name+' reduced motion: shimmer never sweeps',(await page.evaluate(()=>AriaChessApp.titleFx().sweeps))===0);
+      const g=await geoOf(page);
+      ok(name+' reduced motion: buttons still laid out and clear of the logo',g.bs.length===3&&apart(g)&&fits(g),g);
+      await startTwo(page);
+      ok(name+' reduced motion: Two Players still starts a game',await page.locator('#title').isHidden()&&(await page.evaluate(()=>AriaChessApp.getMode()))==='two');
       await ctx.close();
     }
   }

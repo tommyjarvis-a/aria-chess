@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs>
+    <linearGradient id="fill" x1="0.15" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d6f27e"/>
+      <stop offset="38%" stop-color="#a8dc30"/>
+      <stop offset="100%" stop-color="#8fc41e"/>
+    </linearGradient>
+    <clipPath id="clipglyph"><rect x="104" y="40" width="48" height="176" rx="24"/><rect x="40" y="104" width="176" height="48" rx="24"/></clipPath>
+  </defs><g fill="#522299" stroke="#522299" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"><rect x="104" y="40" width="48" height="176" rx="24"/><rect x="40" y="104" width="176" height="48" rx="24"/></g><g fill="#ffffff" stroke="#ffffff" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"><rect x="104" y="40" width="48" height="176" rx="24"/><rect x="40" y="104" width="176" height="48" rx="24"/></g><g fill="url(#fill)" fill-rule="evenodd"><rect x="104" y="40" width="48" height="176" rx="24"/><rect x="40" y="104" width="176" height="48" rx="24"/></g><g clip-path="url(#clipglyph)"><ellipse cx="128" cy="68" rx="11" ry="24" fill="#f4fdcf" opacity="0.95" transform="rotate(0 128 68)"/><circle cx="123.4" cy="112.4" r="11.5" fill="#f4fdcf" opacity="0.95"/></g></svg>

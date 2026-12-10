@@ -7,17 +7,19 @@ Play online: https://tommyjarvis-a.github.io/aria-chess/
 
 ## How to play
 
-1. On the start screen, choose **Play vs Bot** or **Two Players**.
+1. The game opens on the **Aria Chess** title screen. Choose **Play vs Bot** or **Two Players** (or **Themes** to pick a world first).
    - **Play vs Bot:** pick your colour (White or Black) and a bot: **Easy** (just for fun), **Medium** (a little tricky) or **Hard** (big brain!).
    - **Two Players:** share the screen and take turns. You can turn on **Flip board each turn**.
 2. Tap **Start!**
 3. Tap a piece to see its legal moves, then tap the square you want. You can also drag a piece.
 4. A pawn that reaches the far side asks which piece it wants to become (queen, rook, bishop or knight).
-5. **Undo** takes back a move, and **New Game** starts over.
+5. **Undo** takes back a move, **New Game** starts over, and **Home** goes back to the title screen.
 6. Tap the paint palette at the top to **Pick a world!** There are five themes: Candy Castle, Enchanted Forest, Under the Sea, Starry Night Space and Rainbow Unicorn Meadow.
 7. Tap the speaker to mute or unmute sounds.
 
-Your game is saved in the browser, so if you come back later you can choose **Keep playing**.
+Your game is saved in the browser, so when you come back (or tap **Home**) the title screen shows **Keep Playing**.
+
+If the device is set to reduce motion, the title screen just fades in: no bouncing logo, shimmer or floating particles.
 
 ## Add it to the iPad Home Screen
 
@@ -31,6 +33,10 @@ The game then opens full screen from its own icon, like an app.
 
 - `index.html`: the whole game in one file, built from `src/` with `node src/build.js`.
 - `src/`: the game source (engine, bot, themes, effects, UI, styles) and the build script.
-- `assets/`: the Home Screen icon and the art for the five themes (`assets/themes/<theme>/`, WebP: lossless pieces at 512 px, boards and backdrops at q85).
+- `assets/`: the Home Screen icon and favicons, the title logo, sticker icons and font (`assets/ui/`), and the art for the five themes (`assets/themes/<theme>/`, WebP: lossless pieces at 512 px, boards and backdrops at q85).
 - `test-engine.js`, `test-ai.js`, `test-ui.js`: tests. The UI test uses Playwright in Chromium.
 - `tools/`: helper scripts for measuring the piece art.
+
+## Font
+
+The rounded lettering is [Fredoka](https://github.com/googlefonts/fredoka) (subset to Latin, weights 400–700), licensed under the SIL Open Font License 1.1. See `assets/ui/fonts/OFL.txt`. The build inlines `assets/ui/fonts/fredoka-latin.woff2` into `index.html`.

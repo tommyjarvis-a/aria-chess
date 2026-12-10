@@ -1,10 +1,10 @@
 <div class="sky" id="sky" aria-hidden="true"></div>
 <div class="app" id="app">
   <header class="topbar" id="topbar">
-    <button class="ibtn" id="menuBtn" aria-label="Menu">&#9776;</button>
+    <button class="ibtn" id="menuBtn" aria-label="Menu"><img class="sticon" src="assets/ui/icons/menu.svg" alt="" draggable="false"></button>
     <div id="status" class="status w" aria-live="polite"><div class="chip"></div><div class="stxt"><div id="turnText">White's turn</div><div id="msg" class="msg note">Tap a piece!</div></div></div>
-    <button class="ibtn" id="themeBtn" aria-label="Change theme">&#127912;</button>
-    <button class="ibtn" id="muteBtn" aria-label="Sound on/off" aria-pressed="false">&#128266;</button>
+    <button class="ibtn" id="themeBtn" aria-label="Change theme"><img class="sticon" src="assets/ui/icons/themes.svg" alt="" draggable="false"></button>
+    <button class="ibtn" id="muteBtn" aria-label="Sound on/off" aria-pressed="false"><img class="sticon son" id="muteIcon" src="assets/ui/icons/sound-on.svg" alt="" draggable="false"><img class="sticon soff" src="assets/ui/icons/sound-off.svg" alt="" draggable="false"></button>
   </header>
   <div class="mid" id="mid">
     <div class="tray top" id="trayTop"></div>
@@ -12,19 +12,36 @@
     <div class="tray bottom" id="trayBottom"></div>
   </div>
   <footer class="botbar" id="botbar">
-    <button class="big" id="undoBtn">&#8630; Undo</button>
-    <button class="big alt" id="newGame">&#127775; New Game</button>
+    <button class="big yellow homeb" id="homeBtn" aria-label="Home"><img class="sticon" src="assets/ui/icons/home.svg" alt="" draggable="false"><span class="bl">Home</span></button>
+    <button class="big orange" id="undoBtn"><img class="sticon" src="assets/ui/icons/undo.svg" alt="" draggable="false"><span class="bl">Undo</span></button>
+    <button class="big lime" id="newGame"><img class="sticon" src="assets/ui/icons/new-game.svg" alt="" draggable="false"><span class="bl">New Game</span></button>
   </footer>
 </div>
 
-<div id="menu" class="modal hidden" role="dialog" aria-modal="true">
-  <div class="card">
-    <h1 class="banner" style="margin-top:0"><span class="s">&#10022;</span> Aria Chess <span class="s" style="animation-delay:-1.3s">&#10022;</span></h1>
-    <div id="resume" class="hidden">
-      <h2>Welcome back! &#128075;</h2>
-      <div id="resumeInfo" class="lbl" style="margin-top:0"></div>
-      <div class="row"><button class="big" id="keepBtn">&#9654; Keep playing</button><button class="big alt" id="freshBtn">&#10024; New game</button></div>
+<div id="title" class="title hidden" role="dialog" aria-modal="true" aria-label="Aria Chess">
+  <canvas id="titleFx" aria-hidden="true"></canvas>
+  <div class="tstage">
+    <div class="tlogo" id="tlogo">
+      <div class="tbob">
+        <img id="titleLogo" class="tlogoimg" src="assets/ui/aria-chess-logo.webp" alt="Aria Chess" draggable="false" decoding="async">
+        <div class="tshine" aria-hidden="true"></div>
+        <i class="tspark s1" aria-hidden="true"></i><i class="tspark s2" aria-hidden="true"></i><i class="tspark s3" aria-hidden="true"></i><i class="tspark s4" aria-hidden="true"></i><i class="tspark s5" aria-hidden="true"></i>
+      </div>
     </div>
+    <div class="tbtns" id="tbtns">
+      <button class="big tb lime hero hidden" id="tKeep"><img class="sticon" src="assets/ui/icons/play.svg" alt="" draggable="false"><span class="bl">Keep Playing</span></button>
+      <button class="big tb pink" id="tBot"><span class="tem" aria-hidden="true">&#129302;</span><span class="bl">Play vs Bot</span></button>
+      <button class="big tb teal" id="tTwo"><span class="tem" aria-hidden="true">&#128109;</span><span class="bl">Two Players</span></button>
+      <button class="big tb purple" id="tThemes"><img class="sticon" src="assets/ui/icons/themes.svg" alt="" draggable="false"><span class="bl">Themes</span></button>
+    </div>
+  </div>
+  <button class="ibtn tmute" id="tMute" aria-label="Sound on/off" aria-pressed="false"><img class="sticon son" id="tMuteIcon" src="assets/ui/icons/sound-on.svg" alt="" draggable="false"><img class="sticon soff" src="assets/ui/icons/sound-off.svg" alt="" draggable="false"></button>
+</div>
+
+<div id="menu" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="card">
+    <button class="xbtn" id="menuX" aria-label="Close"><img class="sticon" src="assets/ui/icons/close.svg" alt="" draggable="false"></button>
+    <h2 class="candy" id="menuTitle">Let's play!</h2>
     <div id="setup">
       <div class="seg" id="modeSeg"><button class="segbtn on" data-mode="bot">&#129302; Play vs Bot</button><button class="segbtn" data-mode="two">&#128109; Two Players</button></div>
       <div id="botOpts">
@@ -40,21 +57,21 @@
       <div id="twoOpts" class="hidden">
         <div class="lbl">Share the screen and take turns!</div>
         <label class="switch"><input type="checkbox" id="flipChk"><span class="track"></span><span>Flip board each turn</span></label>
-        <div class="row"><button class="big" id="startTwo">&#9654; Start!</button></div>
+        <div class="row"><button class="big lime" id="startTwo"><img class="sticon" src="assets/ui/icons/play.svg" alt="" draggable="false"><span class="bl">Start!</span></button></div>
       </div>
-      <div class="row" id="backRow"><button class="big alt" id="closeMenu">&#8617; Back to game</button></div>
+      <div class="row" id="backRow"><button class="big teal" id="closeMenu"><img class="sticon" src="assets/ui/icons/undo.svg" alt="" draggable="false"><span class="bl">Back to game</span></button></div>
     </div>
   </div>
 </div>
-<div id="themesModal" class="modal hidden" role="dialog" aria-modal="true">
-  <div class="card"><h2>&#127912; Pick a world!</h2><div class="themes" id="themeGrid"></div><div class="row"><button class="big" id="themeDone">&#10003; Done</button></div></div>
+<div id="themesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="themesTitle">
+  <div class="card"><button class="xbtn" id="themeX" aria-label="Close"><img class="sticon" src="assets/ui/icons/close.svg" alt="" draggable="false"></button><h2 class="candy" id="themesTitle">Pick a world!</h2><div class="themes" id="themeGrid"></div><div class="row"><button class="big lime" id="themeDone"><span class="bl">&#10003; Done</span></button></div></div>
 </div>
-<div id="promo" class="modal hidden" role="dialog" aria-modal="true">
-  <div class="card"><h2>&#127881; Your pawn made it! Pick a new piece:</h2><div class="choices" id="promoChoices"></div></div>
+<div id="promo" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
+  <div class="card"><h2 class="candy" id="promoTitle">Your pawn made it!</h2><div class="lbl sub">Pick a new piece:</div><div class="choices" id="promoChoices"></div></div>
 </div>
-<div id="win" class="modal hidden" role="dialog" aria-modal="true" style="background:#2a1a4a55">
-  <div class="card"><div class="winEm" id="winEm">&#127881;</div><h2 id="winTitle">Checkmate!</h2><div class="lbl" id="winText" style="margin-top:0"></div>
-    <div class="row"><button class="big" id="winAgain">&#127775; Play again</button><button class="big alt" id="winLook">&#128064; Look at the board</button></div></div>
+<div id="win" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="winTitle" style="background:#2a1a4a55">
+  <div class="card wincard"><div class="winEm" id="winEm">&#127881;</div><h2 class="candy big2" id="winTitle">Checkmate!</h2><div class="lbl" id="winText" style="margin-top:0"></div>
+    <div class="row"><button class="big pink" id="winAgain"><img class="sticon" src="assets/ui/icons/new-game.svg" alt="" draggable="false"><span class="bl">Play again</span></button><button class="big teal" id="winLook"><span class="tem" aria-hidden="true">&#128064;</span><span class="bl">Look at the board</span></button></div></div>
 </div>
 <div id="confetti" aria-hidden="true"></div>
 <div id="fxlayer" aria-hidden="true"></div>
