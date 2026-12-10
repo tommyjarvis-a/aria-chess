@@ -1,0 +1,78 @@
+{
+ "world": "meadow",
+ "world_name": "Rainbow Unicorn Meadow",
+ "version": 1,
+ "playback": {
+  "mode": "rotation",
+  "start": "random",
+  "advance": "the next track starts about 1.5 s before the current one ends (during its baked-in fade-out), in list order, wrapping round",
+  "note": "Tracks are separate songs with a 0.5 s fade-in and a 1.5 s fade-out; do not use loop points.",
+  "volume": 0.7
+ },
+ "base_path": "assets/audio/",
+ "swap_note": "To replace a track: put the new <id>.m4a and <id>.mp3 in music/<world>/ (or change \"file\") and edit that track entry. No code change needed. Calmer replacement tracks are planned for this world.",
+ "tracks": [
+  {
+   "id": "rainbows",
+   "title": "Rainbows",
+   "author": "Kevin MacLeod",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "credit_required": true,
+   "attribution": "\"Rainbows\" by Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/",
+   "source_url": "https://incompetech.com/music/royalty-free/music.html",
+   "file": "music/meadow/rainbows",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 215.311,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -3.7,
+   "bytes_m4a": 2667715,
+   "bytes_mp3": 2584555,
+   "isrc": "USUAN1600063"
+  },
+  {
+   "id": "carefree",
+   "title": "Carefree",
+   "author": "Kevin MacLeod",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "credit_required": true,
+   "attribution": "\"Carefree\" by Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/",
+   "source_url": "https://incompetech.com/music/royalty-free/music.html",
+   "file": "music/meadow/carefree",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 205.139,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -2.7,
+   "bytes_m4a": 2507046,
+   "bytes_mp3": 2462302,
+   "isrc": "USUAN1400037"
+  },
+  {
+   "id": "quinklette",
+   "title": "Quinklette",
+   "author": "Cakeflaps @ You're Perfect Studio",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "credit_required": false,
+   "attribution": "\"Quinklette\" by Cakeflaps @ You're Perfect Studio (CC0 1.0, no credit required)",
+   "source_url": "https://opengameart.org/content/quinklette",
+   "file": "music/meadow/quinklette",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 111.558,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -5.6,
+   "bytes_m4a": 1369893,
+   "bytes_mp3": 1339454
+  }
+ ]
+}

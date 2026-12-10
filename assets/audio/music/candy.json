@@ -1,0 +1,78 @@
+{
+ "world": "candy",
+ "world_name": "Candy Castle",
+ "version": 1,
+ "playback": {
+  "mode": "rotation",
+  "start": "random",
+  "advance": "the next track starts about 1.5 s before the current one ends (during its baked-in fade-out), in list order, wrapping round",
+  "note": "Tracks are separate songs with a 0.5 s fade-in and a 1.5 s fade-out; do not use loop points.",
+  "volume": 0.7
+ },
+ "base_path": "assets/audio/",
+ "swap_note": "To replace a track: put the new <id>.m4a and <id>.mp3 in music/<world>/ (or change \"file\") and edit that track entry. No code change needed.",
+ "tracks": [
+  {
+   "id": "musicbox2-cute-tune",
+   "title": "musicbox2_cute_tune (from \"4 Music Box Tracks\")",
+   "author": "Aureolus_Omicron",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "credit_required": false,
+   "attribution": "\"musicbox2_cute_tune (from \"4 Music Box Tracks\")\" by Aureolus_Omicron (CC0 1.0, no credit required)",
+   "source_url": "https://opengameart.org/content/4-music-box-tracks",
+   "file": "music/candy/musicbox2-cute-tune",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 137.143,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -6.3,
+   "bytes_m4a": 1707633,
+   "bytes_mp3": 1646654
+  },
+  {
+   "id": "melodie-victoria",
+   "title": "Melodie Victoria",
+   "author": "Kevin MacLeod",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "credit_required": true,
+   "attribution": "\"Melodie Victoria\" by Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/",
+   "source_url": "https://incompetech.com/music/royalty-free/music.html",
+   "file": "music/candy/melodie-victoria",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 239.086,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -8.9,
+   "bytes_m4a": 2945801,
+   "bytes_mp3": 2869812,
+   "isrc": "USUAN1100819"
+  },
+  {
+   "id": "teddy-bear-waltz",
+   "title": "Teddy Bear Waltz",
+   "author": "Kevin MacLeod",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "credit_required": true,
+   "attribution": "\"Teddy Bear Waltz\" by Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/",
+   "source_url": "https://incompetech.com/music/royalty-free/music.html",
+   "file": "music/candy/teddy-bear-waltz",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 193.643,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -3.8,
+   "bytes_m4a": 2373620,
+   "bytes_mp3": 2324375,
+   "isrc": "USUAN1700064"
+  }
+ ]
+}

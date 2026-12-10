@@ -1033,9 +1033,9 @@ async function mouseDrag(page,from,to,mid){
     const SFX=Object.keys(MANIFEST).filter(k=>MANIFEST[k].type==='sfx'), THEMES5=['candy','forest','sea','space','meadow'];
     // a fake AudioContext that records everything, plus tags each fetched file so buffers know their url
     const FAKE=()=>{
-      const ac=window.__ac={ctxs:[],srcs:[],gains:[],resumeCalls:0,suspendCalls:0,fetchLog:[],failM4a:false,failAll:false};
+      const ac=window.__ac={ctxs:[],srcs:[],gains:[],resumeCalls:0,suspendCalls:0,fetchLog:[],failM4a:false,failAll:false,dur:600};
       const of=window.fetch; window.fetch=function(u){ const url=String(u); ac.fetchLog.push({url:url,t:performance.now()}); return of.apply(this,arguments).then(r=>{const ab=r.arrayBuffer.bind(r);r.arrayBuffer=()=>ab().then(b=>{b.__url=url;return b;});return r;}); };
-      class Param{constructor(){this.value=1;this.ev=[];} setValueAtTime(v,t){this.value=v;this.ev.push(['set',v,t]);return this;} linearRampToValueAtTime(v,t){this.ev.push(['ramp',v,t]);return this;} cancelScheduledValues(){this.ev.push(['cancel']);return this;}}
+      class Param{constructor(){this.value=1;this.ev=[];} setValueAtTime(v,t){this.value=v;this.ev.push(['set',v,t]);return this;} linearRampToValueAtTime(v,t){this.value=v;this.ev.push(['ramp',v,t]);return this;} cancelScheduledValues(){this.ev.push(['cancel']);return this;}}
       class Node{connect(n){this.out=n;return n;} disconnect(){}}
       class Gain extends Node{constructor(){super();this.gain=new Param();}}
       class Src extends Node{constructor(c){super();this.c=c;this.loop=false;this.loopStart=0;this.loopEnd=0;this.buffer=null;this.started=null;this.stopped=null;this.onended=null;}
@@ -1044,23 +1044,26 @@ async function mouseDrag(page,from,to,mid){
         get currentTime(){return performance.now()/1000;}
         createGain(){const g=new Gain();ac.gains.push(g);return g;} createBufferSource(){return new Src(this);} createBuffer(c,l,r){return {silent:true,length:l,duration:l/r};}
         decodeAudioData(ab,ok,no){ const u=new Uint8Array(ab), m4a=String.fromCharCode(u[4],u[5],u[6],u[7])==='ftyp';
-          return new Promise((res,rej)=>setTimeout(()=>{ if(ac.failAll||(ac.failM4a&&m4a)){const e=new Error('decode failed');if(no)no(e);rej(e);} else {const b={url:ab.__url,m4a:m4a,duration:1,length:44100};if(ok)ok(b);res(b);} })); }
+          return new Promise((res,rej)=>setTimeout(()=>{ if(ac.failAll||(ac.failM4a&&m4a)){const e=new Error('decode failed');if(no)no(e);rej(e);} else {const b={url:ab.__url,m4a:m4a,duration:ac.dur,length:44100};if(ok)ok(b);res(b);} })); }
         resume(){ac.resumeCalls++;this.state='running';if(this.onstatechange)this.onstatechange();return Promise.resolve();}
         suspend(){ac.suspendCalls++;this.state='suspended';if(this.onstatechange)this.onstatechange();return Promise.resolve();}}
       window.AudioContext=Ctx; window.webkitAudioContext=Ctx;
     };
     const NOM4A=()=>{ const o=HTMLMediaElement.prototype.canPlayType; HTMLMediaElement.prototype.canPlayType=function(t){ return /mp4|aac|m4a/.test(t)?'':o.call(this,t); }; };
     const YESM4A=()=>{ HTMLMediaElement.prototype.canPlayType=function(t){ return /mp4|aac|m4a/.test(t)?'probably':'maybe'; }; };
-    async function aPage(br,inits,opts){
+    const skip=(p,u)=>!!(p.skipErr&&p.skipErr.test(u||''));
+    async function aPage(br,inits,opts,pre){
       const ctx=await br.newContext(Object.assign({viewport:{width:1180,height:820},deviceScaleFactor:1},opts||{}));
       await ctx.addInitScript(()=>{try{if(!sessionStorage.getItem('__fxinit')){sessionStorage.setItem('__fxinit','1');localStorage.setItem('ariaChess.effects','full');}}catch(e){}});
       for(const f of (inits||[])) await ctx.addInitScript(f);
       const page=await ctx.newPage();
-      page.on('console',m=>{if((m.type()==='error'||m.type()==='warning')&&!absentTheme(m.location().url))errors.push('audio: '+m.text()+' '+m.location().url);});
+      page.on('console',m=>{if((m.type()==='error'||m.type()==='warning')&&!absentTheme(m.location().url)&&!skip(page,m.location().url))errors.push('audio: '+m.text()+' '+m.location().url);});
       page.on('pageerror',e=>errors.push('audio pageerror: '+e.message));
-      page.on('requestfailed',r=>{if(!absentTheme(r.url()))errors.push('audio reqfail: '+r.url());});
+      page.on('requestfailed',r=>{if(!absentTheme(r.url())&&!skip(page,r.url()))errors.push('audio reqfail: '+r.url());});
       const cts=[]; page.cts=cts; page.on('response',r=>{if(/assets\/audio\//.test(r.url()))cts.push([r.url(),r.status(),r.headers()['content-type']]);});
-      page.on('response',r=>{if(r.status()>=400&&!absentTheme(r.url()))errors.push('audio http '+r.status()+' '+r.url());});
+      page.on('response',r=>{if(r.status()>=400&&!absentTheme(r.url())&&!skip(page,r.url()))errors.push('audio http '+r.status()+' '+r.url());});
+      page.reqs=[]; page.on('request',r=>{if(/assets\/audio\//.test(r.url()))page.reqs.push(r.url().replace(base,''));});
+      if(pre) await pre(page);
       await page.goto(base+'index.html'); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await page.waitForFunction(()=>AriaAudio.stats().fetched.length>=15||AriaAudio.stats().disabled); await sleep(250);
       return {ctx,page};
     }
@@ -1071,6 +1074,8 @@ async function mouseDrag(page,from,to,mid){
     const settle=(p,ms)=>sleep(ms||160);
     const musicSrcs=(p)=>p.evaluate(()=>__ac.srcs.filter(s=>s.buffer&&s.buffer.url&&/music\//.test(s.buffer.url)).map(s=>({url:s.buffer.url,loop:s.loop,ls:s.loopStart,le:s.loopEnd,off:s.started&&s.started.off,stopped:s.stopped,ev:s.out.gain.ev})));
     const endJingle=(p)=>p.evaluate(()=>{const s=__ac.srcs.find(s=>s.buffer&&/music\/title/.test(s.buffer.url||'')&&s.onended);if(s){const f=s.onended;s.onended=null;f();return true;}return false;});
+    const waitTrack=(p,th,m)=>p.waitForFunction(([th,m])=>AriaAudio.stats().plays.slice(m).some(x=>x.key.indexOf('trk:'+th+':')===0),[th,m||0],{timeout:6000}).then(()=>true,()=>false);
+    const trackPlays=(p)=>p.evaluate(()=>AriaAudio.stats().plays.filter(x=>x.key.indexOf('trk:')===0).map(x=>({k:x.key,t:x.t})));
     const waitPlay=(p,k,m)=>p.waitForFunction(([k,m])=>AriaAudio.stats().plays.slice(m).some(x=>x.key===k),[k,m||0],{timeout:5000}).then(()=>true,()=>false);
 
     // --- format choice
@@ -1078,7 +1083,7 @@ async function mouseDrag(page,from,to,mid){
       ok('audio: AAC-capable browser picks m4a',s.format==='m4a'&&s.fetched.filter(u=>/sfx\//.test(u)).every(u=>/\.m4a$/.test(u)),s.fetched.slice(0,3));
       await ctx.close(); }
     { const {ctx,page}=await aPage(browser,[FAKE,NOM4A]); const s=await st(page);
-      ok('audio: a browser without AAC falls back to mp3',s.format==='mp3'&&s.fetched.length>0&&s.fetched.every(u=>/\.mp3$/.test(u)),s.fetched.slice(0,3));
+      ok('audio: a browser without AAC falls back to mp3',s.format==='mp3'&&s.fetched.length>0&&s.fetched.filter(u=>!/\.json$/.test(u)).every(u=>/\.mp3$/.test(u)),s.fetched.slice(0,3));
       await ctx.close(); }
     { const {ctx,page}=await aPage(browser,[FAKE,YESM4A,()=>{__ac.failM4a=true;}]);        // m4a is claimed but will not decode: quietly use the mp3
       await page.waitForFunction(()=>AriaAudio.stats().sfxLoaded.length===15,null,{timeout:6000}).catch(()=>{}); const s=await st(page);
@@ -1094,34 +1099,34 @@ async function mouseDrag(page,from,to,mid){
       let s=await st(page); const ac0=await page.evaluate(()=>({n:__ac.ctxs.length,resume:__ac.resumeCalls,srcs:__ac.srcs.length,state:__ac.ctxs[0].state}));
       ok('audio: all '+SFX.length+' sound effects are fetched and decoded up front',s.sfxLoaded.length===SFX.length&&SFX.every(k=>s.sfxLoaded.includes(k)),s.sfxLoaded);
       ok('audio: before any tap nothing plays, the context is not resumed, there is just one context',ac0.n===1&&ac0.resume===0&&ac0.srcs===0&&ac0.state==='suspended'&&!s.unlocked,ac0);
-      const mf=await page.evaluate(()=>__ac.fetchLog.filter(f=>/music\//.test(f.url)).map(f=>({u:f.url.split('/').pop(),t:f.t})));
-      ok('audio: music is only fetched once the title screen is up, and only the title jingle + the current theme (candy)',mf.length===2&&mf.every(f=>f.t>=s.titleShownAt-1&&/^(title|candy)\./.test(f.u))&&s.musicRequestedAt>=s.titleShownAt,{mf,t:s.titleShownAt});
-      ok('audio: other themes\' music is not fetched yet',!s.fetched.some(u=>/music\/(forest|sea|space|meadow)/.test(u)));
+      const mf=await page.evaluate(()=>__ac.fetchLog.filter(f=>/music\//.test(f.url)).map(f=>({u:f.url.replace(/^.*assets\/audio\/music\//,''),t:f.t})));
+      ok('audio: music is only fetched once the title screen is up, and only the title jingle + candy manifest + ONE candy track',mf.length===3&&mf.every(f=>f.t>=s.titleShownAt-1&&/^(title\.|candy\.json|candy\/)/.test(f.u))&&mf.filter(f=>/^candy\/.+\.m4a$/.test(f.u)).length===1&&s.musicRequestedAt>=s.titleShownAt,{mf,t:s.titleShownAt});
+      ok('audio: other themes\' manifests and music are not fetched yet',!s.fetched.some(u=>/music\/(forest|sea|space|meadow)/.test(u)));
       // first gestures unlock, whichever event arrives first
       const res=[]; for(const ev of ['touchend','pointerup','click']){ await page.evaluate((ev)=>{__ac.ctxs[0].state='suspended';__ac.resumeCalls=0;document.dispatchEvent(new Event(ev,{bubbles:true}));},ev); res.push(await page.evaluate(()=>({r:__ac.resumeCalls,s:__ac.ctxs[0].state}))); }
       ok('audio: touchend, pointerup and click each resume the context',res.every(x=>x.r===1&&x.s==='running'),res);
       ok('audio: the first gesture plays a silent buffer to unlock iOS',await page.evaluate(()=>__ac.srcs.some(s=>s.buffer&&s.buffer.silent&&s.started)));
       ok('audio: the title jingle plays after the first tap, not looped',await waitPlay(page,'music_title')&&await page.evaluate(()=>{const j=__ac.srcs.find(s=>s.buffer&&/music\/title/.test(s.buffer.url||''));return !!j&&!j.loop;}));
-      ok('audio: the theme music waits for the jingle',!(await since(page,0)).includes('music_candy'));
-      await endJingle(page); ok('audio: after the jingle the theme music starts',await waitPlay(page,'music_candy'));
-      const ms=await musicSrcs(page); const lp=ms.find(m=>/candy/.test(m.url));
-      ok('audio: music loops on an AudioBufferSourceNode with the manifest\'s loop points (gapless)',!!lp&&lp.loop===true&&lp.ls===MANIFEST.music_candy.loop_start_s&&lp.le===MANIFEST.music_candy.loop_end_s&&lp.off===MANIFEST.music_candy.loop_start_s,lp);
-      ok('audio: music fades in to the pack\'s level',!!lp&&lp.ev.some(e=>e[0]==='ramp'&&e[1]===MANIFEST.music_candy.suggested_volume),lp&&lp.ev);
+      ok('audio: the theme music waits for the jingle',!(await since(page,0)).some(k=>/^trk:candy/.test(k)||k==='music_candy'));
+      await endJingle(page); ok('audio: after the jingle the theme music starts (a rotation track of candy)',await waitTrack(page,'candy'));
+      const ms=await musicSrcs(page); const lp=ms.find(m=>/music\/candy\//.test(m.url));
+      ok('audio: a rotation track is a plain (non-looping) source starting at 0, so its baked-in fades are heard',!!lp&&lp.loop===false&&lp.off===undefined,lp);
+      ok('audio: music fades in to the manifest level (0.7)',!!lp&&lp.ev.some(e=>e[0]==='ramp'&&e[1]===0.7),lp&&lp.ev);
       await page.evaluate(()=>{AriaLite.setMode('off');}); await sleep(200);
-      ok('audio: music keeps playing with effects Off (audio is not GPU work)',(await st(page)).current&&(await st(page)).current.kind==='loop');
+      ok('audio: music keeps playing with effects Off (audio is not GPU work)',(await st(page)).current&&(await st(page)).current.kind==='track');
       await page.evaluate(()=>{AriaLite.setMode('full');});
 
       // --- theme switch: sfx, lazy fetch of that theme only, crossfade of about 1 s
       let m=await mark(page); await page.click('#tThemes'); await page.click('.tcard[data-theme="forest"]'); await sleep(250);
       s=await st(page); const pl=await since(page,m);
       ok('audio: opening the themes picker plays menu_open, picking a theme plays theme_switch',pl[0]==='menu_open'&&pl.includes('theme_switch'),pl);
-      ok('audio: only the picked theme\'s music is fetched (forest), not sea/space/meadow',s.fetched.some(u=>/music\/forest/.test(u))&&!s.fetched.some(u=>/music\/(sea|space|meadow)/.test(u)),s.fetched.filter(u=>/music/.test(u)));
-      const ms2=await musicSrcs(page), nf=ms2.find(x=>/forest/.test(x.url)), old=ms2.find(x=>/candy/.test(x.url));
+      ok('audio: only the picked theme\'s music is fetched (forest manifest + one track), not sea/space/meadow',s.fetched.filter(u=>/music\/forest/.test(u)).length===2&&!s.fetched.some(u=>/music\/(sea|space|meadow)/.test(u)),s.fetched.filter(u=>/music/.test(u)));
+      const ms2=await musicSrcs(page), nf=ms2.find(x=>/music\/forest\//.test(x.url)), old=ms2.find(x=>/music\/candy\//.test(x.url));
       const ramp=(ev,to)=>{const set=ev.filter(e=>e[0]==='set').pop(),r=ev.filter(e=>e[0]==='ramp'&&e[1]===to).pop();return set&&r?r[2]-set[2]:-1;};
-      ok('audio: the new theme crossfades in over ~1 s while the old one fades out over ~1 s',!!nf&&!!old&&nf.loop&&nf.le===MANIFEST.music_forest.loop_end_s&&Math.abs(ramp(nf.ev,0.7)-1)<0.15&&Math.abs(ramp(old.ev,0)-1)<0.15&&old.stopped!==null,{nf:nf&&nf.ev,old:old&&old.ev});
+      ok('audio: the new theme crossfades in over ~1 s while the old one fades out over ~1 s',!!nf&&!!old&&Math.abs(ramp(nf.ev,0.7)-1)<0.15&&Math.abs(ramp(old.ev,0)-1)<0.15&&old.stopped!==null,{nf:nf&&nf.ev,old:old&&old.ev});
       m=await mark(page); await page.click('#themeDone'); await sleep(200); ok('audio: closing the picker plays menu_close',(await since(page,m)).includes('menu_close'));
       ok('audio: still one AudioContext',(await page.evaluate(()=>__ac.ctxs.length))===1);
-      const ct=page.cts; ok('audio: every audio file is served 200 with an audio content type (m4a: audio/mp4)',ct.length>=15&&ct.every(c=>c[1]===200&&/^audio\/(mp4|mpeg)$/.test(c[2]))&&ct.every(c=>/\.m4a$/.test(c[0])===(c[2]==='audio/mp4')),ct.filter(c=>c[1]!==200||!/^audio\//.test(c[2])));
+      const ct=page.cts.filter(c=>!/\.json$/.test(c[0])); ok('audio: every audio file is served 200 with an audio content type (m4a: audio/mp4)',ct.length>=15&&ct.every(c=>c[1]===200&&/^audio\/(mp4|mpeg)$/.test(c[2]))&&ct.every(c=>/\.m4a$/.test(c[0])===(c[2]==='audio/mp4')),ct.filter(c=>c[1]!==200||!/^audio\//.test(c[2])));
       await ctx.close(); }
 
     // --- hooks: every game event plays its sound (two-player game, real clicks)
@@ -1155,7 +1160,7 @@ async function mouseDrag(page,from,to,mid){
     { const {ctx,page}=await aPage(browser,[FAKE,YESM4A]); await tap(page); await waitPlay(page,'music_title');
       await page.click('#tTwo'); await page.click('#menu [data-mode="two"]'); await page.click('#startTwo'); await idle(page); await sleep(300);
       const ms=await musicSrcs(page), j=await page.evaluate(()=>__ac.srcs.find(s=>s.buffer&&/music\/title/.test(s.buffer.url||'')).stopped);
-      ok('audio: starting a game fades the jingle out and starts the theme music',j!==null&&ms.some(x=>/candy/.test(x.url)&&x.loop));
+      ok('audio: starting a game fades the jingle out and starts the theme music',j!==null&&ms.some(x=>/music\/candy\//.test(x.url)));
       // setup card toggles
       await page.click('#menuBtn'); await sleep(700);
       const tg=await page.evaluate(()=>{const v=(id)=>{const e=document.getElementById(id);const r=e.getBoundingClientRect();return {w:r.width,h:r.height,on:[...e.querySelectorAll('.segbtn')].map(b=>b.dataset.v+':'+b.getAttribute('aria-pressed')),cls:e.className};};const c=document.querySelector('#menu .card').getBoundingClientRect(),a=document.getElementById('audioRow').getBoundingClientRect();return {music:v('musicSeg'),sounds:v('soundsSeg'),inCard:a.top>=c.top&&a.bottom<=c.bottom&&a.right<=c.right};});
@@ -1167,7 +1172,7 @@ async function mouseDrag(page,from,to,mid){
       // Music off: music stops, sfx still play
       await page.click('#soundsSeg [data-v="on"]'); await page.click('#musicSeg [data-v="off"]'); await sleep(150); m=await mark(page); await page.evaluate(()=>{AriaSfx.select();}); await sleep(100);
       ok('audio: Music off stops the music but sound effects keep playing, saved to localStorage',(await st(page)).current===null&&(await since(page,m)).includes('select')&&(await page.evaluate(()=>localStorage.getItem('ariaChess.music')))==='0'&&(await page.evaluate(()=>localStorage.getItem('ariaChess.sounds')))==='1');
-      await page.click('#musicSeg [data-v="on"]'); await sleep(300); ok('audio: Music back on restarts the theme music',!!(await st(page)).current&&(await st(page)).current.kind==='loop');
+      await page.click('#musicSeg [data-v="on"]'); await sleep(300); ok('audio: Music back on restarts the world\'s music (a rotation track)',!!(await st(page)).current&&(await st(page)).current.kind==='track');
       // mute overrides both
       await page.click('#menuX'); await page.click('#muteBtn'); await sleep(150); m=await mark(page);
       await page.evaluate(()=>{AriaSfx.select();AriaSfx.capture();}); await sleep(100); let s=await st(page);
@@ -1193,6 +1198,136 @@ async function mouseDrag(page,from,to,mid){
       ok('audio: and resumed when the page is visible again',await page.evaluate(()=>__ac.resumeCalls===1&&__ac.ctxs[0].state==='running'));
       await ctx.close(); }
 
+
+    // ===== Music rotation, lazy loading, fallback, volume sliders, credits (the per-world manifests in assets/audio/music/<world>.json) =====
+    const readMan=(w)=>JSON.parse(fsx.readFileSync(path+'assets/audio/music/'+w+'.json','utf8'));
+    const WM={}; THEMES5.forEach(w=>{WM[w]=readMan(w);});
+    const ids=(w)=>WM[w].tracks.map(x=>x.id);
+    const trkKeys=(w,list)=>list.map(i=>'trk:'+w+':'+WM[w].tracks[i].id);
+    const startMusicFlow=async(page)=>{ await tap(page); await waitPlay(page,'music_title'); await endJingle(page); };
+    const rnd=(v)=>new Function('Math.random=function(){return '+v+';};');   // an init script can't see closure variables, so the value is baked into the source
+    ok('manifests: 5 worlds x 3 tracks, every file exists as m4a + mp3 (so a swap is files + manifest only)',THEMES5.every(w=>WM[w].tracks.length===3&&WM[w].tracks.every(x=>['m4a','mp3'].every(e=>fsx.existsSync(path+WM[w].base_path+x.file+'.'+e)))));
+
+    // --- random start, rotation order and wrapping, the next song starts during the outgoing song's 1.5 s fade-out
+    for (const [v,start] of [[0,0],[0.4,1],[0.99,2]]) {
+      const {ctx,page}=await aPage(browser,[FAKE,YESM4A,rnd(v)]); await startMusicFlow(page); await waitTrack(page,'candy');
+      const tp=await trackPlays(page);
+      ok('rotation: the first song is picked at random (Math.random '+v+' -> track '+start+' of 3)',tp.length>=1&&tp[0].k===trkKeys('candy',[start])[0],tp);
+      await ctx.close(); }
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A,rnd(0.4),()=>{__ac.dur=3;}]); await startMusicFlow(page);
+      await page.waitForFunction(()=>AriaAudio.stats().plays.filter(x=>x.key.indexOf('trk:candy:')===0).length>=5,null,{timeout:15000}).catch(()=>{});
+      const tp=await trackPlays(page), want=trkKeys('candy',[1,2,0,1,2]);
+      ok('rotation: songs follow in manifest order and wrap round (start 1 -> 1,2,0,1,2)',tp.slice(0,5).map(x=>x.k).join()===want.join(),tp.map(x=>x.k));
+      const gaps=tp.slice(1,5).map((x,i)=>(x.t-tp[i].t)/1000);
+      ok('rotation: each next song starts 1.5 s before the outgoing one ends (3 s songs: ~1.5 s apart), not after it',gaps.length===4&&gaps.every(g=>g>1.1&&g<2.1),gaps);
+      const srcs=await page.evaluate(()=>__ac.srcs.filter(s=>s.buffer&&/music\/candy\//.test(s.buffer.url||'')).map(s=>({loop:s.loop,stopped:s.stopped,ev:s.out.gain.ev.map(e=>e.join(':'))})));
+      ok('rotation: the outgoing song is left to finish its own fade-out (never cut or restarted); songs do not loop',srcs.length>=5&&srcs.slice(0,4).every(s=>s.stopped===null&&!s.loop),srcs.slice(0,2));
+      const cur=await st(page); ok('rotation: stats report the world, track id and index',cur.current&&cur.current.kind==='track'&&cur.current.count===3&&ids('candy').includes(cur.current.track),cur.current);
+      await ctx.close(); }
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A,rnd(0),()=>{__ac.dur=3;}]); await startMusicFlow(page); await waitTrack(page,'candy');
+      await page.click('#tThemes'); await page.click('.tcard[data-theme="sea"]'); await page.click('#themeDone'); await sleep(400);   // switch world mid-rotation
+      await page.waitForFunction(()=>AriaAudio.stats().plays.filter(x=>x.key.indexOf('trk:sea:')===0).length>=2,null,{timeout:10000}).catch(()=>{});
+      const tp=await trackPlays(page), sea=tp.filter(x=>/^trk:sea:/.test(x.k)).map(x=>x.k), candyAfter=tp.slice(tp.findIndex(x=>/^trk:sea:/.test(x.k))).filter(x=>/^trk:candy:/.test(x.k));
+      ok('rotation: after switching world only that world rotates (sea 0,1), the old world stops',sea.slice(0,2).join()===trkKeys('sea',[0,1]).join()&&candyAfter.length===0,tp.map(x=>x.k));
+      await ctx.close(); }
+
+    // --- lazy loading: count the network requests after launch, and after switching world
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A,rnd(0.4)]); await startMusicFlow(page); await waitTrack(page,'candy'); await sleep(900);
+      const aud=()=>page.reqs.filter(u=>/\.(m4a|mp3|json)$/.test(u)).map(u=>u.replace('assets/audio/',''));
+      let a=aud(); const sfxN=a.filter(u=>/^sfx\//.test(u)).length, mus=a.filter(u=>/^music\//.test(u));
+      ok('lazy: after launch the network saw '+a.length+' audio requests = 15 effects + title jingle + candy manifest + exactly one candy song',a.length===18&&sfxN===15&&mus.length===3&&mus.includes('music/title.m4a')&&mus.includes('music/candy.json')&&mus.filter(u=>/^music\/candy\/.*\.m4a$/.test(u)).length===1,a);
+      ok('lazy: no other world\'s manifest or song was requested, and no old loop',!a.some(u=>/music\/(forest|sea|space|meadow)/.test(u))&&!a.some(u=>/music\/candy\.(m4a|mp3)/.test(u)));
+      await page.click('#tThemes'); await page.click('.tcard[data-theme="forest"]'); await page.click('#themeDone'); await waitTrack(page,'forest'); await sleep(900);
+      a=aud(); const fo=a.filter(u=>/^music\/forest/.test(u));
+      ok('lazy: after switching to Forest, +2 requests only (forest manifest + one forest song); still one candy song and nothing from sea/space/meadow',a.length===20&&fo.length===2&&fo.includes('music/forest.json')&&a.filter(u=>/^music\/candy\//.test(u)).length===1&&!a.some(u=>/music\/(sea|space|meadow)/.test(u)),a.slice(18));
+      const mfetch=(await st(page)).fetched.filter(u=>/music\//.test(u)); ok('lazy: the engine\'s own fetch log agrees with the network log',mfetch.length===5,mfetch);
+      await ctx.close(); }
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A,rnd(0.99),()=>{__ac.dur=40;}]); await startMusicFlow(page); await waitTrack(page,'candy'); await sleep(1500);
+      const songs=page.reqs.filter(u=>/music\/candy\/.*\.m4a$/.test(u)).map(u=>u.split('/').pop().replace('.m4a','')), want=[ids('candy')[2],ids('candy')[0]];
+      ok('lazy: with the current song nearly over only the NEXT song is pre-loaded (start 2 -> also 0), never the third',songs.length===2&&songs.join()===want.join(),songs);
+      await ctx.close(); }
+
+    // --- fallback: manifest 404 -> the old Game Sound loop; every track failing -> the old loop; credits when a manifest is missing
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A],null,async(p)=>{p.skipErr=/music\/candy\.json/;await p.route('**/assets/audio/music/candy.json',r=>r.fulfill({status:404,body:'nope'}));});
+      await startMusicFlow(page); const ok1=await waitPlay(page,'music_candy'); const ms=await musicSrcs(page), lp=ms.find(m=>/music\/candy\.m4a/.test(m.url));
+      ok('fallback: a candy manifest that returns 404 plays the old Game Sound candy loop (gapless, its loop points)',ok1&&!!lp&&lp.loop===true&&lp.ls===MANIFEST.music_candy.loop_start_s&&lp.le===MANIFEST.music_candy.loop_end_s,lp);
+      ok('fallback: and no candy rotation track was fetched',!page.reqs.some(u=>/music\/candy\/.+\.(m4a|mp3)/.test(u)));
+      ok('fallback: the game keeps working (a bot game starts)',await (async()=>{await page.click('#tTwo');await page.click('#menu [data-mode="two"]');await page.click('#startTwo');await idle(page);await mv(page,'e2','e4');return (await fen(page)).includes('4P3');})());
+      await ctx.close(); }
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A],null,async(p)=>{p.skipErr=/music\/forest\//;await p.route('**/assets/audio/music/forest/**',r=>r.fulfill({status:404,body:'nope'}));});
+      await startMusicFlow(page); await waitTrack(page,'candy');
+      await page.click('#tThemes'); await page.click('.tcard[data-theme="forest"]'); await page.click('#themeDone');
+      ok('fallback: when none of a world\'s 3 songs will load, the old loop for that world plays instead',await waitPlay(page,'music_forest'));
+      const f=new Set(page.reqs.filter(u=>/music\/forest\/.+\.(m4a|mp3)$/.test(u)).map(u=>u.replace(/\.(m4a|mp3)$/,''))); ok('fallback: each of the 3 songs was tried before giving up',f.size===3,[...f]);
+      await ctx.close(); }
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A],null,async(p)=>{p.skipErr=/music\/meadow\.json/;await p.route('**/assets/audio/music/meadow.json',r=>r.fulfill({status:404,body:'nope'}));});
+      await page.click('#tBot'); await page.click('#creditsBtn'); await page.waitForSelector('#creditsBody .crt');
+      ok('credits: a world whose manifest is missing shows a note and the other worlds still list ('+await page.locator('#creditsBody .crt').count()+' tracks)',(await page.locator('#creditsBody .crerr').count())===1&&(await page.locator('#creditsBody .crt').count())===12);
+      await ctx.close(); }
+
+    // --- volume sliders
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A],{hasTouch:true,isMobile:false,viewport:{width:1180,height:820}}); await startMusicFlow(page); await waitTrack(page,'candy');
+      await page.click('#tTwo'); await page.click('#menu [data-mode="two"]'); await page.click('#startTwo'); await idle(page); await page.click('#menuBtn'); await sleep(500);
+      const g=()=>page.evaluate(()=>({m:__ac.gains[2].gain.ev.filter(e=>e[0]==='ramp').pop(),s:__ac.gains[1].gain.ev.filter(e=>e[0]==='ramp').pop(),st:AriaAudio.stats().gains}));
+      let d=await page.evaluate(()=>({m:document.getElementById('musicVol').value,s:document.getElementById('soundsVol').value,mp:document.getElementById('musicVolPc').textContent,ls:[localStorage.getItem('ariaChess.musicVol'),localStorage.getItem('ariaChess.soundsVol')]}));
+      ok('sliders: both default to 100% = the current level (gain 1), nothing saved until moved',d.m==='100'&&d.s==='100'&&d.mp==='100%'&&d.ls[0]===null&&d.ls[1]===null&&(await g()).st.music===1&&(await g()).st.sfx===1,d);
+      const sz=await page.evaluate(()=>{const i=document.getElementById('musicVol'),th=getComputedStyle(i,'::-webkit-slider-thumb');return {h:i.getBoundingClientRect().height,w:i.getBoundingClientRect().width,thumb:parseFloat(th.width),thumbH:parseFloat(th.height)};});
+      ok('sliders: big for little fingers - a >= 56 px tall hit area, a >= 44 px thumb',sz.h>=56&&sz.thumb>=44&&sz.thumbH>=44&&sz.w>=120,sz);
+      const pl0=await mark(page);
+      await page.locator('#musicVol').fill('40'); await sleep(120); d=await g();
+      ok('sliders: Music volume changes the music bus gain live while a song plays (40% -> gain 0.16)',(await st(page)).current!==null&&Math.abs(d.st.music-0.16)<1e-6&&d.m&&Math.abs(d.m[1]-0.16)<1e-6&&d.st.sfx===1,d);
+      ok('sliders: it shows the percent, paints the fill, and is saved to localStorage',await page.evaluate(()=>document.getElementById('musicVolPc').textContent==='40%'&&document.getElementById('musicVol').style.getPropertyValue('--p')==='40%'&&localStorage.getItem('ariaChess.musicVol')==='40'&&localStorage.getItem('ariaChess.soundsVol')===null));
+      ok('sliders: the song keeps playing (the same one, not restarted)',(await trackPlays(page)).length===1&&(await st(page)).current!==null);
+      await page.locator('#soundsVol').fill('25'); await sleep(150); d=await g();
+      ok('sliders: Sound effects volume changes the sfx bus gain (25% -> 0.0625) and is saved',Math.abs(d.st.sfx-0.0625)<1e-6&&d.s&&Math.abs(d.s[1]-0.0625)<1e-6&&d.st.music===d.st.music&&(await page.evaluate(()=>localStorage.getItem('ariaChess.soundsVol')))==='25');
+      ok('sliders: letting go of the effects slider plays a sample effect',(await since(page,pl0)).includes('select'),await since(page,pl0));
+      // the toggles still work on top of the sliders
+      await page.click('#musicSeg [data-v="off"]'); await sleep(250); d=await g(); ok('sliders: Music Off silences the bus (gain 0) and stops the song; the slider keeps its value',(await st(page)).current===null&&(await st(page)).gains.music===0&&(await page.evaluate(()=>document.getElementById('musicVol').value))==='40');
+      await page.click('#musicSeg [data-v="on"]'); await sleep(400); ok('sliders: Music On brings back the saved level (gain 0.16) and a song',Math.abs((await st(page)).gains.music-0.16)<1e-6&&(await st(page)).current!==null);
+      // a real touch drag on the thumb (CDP touch events)
+      const cdp=await ctx.newCDPSession(page); const bb=await page.locator('#musicVol').boundingBox(); const y=bb.y+bb.height/2, x0=bb.x+26+(bb.width-52)*0.4, x1=bb.x+26+(bb.width-52)*0.85;
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x0,y}]}); for(let i=1;i<=8;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x0+(x1-x0)*i/8,y}]});await sleep(20);} await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await sleep(150);
+      d=await page.evaluate(()=>+document.getElementById('musicVol').value); ok('sliders: dragging the thumb with a finger moves it (40% -> '+d+'%) and the gain follows',d>=75&&d<=95&&Math.abs((await st(page)).gains.music-(d/100)**2)<1e-6,d);
+      // restore after a reload
+      await page.evaluate(()=>{AriaAudio.setMusicVolume(0.4);AriaAudio.setSoundsVolume(0.25);}); await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await page.waitForFunction(()=>AriaAudio.stats().fetched.length>=15); await sleep(200);
+      d=await page.evaluate(()=>({st:AriaAudio.stats().gains,mv:AriaAudio.musicVolume(),sv:AriaAudio.soundsVolume()}));
+      await page.click('#tBot'); await sleep(300); const sv=await page.evaluate(()=>({m:document.getElementById('musicVol').value,s:document.getElementById('soundsVol').value,pc:[document.getElementById('musicVolPc').textContent,document.getElementById('soundsVolPc').textContent]}));
+      ok('sliders: after a reload both values are restored (gains 0.16 / 0.0625 applied before any tap) and shown in the menu',Math.abs(d.st.music-0.16)<1e-6&&Math.abs(d.st.sfx-0.0625)<1e-6&&sv.m==='40'&&sv.s==='25'&&sv.pc.join()==='40%,25%',{d,sv});
+      await page.locator('#soundsVol').fill('0'); await sleep(100); ok('sliders: 0% is silent for the effects, and junk saved values are ignored (back to 100%)',(await st(page)).gains.sfx===0&&await page.evaluate(()=>{localStorage.setItem('ariaChess.musicVol','banana');localStorage.setItem('ariaChess.soundsVol','-7');return true;}));
+      await page.reload(); await page.waitForSelector('#title:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await sleep(200); ok('sliders: junk values fall back to the original level',await page.evaluate(()=>AriaAudio.musicVolume()===1&&AriaAudio.soundsVolume()===1));
+      await ctx.close(); }
+
+    // --- credits screen
+    { const {ctx,page}=await aPage(browser,[FAKE,YESM4A]); await page.click('#tBot'); await sleep(300);
+      const n0=(await st(page)).fetched.filter(u=>/music\/.*\.json/.test(u)).length;
+      ok('credits: a button in the setup card opens it',await page.locator('#creditsBtn').isVisible()&&(await page.locator('#credits.hidden').count())===1);
+      await page.click('#creditsBtn'); await page.waitForSelector('#creditsBody .crt'); await sleep(150);
+      const c=await page.evaluate(()=>({open:!document.getElementById('credits').classList.contains('hidden'),all:document.querySelectorAll('#creditsBody .crt').length,by:[...document.querySelectorAll('#creditsBody .crt.by')].map(e=>({txt:e.innerText,href:e.querySelector('a')&&e.querySelector('a').getAttribute('href'),last:e.lastElementChild.textContent})),zero:[...document.querySelectorAll('#creditsBody .crt.zero')].map(e=>e.querySelector('.crline').textContent)}));
+      ok('credits: the Credits screen opens over the menu',c.open);
+      ok('credits: it lists all 15 tracks (5 credit blocks + 10 CC0)',c.all===15&&c.by.length===5&&c.zero.length===10,{all:c.all});
+      const KM=['Melodie Victoria','Teddy Bear Waltz','Enchanted Valley','Rainbows','Carefree'];
+      const exact=(ti)=>'"'+ti+'" by Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/';
+      ok('credits: the 5 CC BY blocks are word for word: "<Title>" by Kevin MacLeod (incompetech.com) / Licensed under Creative Commons: By Attribution 4.0 / https://creativecommons.org/licenses/by/4.0/',KM.every(ti=>c.by.some(b=>b.txt===exact(ti))),c.by.map(b=>b.txt));
+      ok('credits: the licence URL in each block is a real link',c.by.every(b=>b.href==='https://creativecommons.org/licenses/by/4.0/'&&b.last==='https://creativecommons.org/licenses/by/4.0/'));
+      const cc0=[]; THEMES5.forEach(w=>WM[w].tracks.filter(x=>!x.credit_required).forEach(x=>cc0.push(x.title+' by '+x.author)));
+      ok('credits: the 10 CC0 tracks are listed with their authors (from the manifests)',cc0.length===10&&cc0.every(l=>c.zero.includes(l)),{missing:cc0.filter(l=>!c.zero.includes(l))});
+      ok('credits: built from the manifests: the worlds\' tracks all appear, no song files were fetched for it',(await st(page)).fetched.filter(u=>/music\/.*\.json/.test(u)).length===5&&!(await st(page)).fetched.some(u=>/music\/(forest|sea|space|meadow)\/.+\.(m4a|mp3)/.test(u)),n0);
+      const vis=await page.evaluate(()=>{const c=document.querySelector('#credits .card').getBoundingClientRect();return {w:c.width,inView:c.left>=0&&c.right<=innerWidth&&c.top>=0&&c.bottom<=innerHeight,done:document.getElementById('creditsDone').getBoundingClientRect().height};});
+      ok('credits: the card fits the screen, with a big Done button',vis.inView&&vis.done>=44,vis);
+      await page.click('#creditsDone'); ok('credits: Done closes it (back to the setup card)',(await page.locator('#credits.hidden').count())===1&&await page.locator('#menu').isVisible());
+      await page.click('#creditsBtn'); await page.waitForSelector('#creditsBody .crt'); await page.click('#creditsX'); ok('credits: the X closes it too',(await page.locator('#credits.hidden').count())===1);
+      await page.click('#creditsBtn'); await page.waitForSelector('#creditsBody .crt'); ok('credits: reopening shows the same 15 (no duplicates)',(await page.locator('#creditsBody .crt').count())===15);
+      await ctx.close(); }
+    for (const [vp,nm] of [[{width:390,height:844},'phone'],[{width:844,height:390},'phone landscape'],[{width:1024,height:768},'iPad 1024']]) {
+      const {ctx,page}=await aPage(browser,[FAKE,YESM4A],{viewport:vp}); await page.click('#tBot'); await page.click('#creditsBtn'); await page.waitForSelector('#creditsBody .crt');
+      const v=await page.evaluate(()=>{const c=document.querySelector('#credits .card').getBoundingClientRect(),b=document.getElementById('creditsBody'),w=[...document.querySelectorAll('#creditsBody .crt')].every(e=>e.getBoundingClientRect().right<=c.right+1&&e.scrollWidth<=e.clientWidth+1);return {inView:c.left>=0&&c.right<=innerWidth&&c.top>=0&&c.bottom<=innerHeight+1,noSide:w};});
+      await page.evaluate(()=>{document.querySelector('#credits .card').scrollTop=1e5;}); const done=await page.evaluate(()=>{const d=document.getElementById('creditsDone').getBoundingClientRect();return d.bottom<=innerHeight&&d.top>=0;});
+      ok('credits ('+nm+'): fits the screen, no sideways overflow, and Done is reachable by scrolling',v.inView&&v.noSide&&done,v);
+      await page.evaluate(()=>document.getElementById('creditsX').click()); await page.waitForSelector('#menu .card');
+      const au=await page.evaluate(()=>{document.getElementById('audioRow').scrollIntoView();const r=document.getElementById('audioRow').getBoundingClientRect(),c=document.querySelector('#menu .card').getBoundingClientRect();return {in:r.left>=c.left-1&&r.right<=c.right+1,sl:[...document.querySelectorAll('.vol')].every(e=>{const q=e.getBoundingClientRect();return q.right<=c.right&&q.left>=c.left&&e.offsetHeight>=56;})};});
+      ok('sliders ('+nm+'): both sliders sit inside the setup card, full width, >= 56 px tall',au.in&&au.sl,au);
+      await ctx.close(); }
+
     // --- real audio engines: decode the real files and check the loop buffers
     for (const [name,bt,fmtWant] of [['chromium',chromium,null],['webkit',webkit,'m4a']]) {
       const br=name==='chromium'?browser:await bt.launch();
@@ -1200,8 +1335,8 @@ async function mouseDrag(page,from,to,mid){
       let s=await st(page); ok('audio ('+name+', real decoder): '+s.format+' - all effects decode',s.sfxLoaded.length===15&&(!fmtWant||s.format===fmtWant),{f:s.format,n:s.sfxLoaded.length});
       await page.mouse.click(4,4); await page.waitForFunction(()=>AriaAudio.stats().state==='running',null,{timeout:4000}).catch(()=>{}); s=await st(page);
       ok('audio ('+name+'): the context is running after the first tap',s.state==='running',s.state);
-      const dur=await page.evaluate(async()=>{await new Promise(r=>setTimeout(r,500));return AriaAudio.stats().musicLoaded;});
-      ok('audio ('+name+'): jingle + candy music are decoded after the first tap',dur.includes('music_candy')&&dur.includes('music_title'),dur);
+      const dur=await page.waitForFunction(()=>{const l=AriaAudio.stats().musicLoaded;return l.includes('music_title')&&l.some(k=>/^trk:candy:/.test(k))&&l;},null,{timeout:8000}).then(h=>h.jsonValue(),()=>[]);
+      ok('audio ('+name+', real decoder): jingle + a candy rotation track are decoded after the first tap',dur.includes('music_title')&&dur.some(k=>/^trk:candy:/.test(k)),dur);
       await ctx.close(); if(name!=='chromium') await br.close(); }
     await new Promise(r=>srv.close(r));
   }

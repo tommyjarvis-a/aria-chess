@@ -1,0 +1,76 @@
+{
+ "world": "sea",
+ "world_name": "Under the Sea",
+ "version": 1,
+ "playback": {
+  "mode": "rotation",
+  "start": "random",
+  "advance": "the next track starts about 1.5 s before the current one ends (during its baked-in fade-out), in list order, wrapping round",
+  "note": "Tracks are separate songs with a 0.5 s fade-in and a 1.5 s fade-out; do not use loop points.",
+  "volume": 0.7
+ },
+ "base_path": "assets/audio/",
+ "swap_note": "To replace a track: put the new <id>.m4a and <id>.mp3 in music/<world>/ (or change \"file\") and edit that track entry. No code change needed.",
+ "tracks": [
+  {
+   "id": "underwater-cleyton-rx",
+   "title": "Underwater (Cleyton RX - Underwater)",
+   "author": "Cleyton Kauffman",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "credit_required": false,
+   "attribution": "\"Underwater (Cleyton RX - Underwater)\" by Cleyton Kauffman (CC0 1.0, no credit required)",
+   "source_url": "https://opengameart.org/content/underwater-theme",
+   "file": "music/sea/underwater-cleyton-rx",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 170.182,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -7.7,
+   "bytes_m4a": 2080551,
+   "bytes_mp3": 2042880
+  },
+  {
+   "id": "underwater-theme-ii",
+   "title": "Underwater Theme II",
+   "author": "Cleyton Kauffman",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "credit_required": false,
+   "attribution": "\"Underwater Theme II\" by Cleyton Kauffman (CC0 1.0, no credit required)",
+   "source_url": "https://opengameart.org/content/underwater-theme-ii",
+   "file": "music/sea/underwater-theme-ii",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 104.724,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -5.9,
+   "bytes_m4a": 1280139,
+   "bytes_mp3": 1257325
+  },
+  {
+   "id": "deep-dive",
+   "title": "Deep Dive (deepdive)",
+   "author": "iamoneabe (file tag: Aron Elal)",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "credit_required": false,
+   "attribution": "\"Deep Dive (deepdive)\" by iamoneabe (file tag: Aron Elal) (CC0 1.0, no credit required)",
+   "source_url": "https://opengameart.org/content/deep-dive-0",
+   "file": "music/sea/deep-dive",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 178.983,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -6.3,
+   "bytes_m4a": 2189063,
+   "bytes_mp3": 2148519
+  }
+ ]
+}

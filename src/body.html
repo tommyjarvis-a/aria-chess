@@ -62,16 +62,22 @@
         <div class="row"><button class="big lime" id="startTwo"><img class="sticon" src="assets/ui/icons/play.svg" alt="" draggable="false"><span class="bl">Start!</span></button></div>
       </div>
       <div id="audioRow">
-        <div class="audcol"><div class="lbl">Music:</div><div class="seg" id="musicSeg" role="group" aria-label="Music"><button class="segbtn on" data-v="on" aria-pressed="true">On</button><button class="segbtn" data-v="off" aria-pressed="false">Off</button></div></div>
-        <div class="audcol"><div class="lbl">Sounds:</div><div class="seg" id="soundsSeg" role="group" aria-label="Sounds"><button class="segbtn on" data-v="on" aria-pressed="true">On</button><button class="segbtn" data-v="off" aria-pressed="false">Off</button></div></div>
+        <div class="audcol"><div class="lbl">Music:</div><div class="seg" id="musicSeg" role="group" aria-label="Music"><button class="segbtn on" data-v="on" aria-pressed="true">On</button><button class="segbtn" data-v="off" aria-pressed="false">Off</button></div>
+          <label class="vol" for="musicVol"><span class="vic" aria-hidden="true">&#127925;</span><input class="vsl" type="range" id="musicVol" min="0" max="100" step="1" value="100" aria-label="Music volume"><output class="vpc" id="musicVolPc" for="musicVol">100%</output></label></div>
+        <div class="audcol"><div class="lbl">Sounds:</div><div class="seg" id="soundsSeg" role="group" aria-label="Sounds"><button class="segbtn on" data-v="on" aria-pressed="true">On</button><button class="segbtn" data-v="off" aria-pressed="false">Off</button></div>
+          <label class="vol" for="soundsVol"><span class="vic" aria-hidden="true">&#128276;</span><input class="vsl" type="range" id="soundsVol" min="0" max="100" step="1" value="100" aria-label="Sound effects volume"><output class="vpc" id="soundsVolPc" for="soundsVol">100%</output></label></div>
         <div class="fxnote" id="audNote" aria-live="polite"></div>
       </div>
       <div id="fxRow"><div class="lbl">Effects:</div>
         <div class="seg" id="fxSeg" role="group" aria-label="Effects"><button class="segbtn on" data-fx="auto" aria-pressed="true">Auto</button><button class="segbtn" data-fx="full" aria-pressed="false">Full</button><button class="segbtn" data-fx="lite" aria-pressed="false">Lite</button><button class="segbtn" data-fx="off" aria-pressed="false">Off</button></div>
         <div class="fxnote" id="fxNote" aria-live="polite"></div></div>
+      <div class="row" id="credRow"><div class="seg"><button class="segbtn" id="creditsBtn"><span aria-hidden="true">&#9834;</span> Music credits</button></div></div>
       <div class="row" id="backRow"><button class="big teal" id="closeMenu"><img class="sticon" src="assets/ui/icons/undo.svg" alt="" draggable="false"><span class="bl">Back to game</span></button></div>
     </div>
   </div>
+</div>
+<div id="credits" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
+  <div class="card"><button class="xbtn" id="creditsX" aria-label="Close"><img class="sticon" src="assets/ui/icons/close.svg" alt="" draggable="false"></button><h2 class="candy" id="creditsTitle">Music credits</h2><div class="credbody" id="creditsBody"></div><div class="row"><button class="big lime" id="creditsDone"><span class="bl">&#10003; Done</span></button></div></div>
 </div>
 <div id="themesModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="themesTitle">
   <div class="card"><button class="xbtn" id="themeX" aria-label="Close"><img class="sticon" src="assets/ui/icons/close.svg" alt="" draggable="false"></button><h2 class="candy" id="themesTitle">Pick a world!</h2><div class="themes" id="themeGrid"></div><div class="row"><button class="big lime" id="themeDone"><span class="bl">&#10003; Done</span></button></div></div>

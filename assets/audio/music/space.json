@@ -1,0 +1,76 @@
+{
+ "world": "space",
+ "world_name": "Starry Night Space",
+ "version": 1,
+ "playback": {
+  "mode": "rotation",
+  "start": "random",
+  "advance": "the next track starts about 1.5 s before the current one ends (during its baked-in fade-out), in list order, wrapping round",
+  "note": "Tracks are separate songs with a 0.5 s fade-in and a 1.5 s fade-out; do not use loop points.",
+  "volume": 0.7
+ },
+ "base_path": "assets/audio/",
+ "swap_note": "To replace a track: put the new <id>.m4a and <id>.mp3 in music/<world>/ (or change \"file\") and edit that track entry. No code change needed. Calmer replacement tracks are planned for this world.",
+ "tracks": [
+  {
+   "id": "happy-lullaby-song17",
+   "title": "Happy Lullaby (song17)",
+   "author": "cynicmusic",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "credit_required": false,
+   "attribution": "\"Happy Lullaby (song17)\" by cynicmusic (CC0 1.0, no credit required)",
+   "source_url": "https://opengameart.org/content/happy-lullaby-song17",
+   "file": "music/space/happy-lullaby-song17",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 39.52,
+   "loudness_lufs": -19.9,
+   "true_peak_dbtp": -7.4,
+   "bytes_m4a": 482684,
+   "bytes_mp3": 474906
+  },
+  {
+   "id": "once-upon-a-time-loop",
+   "title": "Once Upon a Time (loop)",
+   "author": "TAD",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "credit_required": false,
+   "attribution": "\"Once Upon a Time (loop)\" by TAD (CC0 1.0, no credit required)",
+   "source_url": "https://opengameart.org/content/once-upon-a-time-loop",
+   "file": "music/space/once-upon-a-time-loop",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 57.652,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -3.1,
+   "bytes_m4a": 704528,
+   "bytes_mp3": 692453
+  },
+  {
+   "id": "sparkling-cosmic-dust",
+   "title": "Sparkling Cosmic Dust",
+   "author": "Zane Little Music",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "credit_required": false,
+   "attribution": "\"Sparkling Cosmic Dust\" by Zane Little Music (CC0 1.0, no credit required)",
+   "source_url": "https://opengameart.org/content/sparkling-cosmic-dust",
+   "file": "music/space/sparkling-cosmic-dust",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 84.01,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -5.3,
+   "bytes_m4a": 1024715,
+   "bytes_mp3": 1009058
+  }
+ ]
+}

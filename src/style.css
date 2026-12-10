@@ -408,7 +408,7 @@ button.big.tb.hero{grid-column:1/-1;justify-self:center;min-height:84px;font-siz
 /* ---------- effects control (menu) ---------- */
 #fxRow{margin-top:14px}
 /* ---------- Music / Sounds on-off (menu), same look as the effects control ---------- */
-#audioRow{margin-top:14px;display:flex;flex-wrap:wrap;gap:0 22px;align-items:flex-start;justify-content:center;text-align:center}
+#audioRow{margin-top:14px;display:flex;flex-wrap:wrap;gap:0 14px;align-items:flex-start;justify-content:center;text-align:center}
 #audioRow .audcol{display:flex;flex-direction:column;align-items:center}
 #audioRow .segbtn{font-size:clamp(14px,2vw,18px);padding:8px 16px;min-height:46px}
 #audioRow .fxnote{flex-basis:100%;margin-top:0}
@@ -544,3 +544,33 @@ html.off button.big:not(:active){box-shadow:0 0 0 var(--olw) var(--ol),0 6px 0 v
   .tray .who{align-self:start;margin-top:0}
   .tray .who.av{width:calc(var(--cap,30px) * 1.3);height:calc(var(--cap,30px) * 1.3);margin-top:0}
 }
+
+/* ---------- Music / Sound effects volume sliders (menu): big candy thumb, tall touch area ---------- */
+#audioRow .audcol{min-width:0;flex:1 1 240px;max-width:330px}
+.vol{display:flex;align-items:center;gap:6px;width:100%;margin-top:6px;min-height:64px;cursor:pointer}
+.vol .vic{flex:none;width:34px;font-size:26px;line-height:1;text-align:center}
+.vol .vpc{flex:none;width:54px;font-family:var(--font);font-weight:700;font-size:17px;color:var(--ol);text-align:right;font-variant-numeric:tabular-nums}
+input.vsl{--p:100%;-webkit-appearance:none;appearance:none;flex:1 1 auto;min-width:0;width:100%;height:64px;margin:0;padding:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+input.vsl:focus{outline:none}
+input.vsl:focus-visible{outline:3px solid var(--ol);outline-offset:2px;border-radius:999px}
+input.vsl::-webkit-slider-runnable-track{height:26px;border-radius:999px;border:3px solid var(--ol);box-sizing:border-box;background:linear-gradient(90deg,#ff8ec2,#ff4397 var(--p),#fff var(--p));box-shadow:0 3px 0 var(--ol),inset 0 2px 0 #ffffff80}
+input.vsl::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:52px;height:52px;margin-top:-16px;border-radius:50%;border:4px solid var(--ol);box-sizing:border-box;background:radial-gradient(circle at 34% 28%,#fff 0 14%,#ffe27a 16%,#ffc21f 70%,#f09a00);box-shadow:0 4px 0 var(--ol),0 8px 10px #24104a40}
+input.vsl:active::-webkit-slider-thumb{transform:scale(1.08)}
+input.vsl::-moz-range-track{height:20px;border-radius:999px;border:3px solid var(--ol);background:#fff}
+input.vsl::-moz-range-progress{height:20px;border-radius:999px;background:linear-gradient(90deg,#ff8ec2,#ff4397)}
+input.vsl::-moz-range-thumb{width:46px;height:46px;border-radius:50%;border:4px solid var(--ol);background:radial-gradient(circle at 34% 28%,#fff 0 14%,#ffe27a 16%,#ffc21f 70%,#f09a00);box-shadow:0 4px 0 var(--ol)}
+@media (max-width:480px){.vol{min-height:60px}.vol .vic{width:28px;font-size:22px}.vol .vpc{width:46px;font-size:15px}input.vsl{height:60px}}
+#credRow{margin-top:12px}
+#credRow .segbtn{font-size:clamp(14px,2vw,18px);min-height:46px;padding:8px 20px}
+
+/* ---------- Credits screen ---------- */
+#credits .card{max-width:640px;text-align:left}
+#credits .card h2{text-align:center}
+.credbody{margin:4px 2px 4px}
+.credbody .crh{font-family:var(--font);font-weight:700;font-size:clamp(16px,2.2vw,20px);color:var(--ol);margin:16px 4px 4px;text-align:center}
+.crt{background:#fff;border:3px solid var(--ol);border-radius:18px;padding:9px 14px;margin:9px 0;font-size:clamp(14px,1.9vw,17px);line-height:1.35;color:var(--ink);box-shadow:0 3px 0 var(--ol)}
+.crt .crline{overflow-wrap:anywhere}
+.crt.by .crline:first-child{font-weight:700}
+.crt .crl{color:#7a2fd0;font-weight:700;text-decoration:underline}
+.crt .crw{margin-top:3px;font-size:.82em;color:var(--ol);opacity:.75}
+.crfoot,.crerr{margin:14px 4px 4px;font-size:13px;color:var(--ol);opacity:.8;text-align:center}

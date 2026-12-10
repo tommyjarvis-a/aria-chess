@@ -1,0 +1,77 @@
+{
+ "world": "forest",
+ "world_name": "Enchanted Forest",
+ "version": 1,
+ "playback": {
+  "mode": "rotation",
+  "start": "random",
+  "advance": "the next track starts about 1.5 s before the current one ends (during its baked-in fade-out), in list order, wrapping round",
+  "note": "Tracks are separate songs with a 0.5 s fade-in and a 1.5 s fade-out; do not use loop points.",
+  "volume": 0.7
+ },
+ "base_path": "assets/audio/",
+ "swap_note": "To replace a track: put the new <id>.m4a and <id>.mp3 in music/<world>/ (or change \"file\") and edit that track entry. No code change needed.",
+ "tracks": [
+  {
+   "id": "meadow-thoughts",
+   "title": "Meadow Thoughts",
+   "author": "Écrivain",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "credit_required": false,
+   "attribution": "\"Meadow Thoughts\" by Écrivain (CC0 1.0, no credit required)",
+   "source_url": "https://opengameart.org/content/meadow-thoughts",
+   "file": "music/forest/meadow-thoughts",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 149.744,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -5.2,
+   "bytes_m4a": 1826592,
+   "bytes_mp3": 1797746
+  },
+  {
+   "id": "forest-exploration-loop",
+   "title": "Forest Exploration (loop)",
+   "author": "Tsorthan Grove",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "credit_required": false,
+   "attribution": "\"Forest Exploration (loop)\" by Tsorthan Grove (CC0 1.0, no credit required)",
+   "source_url": "https://opengameart.org/content/forest-exploration",
+   "file": "music/forest/forest-exploration-loop",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 85.33,
+   "loudness_lufs": -19.9,
+   "true_peak_dbtp": -4.6,
+   "bytes_m4a": 1050490,
+   "bytes_mp3": 1024731
+  },
+  {
+   "id": "enchanted-valley",
+   "title": "Enchanted Valley",
+   "author": "Kevin MacLeod",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "credit_required": true,
+   "attribution": "\"Enchanted Valley\" by Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/",
+   "source_url": "https://incompetech.com/music/royalty-free/music.html",
+   "file": "music/forest/enchanted-valley",
+   "formats": [
+    "m4a",
+    "mp3"
+   ],
+   "duration_s": 188.695,
+   "loudness_lufs": -20.0,
+   "true_peak_dbtp": -2.6,
+   "bytes_m4a": 2301971,
+   "bytes_mp3": 2265129,
+   "isrc": "USUAN1200093"
+  }
+ ]
+}

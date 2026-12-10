@@ -25,7 +25,7 @@
 
   const humanTurn = () => mode === 'two' || state.turn === side;
   const botColor = () => (side === 'w' ? 'b' : 'w');
-  const modalOpen = () => !$('themesModal').classList.contains('hidden') || !$('win').classList.contains('hidden');
+  const modalOpen = () => !$('themesModal').classList.contains('hidden') || !$('win').classList.contains('hidden') || !$('credits').classList.contains('hidden');
   const interactive = () => !busy && !thinking && !pendingPromo && !menuOpen && !titleOpen && !modalOpen() && status.status === 'playing' && humanTurn();
   function computeStatus(st, ks) {
     let s = Chess.gameStatus(st || state); ks = ks || keys;
@@ -504,7 +504,46 @@
   function syncAudio() {
     [['musicSeg', AriaAudio.musicOn()], ['soundsSeg', AriaAudio.soundsOn()]].forEach((p) => document.querySelectorAll('#' + p[0] + ' .segbtn').forEach((b) => { const on = (b.dataset.v === 'on') === p[1]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }));
     $('audNote').textContent = AriaSfx.muted ? 'The speaker button is muting everything.' : '';
+    syncVol();
   }
+  // Music / Sound effects volume sliders (0-100, saved; they move the Web Audio gain live). 100 is the original level.
+  function paintVol(id, v) { const e = $(id); e.value = v; e.style.setProperty('--p', v + '%'); $(id + 'Pc').textContent = v + '%'; e.setAttribute('aria-valuetext', v + ' percent'); }
+  function syncVol() { paintVol('musicVol', Math.round(AriaAudio.musicVolume() * 100)); paintVol('soundsVol', Math.round(AriaAudio.soundsVolume() * 100)); }
+  $('musicVol').addEventListener('input', (e) => { const v = +e.target.value; AriaAudio.setMusicVolume(v / 100); paintVol('musicVol', v); });
+  $('soundsVol').addEventListener('input', (e) => { const v = +e.target.value; AriaAudio.setSoundsVolume(v / 100); paintVol('soundsVol', v); });
+  $('soundsVol').addEventListener('change', () => AriaSfx.select());      // let go of the slider: hear how loud the effects are now
+  // Credits: built from the per-world music manifests (assets/audio/music/<world>.json), so swapping a track updates the screen too
+  const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
+  function renderCredits(data) {
+    const body = $('creditsBody'); body.textContent = '';
+    const by = [], cc0 = [];
+    data.forEach((w) => { const wn = w.name || (THEMES[w.world] && THEMES[w.world].name) || w.world; if (!w.tracks) { body.appendChild(el('div', 'crerr', wn + ': the credits could not be loaded.')); return; } w.tracks.forEach((t) => (t.credit_required ? by : cc0).push({ t: t, world: wn, id: w.world })); });
+    if (by.length) {
+      body.appendChild(el('h3', 'crh', 'Needs a credit (Creative Commons Attribution 4.0)'));
+      by.forEach((x) => {
+        const box = el('div', 'crt by'); box.dataset.world = x.id; box.dataset.track = x.t.id;
+        String(x.t.attribution || '').split('\n').forEach((line) => {
+          if (/^https?:\/\//.test(line)) { const a = el('a', 'crl', line); a.href = line; a.target = '_blank'; a.rel = 'noopener noreferrer'; box.appendChild(el('div', 'crline')).appendChild(a); }
+          else box.appendChild(el('div', 'crline', line));
+        });
+        body.appendChild(box);
+      });
+    }
+    if (cc0.length) {
+      body.appendChild(el('h3', 'crh', 'Free music (CC0, public domain)'));
+      cc0.forEach((x) => { const box = el('div', 'crt zero'); box.dataset.world = x.id; box.dataset.track = x.t.id; box.appendChild(el('div', 'crline', x.t.title + ' by ' + x.t.author)); box.appendChild(el('div', 'crw', x.world)); body.appendChild(box); });
+    }
+    body.appendChild(el('div', 'crfoot', 'Sound effects and the title jingle were made for Aria Chess (CC0).'));
+  }
+  function openCredits() {
+    AriaSfx.menu_open(); const body = $('creditsBody'); body.textContent = 'Loading...';
+    $('credits').classList.remove('hidden'); body.scrollTop = 0; $('credits').querySelector('.card').scrollTop = 0;
+    AriaAudio.creditData(THEME_ORDER).then(renderCredits);
+  }
+  function closeCredits() { AriaSfx.menu_close(); $('credits').classList.add('hidden'); }
+  $('creditsBtn').addEventListener('click', openCredits);
+  $('creditsX').addEventListener('click', closeCredits);
+  $('creditsDone').addEventListener('click', closeCredits);
   document.querySelectorAll('#musicSeg .segbtn').forEach((b) => b.addEventListener('click', () => { AriaAudio.setMusicOn(b.dataset.v === 'on'); syncAudio(); }));
   document.querySelectorAll('#soundsSeg .segbtn').forEach((b) => b.addEventListener('click', () => { AriaAudio.setSoundsOn(b.dataset.v === 'on'); syncAudio(); }));
   AriaLite.onChange(() => { syncFx(); if (titleOpen) AriaTitleFx.start(themeId); });
@@ -555,7 +594,7 @@
   $('winLook').addEventListener('click', () => { hideWin(); renderAll(); });
   $('muteBtn').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); syncAudio(); });
   // the button pip plays for every button except the ones that make a sound of their own
-  const OWN_SOUND = '#menuBtn,#newGame,#closeMenu,#menuX,#themeBtn,#themeDone,#themeX,#tThemes,#tBot,#tTwo,#tKeep,#undoBtn,#homeBtn,#winAgain,.tcard,#tDress,#avX,#avDone,#avPrev,#avNext,#avDress,.avitem,#avFriends';
+  const OWN_SOUND = '#menuBtn,#newGame,#closeMenu,#menuX,#themeBtn,#themeDone,#themeX,#tThemes,#tBot,#tTwo,#tKeep,#undoBtn,#homeBtn,#winAgain,.tcard,#tDress,#avX,#avDone,#avPrev,#avNext,#avDress,.avitem,#avFriends,#creditsBtn,#creditsX,#creditsDone';
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && !b.matches(OWN_SOUND)) AriaSfx.button(); }, true);
 
   // ================= themes =================
