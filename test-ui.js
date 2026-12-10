@@ -1237,6 +1237,8 @@ async function mouseDrag(page,from,to,mid){
       let a=aud(); const sfxN=a.filter(u=>/^sfx\//.test(u)).length, mus=a.filter(u=>/^music\//.test(u));
       ok('lazy: after launch the network saw '+a.length+' audio requests = 15 effects + title jingle + candy manifest + exactly one candy song',a.length===18&&sfxN===15&&mus.length===3&&mus.includes('music/title.m4a')&&mus.includes('music/candy.json')&&mus.filter(u=>/^music\/candy\/.*\.m4a$/.test(u)).length===1,a);
       ok('lazy: no other world\'s manifest or song was requested, and no old loop',!a.some(u=>/music\/(forest|sea|space|meadow)/.test(u))&&!a.some(u=>/music\/candy\.(m4a|mp3)/.test(u)));
+      { await page.evaluate(()=>{Math.random=function(){return 0.99;};}); const before=aud().length; await page.mouse.click(4,4); await page.keyboard.press('Shift'); await page.click('#tThemes'); await sleep(500); await page.click('#themeX').catch(()=>{}); await sleep(300);
+        ok('lazy: taps and opening the worlds screen while a song plays request nothing more (no second random pick of a world that is already playing)',aud().length===before,aud().slice(before)); }
       await page.click('#tThemes'); await page.click('.tcard[data-theme="forest"]'); await page.click('#themeDone'); await waitTrack(page,'forest'); await sleep(900);
       a=aud(); const fo=a.filter(u=>/^music\/forest/.test(u));
       ok('lazy: after switching to Forest, +2 requests only (forest manifest + one forest song); still one candy song and nothing from sea/space/meadow',a.length===20&&fo.length===2&&fo.includes('music/forest.json')&&a.filter(u=>/^music\/candy\//.test(u)).length===1&&!a.some(u=>/music\/(sea|space|meadow)/.test(u)),a.slice(18));

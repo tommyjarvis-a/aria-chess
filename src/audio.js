@@ -104,6 +104,7 @@ const AriaAudio = (function () {
   // choose (once per visit to a world) which song starts, and fetch just that one, so it can start right after the title jingle
   function prefetchWorld(th) {
     Object.keys(plans).forEach((k) => { if (k !== th && !(cur && cur.theme === k)) { dropWorld(k); delete plans[k]; } });
+    if (cur && cur.theme === th) return;                       // already playing this world: the rotation loads its own next song, nothing more to plan
     const plan = plans[th] || (plans[th] = { start: null });
     loadManifest(th).then((tr) => { if (!tr || plans[th] !== plan) return; if (plan.start == null) plan.start = pick(tr.length); loadTrack(th, tr[plan.start]); });
   }
@@ -198,7 +199,7 @@ const AriaAudio = (function () {
     loadManifest(th).then((tracks) => {
       if (stale(tok, th)) return;
       if (!tracks) { playFallback(th, fade, tok); return; }
-      const plan = plans[th]; delete plans[th];
+      const plan = plans[th];
       tryTrack(th, tracks, plan && plan.start != null && plan.start < tracks.length ? plan.start : pick(tracks.length), 0, fade, tok);
     });
   }
@@ -207,6 +208,7 @@ const AriaAudio = (function () {
     loadTrack(th, tracks[i]).then((b) => {
       if (stale(tok, th)) return;
       if (!b) { tryTrack(th, tracks, (i + 1) % tracks.length, tried + 1, fade, tok); return; }
+      delete plans[th];                                       // this visit's random start is used up; the next visit to the world picks again
       begin('track', trackKey(th, tracks[i]), b, { fade: fade, vol: tracks[i].vol, theme: th, rec: { tracks: tracks, i: i, trackId: tracks[i].id } });
     });
   }
