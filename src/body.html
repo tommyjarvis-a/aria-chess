@@ -1,0 +1,60 @@
+<div class="sky" id="sky" aria-hidden="true"></div>
+<div class="app" id="app">
+  <header class="topbar" id="topbar">
+    <button class="ibtn" id="menuBtn" aria-label="Menu">&#9776;</button>
+    <div id="status" class="status w" aria-live="polite"><div class="chip"></div><div class="stxt"><div id="turnText">White's turn</div><div id="msg" class="msg note">Tap a piece!</div></div></div>
+    <button class="ibtn" id="themeBtn" aria-label="Change theme">&#127912;</button>
+    <button class="ibtn" id="muteBtn" aria-label="Sound on/off" aria-pressed="false">&#128266;</button>
+  </header>
+  <div class="mid" id="mid">
+    <div class="tray top" id="trayTop"></div>
+    <div class="stage" id="stage"><div class="boardwrap" id="boardwrap"><div id="board" role="grid" aria-label="Chess board"></div></div></div>
+    <div class="tray bottom" id="trayBottom"></div>
+  </div>
+  <footer class="botbar" id="botbar">
+    <button class="big" id="undoBtn">&#8630; Undo</button>
+    <button class="big alt" id="newGame">&#127775; New Game</button>
+  </footer>
+</div>
+
+<div id="menu" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="card">
+    <h1 class="banner" style="margin-top:0"><span class="s">&#10022;</span> Aria Chess <span class="s" style="animation-delay:-1.3s">&#10022;</span></h1>
+    <div id="resume" class="hidden">
+      <h2>Welcome back! &#128075;</h2>
+      <div id="resumeInfo" class="lbl" style="margin-top:0"></div>
+      <div class="row"><button class="big" id="keepBtn">&#9654; Keep playing</button><button class="big alt" id="freshBtn">&#10024; New game</button></div>
+    </div>
+    <div id="setup">
+      <div class="seg" id="modeSeg"><button class="segbtn on" data-mode="bot">&#129302; Play vs Bot</button><button class="segbtn" data-mode="two">&#128109; Two Players</button></div>
+      <div id="botOpts">
+        <div class="lbl">I play:</div>
+        <div class="seg" id="sideSeg"><button class="segbtn on" data-side="w">&#9898; White</button><button class="segbtn" data-side="b">&#9899; Black</button></div>
+        <div class="lbl">Pick a bot to play:</div>
+        <div class="levels">
+          <button class="level easy" data-level="easy"><span class="em">&#128035;</span><b>Easy</b><small>Just for fun</small></button>
+          <button class="level medium" data-level="medium"><span class="em">&#129418;</span><b>Medium</b><small>A little tricky</small></button>
+          <button class="level hard" data-level="hard"><span class="em">&#129409;</span><b>Hard</b><small>Big brain!</small></button>
+        </div>
+      </div>
+      <div id="twoOpts" class="hidden">
+        <div class="lbl">Share the screen and take turns!</div>
+        <label class="switch"><input type="checkbox" id="flipChk"><span class="track"></span><span>Flip board each turn</span></label>
+        <div class="row"><button class="big" id="startTwo">&#9654; Start!</button></div>
+      </div>
+      <div class="row" id="backRow"><button class="big alt" id="closeMenu">&#8617; Back to game</button></div>
+    </div>
+  </div>
+</div>
+<div id="themesModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="card"><h2>&#127912; Pick a world!</h2><div class="themes" id="themeGrid"></div><div class="row"><button class="big" id="themeDone">&#10003; Done</button></div></div>
+</div>
+<div id="promo" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="card"><h2>&#127881; Your pawn made it! Pick a new piece:</h2><div class="choices" id="promoChoices"></div></div>
+</div>
+<div id="win" class="modal hidden" role="dialog" aria-modal="true" style="background:#2a1a4a55">
+  <div class="card"><div class="winEm" id="winEm">&#127881;</div><h2 id="winTitle">Checkmate!</h2><div class="lbl" id="winText" style="margin-top:0"></div>
+    <div class="row"><button class="big" id="winAgain">&#127775; Play again</button><button class="big alt" id="winLook">&#128064; Look at the board</button></div></div>
+</div>
+<div id="confetti" aria-hidden="true"></div>
+<div id="fxlayer" aria-hidden="true"></div>

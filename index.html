@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aria Chess">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#dcd6ff">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" href="assets/apple-touch-icon.png">
+<title>Aria Chess</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{
+  font-family:ui-rounded,"SF Pro Rounded","Nunito","Quicksand","Varela Round","Comic Sans MS","Trebuchet MS",system-ui,sans-serif;
+  color:var(--ink);background:var(--bg);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  position:fixed;inset:0;width:100%;
+}
+button{font:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img,svg{-webkit-user-drag:none;user-select:none}
+/* ---------- themed backdrop ---------- */
+.sky{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.sky .scene{position:absolute;left:0;bottom:0;width:100%;height:58%}
+.sky .cloud{position:absolute;left:-220px;width:130px;height:42px;background:var(--cloud,#fff);border-radius:42px;opacity:.9;filter:drop-shadow(0 6px 0 #ffffff55);animation:drift 80s linear infinite}
+.sky .cloud::before,.sky .cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
+.sky .cloud::before{width:56px;height:56px;left:18px;top:-26px}
+.sky .cloud::after{width:70px;height:70px;left:56px;top:-36px}
+@keyframes drift{to{transform:translateX(calc(100vw + 460px))}}
+.sky .star{position:absolute;background:var(--c,#fff);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation:twinkle 3.2s ease-in-out infinite;filter:drop-shadow(0 0 4px #fff)}
+@keyframes twinkle{0%,100%{opacity:.35;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(18deg)}}
+.sky .hills{position:absolute;left:0;right:0;bottom:0;height:24vh;min-height:110px}
+.sky .hills::before,.sky .hills::after{content:"";position:absolute;bottom:-30%;border-radius:50%}
+.sky .hills::before{left:-25%;width:85%;height:100%;background:linear-gradient(#c9f0d3,#aee6c3)}
+.sky .hills::after{right:-25%;width:90%;height:90%;background:linear-gradient(#d8f5c8,#bfeab0)}
+.sky .bubble{position:absolute;bottom:-40px;border-radius:50%;border:2px solid #ffffffcc;background:radial-gradient(circle at 30% 30%,#ffffffcc,#ffffff22 60%);animation:rise 9s linear infinite}
+@keyframes rise{to{transform:translateY(-115vh) translateX(var(--dx,20px))}}
+.sky .ff{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff7a8;box-shadow:0 0 10px 4px #ffe96688,0 0 22px 8px #ffe96644;animation:ffloat 7s ease-in-out infinite,ffblink 2.6s ease-in-out infinite}
+@keyframes ffloat{50%{transform:translate(var(--dx,30px),var(--dy,-24px))}}
+@keyframes ffblink{0%,100%{opacity:.25}50%{opacity:1}}
+.sky .sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(5deg)}}
+.sky .fish{position:absolute;left:-90px;animation:swim 26s linear infinite}
+@keyframes swim{to{transform:translateX(calc(100vw + 200px))}}
+.sky .shoot{position:absolute;width:120px;height:3px;background:linear-gradient(90deg,transparent,#fff);border-radius:3px;opacity:0;transform:rotate(25deg);animation:shoot 8s linear infinite}
+@keyframes shoot{0%{opacity:0;transform:translate(0,0) rotate(25deg)}3%{opacity:1}12%{opacity:0;transform:translate(260px,120px) rotate(25deg)}100%{opacity:0}}
+.sky .ray{position:absolute;top:-10%;width:12vw;height:90%;background:linear-gradient(#ffffff55,transparent);transform-origin:50% 0;animation:rayp 6s ease-in-out infinite}
+@keyframes rayp{50%{opacity:.4}}
+.sky .bfly{position:absolute;animation:flutter 16s ease-in-out infinite}
+.sky .bfly svg{animation:flap .35s ease-in-out infinite alternate}
+@keyframes flutter{0%,100%{transform:translate(0,0)}25%{transform:translate(60px,-30px)}50%{transform:translate(120px,10px)}75%{transform:translate(50px,40px)}}
+@keyframes flap{to{transform:scaleX(.45)}}
+.sky .bob{animation:bobby 5s ease-in-out infinite}
+@keyframes bobby{50%{transform:translateY(-8px)}}
+.sky.artbg{background:var(--bgp) center/cover no-repeat}
+@media (orientation:landscape){.sky.artbg{background-image:var(--bgl)}}
+/* ---------- layout ---------- */
+.app{position:fixed;inset:0;z-index:1;
+  padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:6px;justify-items:center;align-items:center}
+.topbar{grid-row:1;display:flex;align-items:center;gap:8px;width:var(--bw,100%)}
+.mid{grid-row:2;width:100%;height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.botbar{grid-row:3}
+.stage{width:100%;flex:1 1 auto;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+.botbar{display:flex;gap:10px;justify-content:center;width:var(--bw,100%)}
+.tray{display:flex;align-items:center;gap:8px;width:var(--bw,100%);min-height:calc(var(--cap,30px) + 10px);padding:3px 10px;border-radius:999px;background:var(--tray,#ffffff88);box-shadow:inset 0 2px 4px #0000001a}
+.tray .who{flex:none;width:calc(var(--cap,30px)*.6);height:calc(var(--cap,30px)*.6);border-radius:50%;border:3px solid #c98f1f;background:radial-gradient(circle at 35% 30%,#fff,#ffe9a8)}
+.tray.bk .who{border-color:#2b2738;background:radial-gradient(circle at 35% 30%,#a9a3c4,#4e4964)}
+.tray .caps{display:flex;align-items:center;flex:1;min-width:0;padding-left:calc(var(--cap,30px)*.3)}
+.tray .cap{flex:none;width:var(--cap,30px);height:var(--cap,30px);margin-left:calc(var(--cap,30px)*-.28);animation:popin .25s ease-out}
+.tray .cap svg,.tray .cap img{width:100%;height:100%;display:block}
+.tray .adv{flex:none;font-weight:900;font-size:calc(var(--cap,30px)*.6);color:var(--ink);background:#ffffffcc;border-radius:999px;padding:0 10px}
+.tray .none{opacity:.55;font-weight:700;font-size:calc(var(--cap,30px)*.45)}
+@keyframes popin{from{transform:scale(.2);opacity:0}}
+.ibtn{flex:none;width:54px;height:54px;border-radius:50%;border:0;font-size:26px;line-height:1;color:#fff;cursor:pointer;
+  background:linear-gradient(var(--b1),var(--b2));box-shadow:0 4px 0 var(--bedge),0 8px 12px #0003,inset 0 3px 0 #ffffff55;display:flex;align-items:center;justify-content:center}
+.ibtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--bedge),inset 0 3px 0 #ffffff55}
+.ibtn.muted{background:linear-gradient(#b9b9c9,#8d8da3);box-shadow:0 4px 0 #6d6d80,0 8px 12px #0003,inset 0 3px 0 #ffffff55}
+.status{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:54px;background:var(--pill);border-radius:999px;padding:4px 16px 4px 8px;box-shadow:0 4px 0 var(--pill-edge),0 8px 14px #0002}
+.status .chip{flex:none;width:34px;height:34px;border-radius:50%;border:3px solid #c98f1f;background:radial-gradient(circle at 35% 30%,#fff,#ffe9a8);box-shadow:0 2px 0 #e7c76a}
+.status.b .chip{border-color:#2b2738;background:radial-gradient(circle at 35% 30%,#a9a3c4,#4e4964);box-shadow:0 2px 0 #9ea8b8}
+.status .stxt{min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.15}
+#turnText{font-weight:900;font-size:clamp(17px,2.4vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg{font-weight:800;font-size:clamp(13px,1.8vw,17px);border-radius:12px;color:#6d4f94}
+.msg.check{color:#c0264f} .msg.over{color:#8a5a00}
+.status.alert{background:#ffe0e8;box-shadow:0 4px 0 #ffb3c6,0 8px 14px #0002}
+.status.done{background:linear-gradient(#fff6c2,#ffe27a);box-shadow:0 4px 0 #e9bd2a,0 8px 14px #0002}
+.dots i{display:inline-block;width:.5em;height:.5em;margin:0 .1em;border-radius:50%;background:currentColor;animation:bounce .9s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-.5em);opacity:1}}
+.status.think .chip{animation:wob 1s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(14deg) scale(1.1)}}
+/* ---------- board ---------- */
+.boardwrap{flex:none;padding:var(--frame,6px);border-radius:20px;position:relative;background:var(--frame-bg);box-shadow:var(--frame-shadow)}
+#board{--bs:min(92vw,60vh);width:var(--bs);height:var(--bs);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:13px;overflow:hidden;position:relative;touch-action:none;
+  box-shadow:0 0 0 3px var(--sq-edge),inset 0 0 14px #0003;-webkit-touch-callout:none}
+.sq{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;touch-action:none}
+.sq.light{background:var(--light)} .sq.dark{background:var(--dark)}
+.sq.last::before{content:"";position:absolute;inset:0;background:var(--last);opacity:.62}
+.sq.sel{background:var(--sel)!important;animation:glow 1.4s ease-in-out infinite;z-index:4}
+@keyframes glow{0%,100%{box-shadow:inset 0 0 0 4px var(--selring),0 0 10px 2px var(--selglow)}50%{box-shadow:inset 0 0 0 4px var(--selring),0 0 22px 7px var(--selglow)}}
+.sq.sel .piece{animation:hop 1s ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-4%) scale(1.04)}}
+.sq.incheck::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#ff3d68 0%,#ff5d7aaa 45%,transparent 78%);animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+.sq.drophover::after{content:"";position:absolute;inset:0;background:#ffffff66;box-shadow:inset 0 0 0 4px #fff;z-index:5;pointer-events:none}
+.sq .coord{position:absolute;font-size:clamp(9px,1.25vw,13px);font-weight:800;color:var(--coord);opacity:.7;pointer-events:none;line-height:1;z-index:1}
+.sq .coord.f{right:4px;bottom:3px} .sq .coord.r{left:6px;top:5px}
+.piece{position:relative;z-index:2;width:95%;height:95%;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.piece::before{content:"";position:absolute;left:18%;right:18%;bottom:3%;height:9%;border-radius:50%;background:radial-gradient(#3a2a5a77,transparent 70%)}
+.piece svg,.piece img{position:relative;width:100%;height:100%;display:block;filter:drop-shadow(0 3px 2px #3a2a5a55);image-rendering:auto}
+.piece.ghost{opacity:.28;filter:grayscale(.7)}
+.piece.ghost::before{display:none}
+.dot{position:absolute;z-index:6;width:30%;height:30%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,var(--dot) 60%);box-shadow:0 0 0 3px var(--dotglow),0 0 12px 3px var(--dotglow);pointer-events:none;animation:dotpulse 1.2s ease-in-out infinite}
+@keyframes dotpulse{0%,100%{transform:scale(.8);opacity:.8}50%{transform:scale(1.15);opacity:1}}
+.ring{position:absolute;z-index:6;inset:2%;border-radius:50%;border:max(5px,.8vmin) solid var(--ring);box-shadow:0 0 16px 3px var(--ringglow),inset 0 0 14px 2px var(--ringglow);pointer-events:none;animation:ringpulse 1.2s ease-in-out infinite}
+@keyframes ringpulse{0%,100%{transform:scale(.95);opacity:.85}50%{transform:scale(1.03);opacity:1}}
+.drag-piece{position:fixed;left:0;top:0;z-index:120;pointer-events:none;display:flex;align-items:center;justify-content:center;will-change:transform}
+.drag-piece svg,.drag-piece img{width:100%;height:100%;display:block;filter:drop-shadow(0 16px 10px #2a1a4a77) drop-shadow(0 0 14px #fff8)}
+@media (hover:hover) and (pointer:fine){
+  .sq.mine{cursor:grab} .sq.mine:hover{box-shadow:inset 0 0 0 3px #ffffffcc,inset 0 0 18px 4px #ffffff88}
+  .sq.target{cursor:pointer} .sq.target:hover{filter:brightness(1.08);box-shadow:inset 0 0 0 4px var(--ring)}
+  .ibtn:hover,.choice:hover,.level:hover,.segbtn:hover{filter:brightness(1.07)}
+  button.big:hover{filter:brightness(1.07)}
+}
+body.dragging,body.dragging *{cursor:grabbing!important}
+/* ---------- buttons, modals ---------- */
+button.big{font-weight:900;font-size:clamp(18px,2.4vw,24px);color:#fff;text-shadow:0 2px 0 #00000026;background:linear-gradient(var(--b1),var(--b2));border:0;border-radius:999px;padding:12px 28px;min-height:54px;min-width:48px;box-shadow:0 5px 0 var(--bedge),0 10px 16px #0003,inset 0 3px 0 #ffffff55;cursor:pointer}
+button.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--bedge),inset 0 3px 0 #ffffff55}
+button.big.alt{background:linear-gradient(var(--a1),var(--a2));box-shadow:0 5px 0 var(--aedge),0 10px 16px #0003,inset 0 3px 0 #ffffff66}
+button.big:disabled{opacity:.45;filter:grayscale(.5);pointer-events:none}
+.modal{position:fixed;inset:0;background:#2a1a4a88;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:50;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.modal.hidden,.hidden{display:none!important}
+.card{background:var(--card);border:3px solid var(--card-edge);border-radius:30px;padding:20px 18px 22px;box-shadow:0 8px 0 var(--card-edge),0 20px 40px #0004;max-width:600px;width:100%;max-height:100%;overflow:auto;text-align:center;animation:pop .25s ease-out;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.card h2{margin:0 0 12px;font-size:clamp(20px,3vw,30px);color:var(--accent)}
+.banner{position:relative;display:inline-block;margin:6px 26px 14px;padding:4px 30px 6px;font-size:clamp(28px,5vw,44px);font-weight:900;letter-spacing:1px;color:#fff;
+  background:linear-gradient(180deg,var(--ban1),var(--ban2));border-radius:18px;text-shadow:0 3px 0 var(--banedge),0 0 14px #ffffff88;box-shadow:0 5px 0 var(--banedge),0 12px 20px #0003,inset 0 3px 0 #ffffff66;isolation:isolate;white-space:nowrap}
+.banner::before,.banner::after{content:"";position:absolute;top:12px;bottom:-8px;width:34px;background:var(--bantail);z-index:-1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,28% 50%)}
+.banner::before{left:-26px} .banner::after{right:-26px;transform:scaleX(-1)}
+.banner .s{display:inline-block;color:#ffe27a;animation:twinkle 2.6s ease-in-out infinite;text-shadow:0 2px 0 #c9972b}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.lbl{font-weight:900;font-size:clamp(16px,2.2vw,20px);margin:14px 0 8px;color:var(--accent)}
+.seg{display:inline-flex;background:#0000000f;border-radius:999px;padding:5px;gap:4px}
+.segbtn{border:0;border-radius:999px;background:transparent;color:var(--ink);font-weight:900;font-size:clamp(16px,2.2vw,21px);padding:10px 18px;min-height:52px;cursor:pointer}
+.segbtn.on{background:linear-gradient(var(--b1),var(--b2));color:#fff;box-shadow:0 3px 0 var(--bedge),inset 0 2px 0 #ffffff55;text-shadow:0 2px 0 #0002}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.level{border:3px solid var(--card-edge);border-radius:24px;background:#fff;color:var(--ink);cursor:pointer;padding:10px 4px 12px;min-height:128px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 5px 0 var(--card-edge);font-weight:800}
+.level:active{transform:translateY(4px);box-shadow:0 1px 0 var(--card-edge)}
+.level .em{font-size:clamp(36px,6vw,54px);line-height:1.1}
+.level b{font-size:clamp(20px,3vw,28px)} .level small{font-size:clamp(12px,1.6vw,15px);opacity:.7}
+.level.easy{background:linear-gradient(#f0ffe6,#c9f2b6)} .level.medium{background:linear-gradient(#fff7e0,#ffe0a0)} .level.hard{background:linear-gradient(#ffe8f1,#ffb8d2)}
+.switch{display:inline-flex;align-items:center;gap:12px;font-weight:900;font-size:clamp(17px,2.4vw,22px);cursor:pointer;min-height:54px}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .track{width:72px;height:40px;border-radius:999px;background:#c9c3d6;position:relative;transition:background .2s;box-shadow:inset 0 2px 4px #0003;flex:none}
+.switch .track::after{content:"";position:absolute;left:4px;top:4px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0004;transition:transform .2s}
+.switch input:checked+.track{background:linear-gradient(var(--b1),var(--b2))}
+.switch input:checked+.track::after{transform:translateX(32px)}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.choice{font-weight:800;color:var(--ink);background:linear-gradient(#fff,#fdf0ff);border:3px solid var(--card-edge);border-radius:22px;padding:6px 2px 8px;cursor:pointer;min-height:100px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 4px 0 var(--card-edge)}
+.choice:active{background:#ffe9a8;transform:translateY(3px);box-shadow:none}
+.choice .pic{width:100%;aspect-ratio:1;max-width:96px}
+.choice svg,.choice img{width:100%;height:100%;filter:drop-shadow(0 3px 2px #3a2a5a44)}
+.choice span{font-size:clamp(13px,2vw,18px)}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tcard{border:4px solid transparent;border-radius:22px;background:#fff;padding:6px 6px 10px;cursor:pointer;color:var(--ink);font-weight:900;font-size:clamp(14px,2vw,18px);box-shadow:0 4px 0 var(--card-edge);min-height:48px}
+.tcard.on{border-color:var(--accent);transform:scale(1.03)}
+.tcard:active{transform:translateY(3px)}
+.thumb{height:104px;border-radius:16px;margin-bottom:6px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);width:112px;height:84px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 3px var(--sq-edge,#fff8),0 4px 8px #0004}
+.mini div{position:relative}.mini div svg,.mini div img{position:absolute;inset:0;width:100%;height:100%}
+.winEm{font-size:64px;line-height:1.1}
+#fxlayer,#confetti{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+#confetti{z-index:60}
+#confetti i{position:absolute;top:-24px;width:11px;height:17px;border-radius:3px;will-change:transform}
+.poof{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--c,#fff);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 3px #fff)}
+.toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fffffff0;color:var(--ink);font-weight:800;padding:10px 20px;border-radius:999px;box-shadow:0 6px 20px #0004;z-index:80}
+/* ---------- painted-board themes (assets/themes/<slug>/board.png): the PNG is the board + frame; squares are transparent hit-areas laid exactly over the painted grid ---------- */
+body.artboard .boardwrap{padding:0;border-radius:0;background:var(--boardimg) var(--bgx,0) var(--bgy,0)/var(--bgs,100%) var(--bgs,100%) no-repeat;box-shadow:none;overflow:hidden;width:var(--aw);height:var(--aw);filter:drop-shadow(0 6px 8px #3a1f5a55)}
+body.artboard #board{position:absolute;left:var(--bx);top:var(--by);width:var(--bs);height:var(--bs);overflow:visible;border-radius:0;box-shadow:none}
+body.artboard .sq.light,body.artboard .sq.dark{background:transparent}
+body.artboard .sq.sel{background:#ffe27a99!important}
+body.artboard .sq.last::before{opacity:.5}
+body.artboard .sq .coord{display:none}
+.thumb img.tboard{height:100%;width:auto;display:block;filter:drop-shadow(0 3px 4px #0005)}
+/* ---------- piece fit: PNG art scaled so its visible (opaque) bounding box fills the square; see PIECE FIT in themes.js ---------- */
+.sq>.piece:has(>img.fit),.drag-piece:has(>img.fit){position:absolute;inset:0;width:auto;height:auto}
+.tray .cap,.choice .pic{position:relative;overflow:hidden}
+.drag-piece:has(>img.fit){display:block}
+img.fit{position:absolute;max-width:none;max-height:none;pointer-events:none}
+.sq>.cshadow{z-index:1;position:absolute;left:50%;bottom:1%;width:62%;height:11%;margin-left:-31%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at center,#2a1a4a80 0%,#2a1a4a55 45%,transparent 72%)}
+/* ---------- landscape: board left, slim panel right ---------- */
+@media (orientation:landscape){
+  .app{grid-template-columns:minmax(0,1fr) clamp(190px,21vw,250px);grid-template-rows:auto auto 1fr auto auto;column-gap:10px;align-content:stretch}
+  .mid{display:contents}
+  .stage{grid-column:1;grid-row:1/-1;height:100%}
+  .topbar{grid-column:2;grid-row:1;width:100%;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:8px}
+  .topbar .status{grid-column:1/-1;grid-row:1;width:100%;border-radius:26px}
+  .tray.top{grid-column:2;grid-row:2;width:100%} .tray.bottom{grid-column:2;grid-row:4;width:100%}
+  .botbar{grid-column:2;grid-row:5;width:100%;flex-direction:column}
+  .botbar button.big{width:100%}
+}
+@media (orientation:portrait) and (min-width:700px){ :root{--cap:38px} }
+@media (prefers-reduced-motion:reduce){ *{animation:none!important} }
+
+/* ---------- lighting: contact shadows, selection glow, board light + vignette, ambient shimmer, flashes ---------- */
+#fxcanvas{position:fixed;inset:0;pointer-events:none;z-index:68}
+.dshadow{position:fixed;left:0;top:0;z-index:110;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse at center,#2a1a4a80 0%,#2a1a4a4d 45%,transparent 72%)}
+.sq>.cshadow{transition:none}
+/* selection: warm glow / rim light around the selected piece's silhouette */
+.sq.sel .piece img,.sq.sel .piece svg{filter:drop-shadow(0 0 2px #fff6c8) drop-shadow(0 0 7px #ffd24a) drop-shadow(0 0 14px #ffb52ecc) drop-shadow(0 3px 2px #3a2a5a55)}
+/* board lighting overlays (sit above the painted squares, below the pieces) */
+#board>.fxlight{position:absolute;inset:0;pointer-events:none;z-index:0;border-radius:inherit}
+#board>.fxlight.base{background:radial-gradient(ellipse at 18% 10%,#ffffff59 0%,#ffffff26 26%,transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 58%,#2a1a4a2e 100%)}
+#board>.fxlight.ambient{mix-blend-mode:soft-light;opacity:.55;background-size:220% 220%;animation:shimmer 14s ease-in-out infinite alternate}
+body[data-theme=candy] #board>.fxlight.ambient{background-image:radial-gradient(ellipse at 30% 30%,#ffd1eccc 0%,transparent 45%),radial-gradient(ellipse at 70% 65%,#cfc2ffbb 0%,transparent 48%),radial-gradient(ellipse at 50% 90%,#fff0b8aa 0%,transparent 40%)}
+body[data-theme=forest] #board>.fxlight.ambient{background-image:repeating-linear-gradient(118deg,#fff7c266 0 6%,transparent 6% 15%,#fff3a044 15% 19%,transparent 19% 31%);mix-blend-mode:overlay;opacity:.5}
+body[data-theme=sea] #board>.fxlight.ambient{background-image:radial-gradient(ellipse 30% 18% at 25% 30%,#ffffffaa 0%,transparent 70%),radial-gradient(ellipse 26% 16% at 65% 55%,#d8fbffaa 0%,transparent 70%),radial-gradient(ellipse 34% 20% at 45% 85%,#ffffff88 0%,transparent 70%),radial-gradient(ellipse 22% 14% at 80% 15%,#c8f6ffaa 0%,transparent 70%);animation-duration:9s}
+body[data-theme=space] #board>.fxlight.ambient{background-image:radial-gradient(circle at 20% 25%,#ffffffcc 0 1.2%,transparent 2.4%),radial-gradient(circle at 72% 38%,#fff3b0cc 0 1%,transparent 2%),radial-gradient(circle at 45% 75%,#ffffffbb 0 1.4%,transparent 2.6%),radial-gradient(circle at 85% 80%,#c9d6ffcc 0 1%,transparent 2%),radial-gradient(ellipse at 50% 50%,#8f7bff33,transparent 70%);animation:twinkleGlow 5s ease-in-out infinite}
+body[data-theme=meadow] #board>.fxlight.ambient{background-image:linear-gradient(115deg,#ff9aa255,#ffd27a55 18%,#fff59a55 34%,#9be8a055 50%,#9ad4ff55 66%,#c9a8ff55 82%,#ff9cd655);mix-blend-mode:soft-light;opacity:.7}
+@keyframes shimmer{from{background-position:0% 0%}to{background-position:100% 100%}}
+@keyframes twinkleGlow{0%,100%{opacity:.35}50%{opacity:.75}}
+#lightflash{position:fixed;inset:0;pointer-events:none;z-index:66;opacity:0;background:radial-gradient(ellipse at 50% 45%,#fffbe0cc 0%,#fff3c066 35%,transparent 75%)}
+#lightflash.warm{background:radial-gradient(ellipse at 50% 45%,#fff4c8dd 0%,#ffd27a77 40%,transparent 78%)}
+#lightflash.alert{background:radial-gradient(ellipse at 50% 45%,#ffd6e0cc 0%,#ff7a9a55 40%,transparent 78%)}
+.sq:has(> .cshadow) > .piece::before{display:none}
+</style>
+</head>
+<body>
+<div class="sky" id="sky" aria-hidden="true"></div>
+<div class="app" id="app">
+  <header class="topbar" id="topbar">
+    <button class="ibtn" id="menuBtn" aria-label="Menu">&#9776;</button>
+    <div id="status" class="status w" aria-live="polite"><div class="chip"></div><div class="stxt"><div id="turnText">White's turn</div><div id="msg" class="msg note">Tap a piece!</div></div></div>
+    <button class="ibtn" id="themeBtn" aria-label="Change theme">&#127912;</button>
+    <button class="ibtn" id="muteBtn" aria-label="Sound on/off" aria-pressed="false">&#128266;</button>
+  </header>
+  <div class="mid" id="mid">
+    <div class="tray top" id="trayTop"></div>
+    <div class="stage" id="stage"><div class="boardwrap" id="boardwrap"><div id="board" role="grid" aria-label="Chess board"></div></div></div>
+    <div class="tray bottom" id="trayBottom"></div>
+  </div>
+  <footer class="botbar" id="botbar">
+    <button class="big" id="undoBtn">&#8630; Undo</button>
+    <button class="big alt" id="newGame">&#127775; New Game</button>
+  </footer>
+</div>
+
+<div id="menu" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="card">
+    <h1 class="banner" style="margin-top:0"><span class="s">&#10022;</span> Aria Chess <span class="s" style="animation-delay:-1.3s">&#10022;</span></h1>
+    <div id="resume" class="hidden">
+      <h2>Welcome back! &#128075;</h2>
+      <div id="resumeInfo" class="lbl" style="margin-top:0"></div>
+      <div class="row"><button class="big" id="keepBtn">&#9654; Keep playing</button><button class="big alt" id="freshBtn">&#10024; New game</button></div>
+    </div>
+    <div id="setup">
+      <div class="seg" id="modeSeg"><button class="segbtn on" data-mode="bot">&#129302; Play vs Bot</button><button class="segbtn" data-mode="two">&#128109; Two Players</button></div>
+      <div id="botOpts">
+        <div class="lbl">I play:</div>
+        <div class="seg" id="sideSeg"><button class="segbtn on" data-side="w">&#9898; White</button><button class="segbtn" data-side="b">&#9899; Black</button></div>
+        <div class="lbl">Pick a bot to play:</div>
+        <div class="levels">
+          <button class="level easy" data-level="easy"><span class="em">&#128035;</span><b>Easy</b><small>Just for fun</small></button>
+          <button class="level medium" data-level="medium"><span class="em">&#129418;</span><b>Medium</b><small>A little tricky</small></button>
+          <button class="level hard" data-level="hard"><span class="em">&#129409;</span><b>Hard</b><small>Big brain!</small></button>
+        </div>
+      </div>
+      <div id="twoOpts" class="hidden">
+        <div class="lbl">Share the screen and take turns!</div>
+        <label class="switch"><input type="checkbox" id="flipChk"><span class="track"></span><span>Flip board each turn</span></label>
+        <div class="row"><button class="big" id="startTwo">&#9654; Start!</button></div>
+      </div>
+      <div class="row" id="backRow"><button class="big alt" id="closeMenu">&#8617; Back to game</button></div>
+    </div>
+  </div>
+</div>
+<div id="themesModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="card"><h2>&#127912; Pick a world!</h2><div class="themes" id="themeGrid"></div><div class="row"><button class="big" id="themeDone">&#10003; Done</button></div></div>
+</div>
+<div id="promo" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="card"><h2>&#127881; Your pawn made it! Pick a new piece:</h2><div class="choices" id="promoChoices"></div></div>
+</div>
+<div id="win" class="modal hidden" role="dialog" aria-modal="true" style="background:#2a1a4a55">
+  <div class="card"><div class="winEm" id="winEm">&#127881;</div><h2 id="winTitle">Checkmate!</h2><div class="lbl" id="winText" style="margin-top:0"></div>
+    <div class="row"><button class="big" id="winAgain">&#127775; Play again</button><button class="big alt" id="winLook">&#128064; Look at the board</button></div></div>
+</div>
+<div id="confetti" aria-hidden="true"></div>
+<div id="fxlayer" aria-hidden="true"></div>
+
+<!-- ENGINE: pure functions over a plain state object, no DOM. State: {board:Array(64), turn:"w"|"b", castling:"KQkq" subset, ep:square|-1, halfmove, fullmove}. Squares: 0=a8 ... 63=h1. Pieces: PNBRQK white, pnbrqk black, 0 empty. -->
+<script id="engine">
+const Chess = (function () {
+  'use strict';
+  const FILES = 'abcdefgh';
+  const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const sqName = (s) => FILES[s & 7] + (8 - (s >> 3));
+  const nameSq = (n) => (8 - Number(n[1])) * 8 + FILES.indexOf(n[0]);
+  const colorOf = (p) => (p === 0 ? null : (p === p.toUpperCase() ? 'w' : 'b'));
+  const other = (c) => (c === 'w' ? 'b' : 'w');
+
+  function parseFEN(fen) {
+    const parts = fen.trim().split(/\s+/);
+    const board = new Array(64).fill(0);
+    let i = 0;
+    for (const ch of parts[0]) {
+      if (ch === '/') continue;
+      if (ch >= '1' && ch <= '8') { i += Number(ch); continue; }
+      board[i++] = ch;
+    }
+    if (i !== 64) throw new Error('Bad FEN board');
+    const castling = parts[2] && parts[2] !== '-' ? parts[2] : '';
+    return {
+      board, turn: parts[1] === 'b' ? 'b' : 'w', castling,
+      ep: parts[3] && parts[3] !== '-' ? nameSq(parts[3]) : -1,
+      halfmove: parts[4] ? Number(parts[4]) : 0,
+      fullmove: parts[5] ? Number(parts[5]) : 1,
+    };
+  }
+  function toFEN(st) {
+    let out = '';
+    for (let r = 0; r < 8; r++) {
+      let empty = 0;
+      for (let c = 0; c < 8; c++) {
+        const p = st.board[r * 8 + c];
+        if (p === 0) empty++; else { if (empty) { out += empty; empty = 0; } out += p; }
+      }
+      if (empty) out += empty;
+      if (r < 7) out += '/';
+    }
+    return out + ' ' + st.turn + ' ' + (st.castling || '-') + ' ' + (st.ep >= 0 ? sqName(st.ep) : '-') + ' ' + st.halfmove + ' ' + st.fullmove;
+  }
+  const newGame = () => parseFEN(START_FEN);
+
+  const KNIGHT = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  const KING = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  const DIAG = [[-1,-1],[-1,1],[1,-1],[1,1]];
+  const ORTH = [[-1,0],[1,0],[0,-1],[0,1]];
+
+  // Is square sq attacked by any piece of colour byColor?
+  function isAttacked(board, sq, byColor) {
+    const r = sq >> 3, c = sq & 7;
+    const white = byColor === 'w';
+    // pawns: a white pawn attacks up the board (towards row 0), so it sits one row below sq
+    const pr = white ? r + 1 : r - 1;
+    if (pr >= 0 && pr < 8) {
+      const pawn = white ? 'P' : 'p';
+      if (c > 0 && board[pr * 8 + c - 1] === pawn) return true;
+      if (c < 7 && board[pr * 8 + c + 1] === pawn) return true;
+    }
+    const kn = white ? 'N' : 'n', ki = white ? 'K' : 'k';
+    for (const [dr, dc] of KNIGHT) {
+      const rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr * 8 + cc] === kn) return true;
+    }
+    for (const [dr, dc] of KING) {
+      const rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr * 8 + cc] === ki) return true;
+    }
+    const bi = white ? 'B' : 'b', ro = white ? 'R' : 'r', qu = white ? 'Q' : 'q';
+    for (const [dr, dc] of DIAG) {
+      let rr = r + dr, cc = c + dc;
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+        const p = board[rr * 8 + cc];
+        if (p !== 0) { if (p === bi || p === qu) return true; break; }
+        rr += dr; cc += dc;
+      }
+    }
+    for (const [dr, dc] of ORTH) {
+      let rr = r + dr, cc = c + dc;
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+        const p = board[rr * 8 + cc];
+        if (p !== 0) { if (p === ro || p === qu) return true; break; }
+        rr += dr; cc += dc;
+      }
+    }
+    return false;
+  }
+  function kingSquare(board, color) {
+    const k = color === 'w' ? 'K' : 'k';
+    for (let i = 0; i < 64; i++) if (board[i] === k) return i;
+    return -1;
+  }
+  function inCheck(st, color) {
+    color = color || st.turn;
+    const k = kingSquare(st.board, color);
+    return k >= 0 && isAttacked(st.board, k, other(color));
+  }
+
+  function pseudoMoves(st) {
+    const b = st.board, us = st.turn, them = other(us), out = [];
+    const add = (from, to, flag, extra) => {
+      const piece = b[from];
+      const cap = flag === 'ep' ? b[(from >> 3) * 8 + (to & 7)] : b[to];
+      const m = { from, to, piece, capture: cap, capSq: cap ? (flag === 'ep' ? (from >> 3) * 8 + (to & 7) : to) : -1, promo: null, flag: flag || '' };
+      if (extra) Object.assign(m, extra);
+      out.push(m);
+    };
+    for (let s = 0; s < 64; s++) {
+      const p = b[s];
+      if (p === 0 || colorOf(p) !== us) continue;
+      const t = p.toLowerCase(), r = s >> 3, c = s & 7;
+      if (t === 'p') {
+        const dir = us === 'w' ? -1 : 1, startRow = us === 'w' ? 6 : 1, lastRow = us === 'w' ? 0 : 7;
+        const pushPromo = (to, flag) => {
+          if ((to >> 3) === lastRow) for (const pr of ['q', 'r', 'b', 'n']) add(s, to, flag, { promo: pr });
+          else add(s, to, flag);
+        };
+        const one = s + dir * 8;
+        if (b[one] === 0) {
+          pushPromo(one, '');
+          if (r === startRow && b[one + dir * 8] === 0) add(s, one + dir * 8, 'double');
+        }
+        for (const dc of [-1, 1]) {
+          const nc = c + dc; if (nc < 0 || nc > 7) continue;
+          const to = (r + dir) * 8 + nc;
+          if (b[to] !== 0 && colorOf(b[to]) === them) pushPromo(to, '');
+          else if (to === st.ep && b[to] === 0) {
+            const victim = b[r * 8 + nc];
+            if (victim !== 0 && victim.toLowerCase() === 'p' && colorOf(victim) === them) add(s, to, 'ep');
+          }
+        }
+      } else if (t === 'n' || t === 'k') {
+        for (const [dr, dc] of (t === 'n' ? KNIGHT : KING)) {
+          const rr = r + dr, cc = c + dc;
+          if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue;
+          const to = rr * 8 + cc;
+          if (b[to] === 0 || colorOf(b[to]) === them) add(s, to, '');
+        }
+        if (t === 'k') {
+          const home = us === 'w' ? 60 : 4;
+          if (s === home && !isAttacked(b, s, them)) {
+            const K = us === 'w' ? 'K' : 'k', Q = us === 'w' ? 'Q' : 'q', R = us === 'w' ? 'R' : 'r';
+            if (st.castling.indexOf(K) >= 0 && b[home + 3] === R && b[home + 1] === 0 && b[home + 2] === 0 &&
+                !isAttacked(b, home + 1, them) && !isAttacked(b, home + 2, them))
+              add(s, home + 2, 'castleK', { rook: { from: home + 3, to: home + 1 } });
+            if (st.castling.indexOf(Q) >= 0 && b[home - 4] === R && b[home - 1] === 0 && b[home - 2] === 0 && b[home - 3] === 0 &&
+                !isAttacked(b, home - 1, them) && !isAttacked(b, home - 2, them))
+              add(s, home - 2, 'castleQ', { rook: { from: home - 4, to: home - 1 } });
+          }
+        }
+      } else {
+        const dirs = t === 'b' ? DIAG : t === 'r' ? ORTH : DIAG.concat(ORTH);
+        for (const [dr, dc] of dirs) {
+          let rr = r + dr, cc = c + dc;
+          while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+            const to = rr * 8 + cc;
+            if (b[to] === 0) add(s, to, '');
+            else { if (colorOf(b[to]) === them) add(s, to, ''); break; }
+            rr += dr; cc += dc;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  // Pure: returns a NEW state, never mutates the old one.
+  function makeMove(st, m) {
+    const board = st.board.slice();
+    const us = st.turn;
+    board[m.from] = 0;
+    if (m.flag === 'ep') board[m.capSq] = 0;
+    board[m.to] = m.promo ? (us === 'w' ? m.promo.toUpperCase() : m.promo) : m.piece;
+    if (m.rook) { board[m.rook.to] = board[m.rook.from]; board[m.rook.from] = 0; }
+    let castling = st.castling;
+    if (castling) {
+      const strip = (ch) => { castling = castling.replace(ch, ''); };
+      if (m.piece === 'K') { strip('K'); strip('Q'); }
+      if (m.piece === 'k') { strip('k'); strip('q'); }
+      if (m.from === 63 || m.to === 63) strip('K');
+      if (m.from === 56 || m.to === 56) strip('Q');
+      if (m.from === 7 || m.to === 7) strip('k');
+      if (m.from === 0 || m.to === 0) strip('q');
+    }
+    const isPawn = m.piece === 'P' || m.piece === 'p';
+    return {
+      board, turn: other(us), castling,
+      ep: m.flag === 'double' ? (m.from + m.to) / 2 : -1,
+      halfmove: (isPawn || m.capture) ? 0 : st.halfmove + 1,
+      fullmove: st.fullmove + (us === 'b' ? 1 : 0),
+    };
+  }
+
+  function legalMoves(st) {
+    const us = st.turn;
+    return pseudoMoves(st).filter((m) => !inCheck(makeMove(st, m), us));
+  }
+  const legalMovesFrom = (st, sq) => legalMoves(st).filter((m) => m.from === sq);
+  function findMove(st, from, to, promo) {
+    return legalMoves(st).find((m) => m.from === from && m.to === to && (m.promo || null) === (promo || null)) || null;
+  }
+  const moveToUCI = (m) => sqName(m.from) + sqName(m.to) + (m.promo || '');
+  function moveFromUCI(st, uci) {
+    return findMove(st, nameSq(uci.slice(0, 2)), nameSq(uci.slice(2, 4)), uci[4] || null);
+  }
+
+  function insufficientMaterial(board) {
+    const minors = [];
+    for (let i = 0; i < 64; i++) {
+      const p = board[i]; if (p === 0) continue;
+      const t = p.toLowerCase();
+      if (t === 'k') continue;
+      if (t === 'n' || t === 'b') minors.push({ t, sq: i, col: colorOf(p) }); else return false; // pawn/rook/queen can mate
+    }
+    if (minors.length <= 1) return true; // K v K, K+minor v K
+    if (minors.every((m) => m.t === 'b')) {
+      const sh = (m) => (((m.sq >> 3) + (m.sq & 7)) & 1);
+      const hasBoth = minors.some((m) => m.col === 'w') && minors.some((m) => m.col === 'b');
+      if (hasBoth && minors.every((m) => sh(m) === sh(minors[0]))) return true; // bishops all on one colour
+    }
+    return false;
+  }
+
+  // status: { status: 'playing'|'checkmate'|'stalemate'|'draw', reason, winner ('w'|'b'|null), check, moves }
+  function gameStatus(st) {
+    const moves = legalMoves(st), check = inCheck(st, st.turn);
+    if (moves.length === 0) {
+      return check ? { status: 'checkmate', reason: 'checkmate', winner: other(st.turn), check, moves }
+                   : { status: 'stalemate', reason: 'stalemate', winner: null, check, moves };
+    }
+    if (insufficientMaterial(st.board)) return { status: 'draw', reason: 'insufficient', winner: null, check, moves };
+    if (st.halfmove >= 100) return { status: 'draw', reason: 'fifty', winner: null, check, moves };
+    return { status: 'playing', reason: null, winner: null, check, moves };
+  }
+
+  function perft(st, depth) {
+    if (depth === 0) return 1;
+    const moves = legalMoves(st);
+    if (depth === 1) return moves.length;
+    let n = 0;
+    for (const m of moves) n += perft(makeMove(st, m), depth - 1);
+    return n;
+  }
+
+  function positionKey(st) {
+    let ep = -1;
+    if (st.ep >= 0 && pseudoMoves(st).some((m) => m.flag === 'ep' && !inCheck(makeMove(st, m), st.turn))) ep = st.ep;
+    return st.board.map((p) => p || '.').join('') + st.turn + st.castling + ep;
+  }
+
+  return { positionKey, pseudoMoves, START_FEN, sqName, nameSq, colorOf, other, parseFEN, toFEN, newGame, isAttacked, inCheck, kingSquare,
+           legalMoves, legalMovesFrom, findMove, makeMove, moveToUCI, moveFromUCI, gameStatus, insufficientMaterial, perft };
+})();
+if (typeof module !== 'undefined') module.exports = Chess;
+</script>
+<!-- AI: easy / medium / hard. Runs in a Web Worker built from the engine + this source. -->
+<script id="ai">
+// ===== AI: three levels. Pure functions over the engine; runs in a Web Worker (or main thread fallback) =====
+const AriaAI = (function () {
+  'use strict';
+  const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  const MATE = 100000;
+  const PST = {
+    p: [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+    n: [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+    b: [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+    r: [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+    q: [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+    k: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20],
+    ke: [-50,-40,-30,-20,-20,-30,-40,-50, -30,-20,-10,0,0,-10,-20,-30, -30,-10,20,30,30,20,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,30,40,40,30,-10,-30, -30,-10,20,30,30,20,-10,-30, -30,-30,0,0,0,0,-30,-30, -50,-30,-30,-30,-30,-30,-30,-50],
+  };
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+  // Static evaluation, from White's point of view (centipawns). pstW scales the piece-square part.
+  function evaluate(st, pstW) {
+    const b = st.board;
+    let npm = 0, wk = -1, bk = -1;
+    for (let i = 0; i < 64; i++) {
+      const p = b[i]; if (p === 0) continue;
+      const t = p.toLowerCase();
+      if (t === 'k') { if (p === 'K') wk = i; else bk = i; } else if (t !== 'p') npm += VAL[t];
+    }
+    const endgame = npm <= 1600; // roughly: no queens, or very little left
+    let mat = 0, score = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = b[i]; if (p === 0) continue;
+      const t = p.toLowerCase(), white = p === p.toUpperCase();
+      const tbl = t === 'k' ? (endgame ? PST.ke : PST.k) : PST[t];
+      const v = VAL[t], ps = tbl[white ? i : i ^ 56] * pstW;
+      if (white) { mat += v; score += v + ps; } else { mat -= v; score -= v + ps; }
+    }
+    if (endgame && pstW > 0 && Math.abs(mat) > 250 && wk >= 0 && bk >= 0) {
+      const loser = mat > 0 ? bk : wk, sign = mat > 0 ? 1 : -1;
+      const cd = (s) => { const r = s >> 3, c = s & 7; return Math.max(3 - c, c - 4) + Math.max(3 - r, r - 4); };
+      const man = Math.abs((wk >> 3) - (bk >> 3)) + Math.abs((wk & 7) - (bk & 7));
+      score += sign * (cd(loser) * 12 + (14 - man) * 5);
+    }
+    return score;
+  }
+  const evalStm = (st, w) => (st.turn === 'w' ? evaluate(st, w) : -evaluate(st, w));
+
+  let nodes = 0, deadline = 0, stopped = false, PSTW = 1;
+  function orderMoves(moves, pvUci) {
+    for (const m of moves) {
+      let s = 0;
+      if (m.capture) s = 10000 + 10 * VAL[m.capture.toLowerCase()] - VAL[m.piece.toLowerCase()] / 10; // MVV-LVA
+      if (m.promo) s += 9000 + VAL[m.promo];
+      if (!m.capture && !m.promo) {
+        const t = m.piece.toLowerCase(), white = m.piece === m.piece.toUpperCase();
+        const tbl = PST[t === 'k' ? 'k' : t];
+        s = tbl[white ? m.to : m.to ^ 56] - tbl[white ? m.from : m.from ^ 56];
+        if (m.flag === 'castleK' || m.flag === 'castleQ') s += 30;
+      }
+      m._s = s;
+    }
+    if (pvUci) for (const m of moves) if (Chess.moveToUCI(m) === pvUci) m._s += 100000;
+    moves.sort((a, b) => b._s - a._s);
+    return moves;
+  }
+  function qsearch(st, alpha, beta, qd) {
+    nodes++;
+    if ((nodes & 1023) === 0 && now() > deadline) stopped = true;
+    if (stopped) return 0;
+    const stand = evalStm(st, PSTW);
+    if (stand >= beta) return stand;
+    if (stand > alpha) alpha = stand;
+    if (qd >= 8) return alpha;
+    const us = st.turn;
+    const caps = Chess.pseudoMoves(st).filter((m) => m.capture || m.promo === 'q');
+    orderMoves(caps);
+    for (const m of caps) {
+      const ns = Chess.makeMove(st, m);
+      if (Chess.inCheck(ns, us)) continue;
+      const sc = -qsearch(ns, -beta, -alpha, qd + 1);
+      if (stopped) return 0;
+      if (sc >= beta) return sc;
+      if (sc > alpha) alpha = sc;
+    }
+    return alpha;
+  }
+  function search(st, depth, alpha, beta, ply, useQ) {
+    nodes++;
+    if ((nodes & 1023) === 0 && now() > deadline) stopped = true;
+    if (stopped) return 0;
+    const moves = Chess.legalMoves(st);
+    if (moves.length === 0) return Chess.inCheck(st, st.turn) ? -(MATE - ply) : 0;
+    if (st.halfmove >= 100) return 0;
+    if (depth <= 0) return useQ ? qsearch(st, alpha, beta, 0) : evalStm(st, PSTW);
+    orderMoves(moves);
+    let best = -Infinity;
+    for (const m of moves) {
+      const sc = -search(Chess.makeMove(st, m), depth - 1, -beta, -alpha, ply + 1, useQ);
+      if (stopped) return 0;
+      if (sc > best) best = sc;
+      if (sc > alpha) alpha = sc;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function easy(st, moves) {
+    const w = moves.map((m) => (m.capture ? 3 : 1) * (m.promo ? (m.promo === 'q' ? 3 : 0.5) : 1));
+    let t = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < moves.length; i++) { t -= w[i]; if (t <= 0) return moves[i]; }
+    return moves[moves.length - 1];
+  }
+  // Medium: 2-ply (its move + your reply), material first. Takes free pieces, avoids hanging its own, sees mate in 1.
+  function medium(st, moves) {
+    PSTW = 0.25; deadline = Infinity; stopped = false; nodes = 0;
+    const scored = moves.map((m) => ({ m, s: -search(Chess.makeMove(st, m), 1, -Infinity, Infinity, 1, false) }));
+    const best = Math.max.apply(null, scored.map((x) => x.s));
+    return pick(scored.filter((x) => x.s >= best - 12)).m;
+  }
+  // Hard: iterative deepening alpha-beta, MVV-LVA ordering, piece-square tables, quiescence, time-capped.
+  function hard(st, moves, ms) {
+    PSTW = 1; nodes = 0; stopped = false;
+    deadline = now() + ms;
+    let bestMove = orderMoves(moves.slice())[0], pv = null;
+    for (let depth = 1; depth <= 12; depth++) {
+      let alpha = -Infinity, iterBest = null, iterScore = -Infinity;
+      const ordered = orderMoves(moves.slice(), pv);
+      for (const m of ordered) {
+        const sc = -search(Chess.makeMove(st, m), depth - 1, -Infinity, -alpha, 1, true);
+        if (stopped) break;
+        if (sc > iterScore) { iterScore = sc; iterBest = m; }
+        if (sc > alpha) alpha = sc;
+      }
+      if (stopped) break;
+      bestMove = iterBest; pv = Chess.moveToUCI(iterBest);
+      if (iterScore > MATE - 50) break; // found a forced mate
+      if (now() > deadline) break;
+    }
+    return bestMove;
+  }
+  function choose(fen, level, ms) {
+    const st = Chess.parseFEN(fen);
+    const moves = Chess.legalMoves(st);
+    if (!moves.length) return null;
+    const m = level === 'easy' ? easy(st, moves) : level === 'medium' ? medium(st, moves) : hard(st, moves, ms || 1000);
+    return Chess.moveToUCI(m);
+  }
+  return { choose, evaluate };
+})();
+</script>
+<!-- PIECE ART (placeholders): one inline SVG per piece. Real art goes in THEMES[x].pieces (see themes script). -->
+<script id="art">
+const PIECES = (function () {
+  const PAL = {
+    w: { id: 'w', top: '#ffffff', bot: '#ffeec9', stroke: '#c98f1f', a1: '#ffe680', a2: '#f0a800', eyeO: '#5b4636', pupil: '#5b4636', blush: '#ffa9bd' },
+    b: { id: 'b', top: '#9a94b8', bot: '#4e4964', stroke: '#2b2738', a1: '#f7f9fc', a2: '#aab4c6', eyeO: '#ffffff', pupil: '#2b2738', blush: '#ff8fb0' },
+  };
+  const B = (p) => 'url(#body' + p.id + ')', A = (p) => 'url(#acc' + p.id + ')';
+  const defs = (p) => '<defs><linearGradient id="body' + p.id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + p.top + '"/><stop offset="1" stop-color="' + p.bot + '"/></linearGradient>' +
+    '<linearGradient id="acc' + p.id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + p.a1 + '"/><stop offset="1" stop-color="' + p.a2 + '"/></linearGradient></defs>';
+  const gloss = (x, y, rx, ry, rot) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" transform="rotate(' + (rot || 0) + ' ' + x + ' ' + y + ')" fill="#fff" opacity=".55"/>';
+  const sparkle = (x, y, s, p) => '<path d="M' + x + ' ' + (y - s) + ' L' + (x + s * .3) + ' ' + (y - s * .3) + ' L' + (x + s) + ' ' + y + ' L' + (x + s * .3) + ' ' + (y + s * .3) + ' L' + x + ' ' + (y + s) + ' L' + (x - s * .3) + ' ' + (y + s * .3) + ' L' + (x - s) + ' ' + y + ' L' + (x - s * .3) + ' ' + (y - s * .3) + ' Z" fill="' + p.a1 + '" stroke="' + p.stroke + '" stroke-width="1.2" stroke-linejoin="round"/>';
+  function face(p, x, y) {
+    const eye = (cx) => '<circle cx="' + cx + '" cy="' + y + '" r="3.5" fill="' + p.eyeO + '"/><circle cx="' + cx + '" cy="' + (y + .3) + '" r="2.2" fill="' + p.pupil + '"/><circle cx="' + (cx - 1) + '" cy="' + (y - 1) + '" r="1" fill="#fff"/>';
+    return eye(x - 7) + eye(x + 7) +
+      '<ellipse cx="' + (x - 12) + '" cy="' + (y + 6) + '" rx="3.4" ry="2.4" fill="' + p.blush + '" opacity=".85"/><ellipse cx="' + (x + 12) + '" cy="' + (y + 6) + '" rx="3.4" ry="2.4" fill="' + p.blush + '" opacity=".85"/>' +
+      '<path d="M' + (x - 3.5) + ' ' + (y + 5.5) + ' Q' + x + ' ' + (y + 10) + ' ' + (x + 3.5) + ' ' + (y + 5.5) + '" fill="#e8607a" stroke="' + p.eyeO + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>';
+  }
+  const base = (p) =>
+    '<rect x="19" y="77" width="62" height="14" rx="7" fill="' + B(p) + '" stroke="' + p.stroke + '" stroke-width="3"/>' +
+    '<rect x="26" y="81" width="48" height="4.5" rx="2.25" fill="' + A(p) + '"/>' + '<rect x="24" y="78.6" width="20" height="2.4" rx="1.2" fill="#fff" opacity=".6"/>';
+  const S = 'stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  const body = (p, d) => '<path d="' + d + '" fill="' + B(p) + '" stroke="' + p.stroke + '" ' + S + '/>';
+  const band = (p, x, y, w, h) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (h / 2) + '" fill="' + A(p) + '" stroke="' + p.stroke + '" stroke-width="2"/>';
+  const ball = (p, x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + A(p) + '" stroke="' + p.stroke + '" stroke-width="2.2"/><circle cx="' + (x - r * .3) + '" cy="' + (y - r * .35) + '" r="' + (r * .28) + '" fill="#fff" opacity=".8"/>';
+  const shapes = {
+    P: (p) => base(p) + body(p, 'M34 79 C34 64 40 56 43 49 L57 49 C60 56 66 64 66 79 Z') + gloss(42, 66, 2.6, 8, 12) +
+      band(p, 33, 46, 34, 7) + '<circle cx="50" cy="31" r="17" fill="' + B(p) + '" stroke="' + p.stroke + '" ' + S + '/>' + gloss(41, 21, 6, 3, -30) + face(p, 50, 32),
+    R: (p) => base(p) + body(p, 'M32 46 H68 L72 78 H28 Z') + body(p, 'M27 47 L27 24 H38 V32 H44.5 V24 H55.5 V32 H62 V24 H73 V47 Z') + gloss(33, 36, 2.4, 6, 0) + gloss(35, 62, 2.4, 8, 6) +
+      band(p, 25, 43, 50, 7) + face(p, 50, 62),
+    B: (p) => base(p) + body(p, 'M50 19 C68 33 72 52 62 64 C60 70 64 74 70 78 H30 C36 74 40 70 38 64 C28 52 32 33 50 19 Z') + gloss(41, 40, 3.2, 9, 22) +
+      ball(p, 50, 14, 6.5) + '<path d="M56 26 L47 38" stroke="' + A(p) + '" stroke-width="4.5" stroke-linecap="round"/>' + band(p, 34, 65, 32, 7) + face(p, 50, 52),
+    N: (p) => base(p) + body(p, 'M30 78 C30 62 38 54 46 44 C42 43 38 44 35 47 L28 50 C23 50 20 45 23 41 L36 22 C42 14 52 12 58 14 L60 6 L67 14 C78 20 80 38 75 54 C72 64 74 72 74 78 Z') +
+      '<path d="M61 17 C70 26 71 40 66 52" fill="none" stroke="' + A(p) + '" stroke-width="6" stroke-linecap="round"/><path d="M61 17 C70 26 71 40 66 52" fill="none" stroke="' + p.stroke + '" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="1 5" opacity=".8"/>' +
+      gloss(38, 30, 3, 8, 38) + '<circle cx="50" cy="27" r="3.8" fill="' + p.eyeO + '"/><circle cx="50" cy="27.3" r="2.4" fill="' + p.pupil + '"/><circle cx="49" cy="26" r="1.1" fill="#fff"/>' +
+      '<circle cx="36" cy="40" r="1.9" fill="' + p.pupil + '" opacity=".8"/><ellipse cx="46" cy="37" rx="3.6" ry="2.6" fill="' + p.blush + '" opacity=".85"/>' +
+      '<path d="M30 46 Q35 50 40 46" fill="none" stroke="' + p.eyeO + '" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>' + band(p, 31, 67, 42, 7),
+    Q: (p) => base(p) + body(p, 'M33 79 C33 63 37 56 39 49 H61 C63 56 67 63 67 79 Z') + gloss(39, 66, 2.4, 8, 8) +
+      body(p, 'M35 51 L24 27 L40 40 L50 21 L60 40 L76 27 L65 51 Z') + gloss(44, 38, 2, 5, 40) + ball(p, 24, 24, 5.4) + ball(p, 50, 17, 6) + ball(p, 76, 24, 5.4) +
+      band(p, 33, 47, 34, 7) + face(p, 50, 65) + sparkle(78, 44, 4.5, p),
+    K: (p) => base(p) + body(p, 'M33 79 C33 63 37 56 39 49 H61 C63 56 67 63 67 79 Z') + gloss(39, 66, 2.4, 8, 8) +
+      body(p, 'M32 51 C27 38 35 29 50 29 C65 29 73 38 68 51 Z') + gloss(40, 38, 5, 2.6, -25) +
+      '<rect x="45" y="7" width="10" height="26" rx="5" fill="' + A(p) + '" stroke="' + p.stroke + '" stroke-width="2.4"/><rect x="37" y="15" width="26" height="10" rx="5" fill="' + A(p) + '" stroke="' + p.stroke + '" stroke-width="2.4"/><rect x="47.5" y="9.5" width="3" height="9" rx="1.5" fill="#fff" opacity=".7"/>' +
+      band(p, 32, 47, 36, 7) + face(p, 50, 65) + sparkle(78, 36, 4.5, p),
+  };
+  const out = {};
+  for (const c of ['w', 'b']) for (const t of 'PNBRQK')
+    out[c + t] = '<svg viewBox="6 3 88 90" overflow="visible" xmlns="http://www.w3.org/2000/svg">' + defs(PAL[c]) + shapes[t](PAL[c]) + '</svg>';
+  return out;
+})();
+</script>
+<script id="sfx">
+// ===== Sound hook: every event is a no-op for now. Replace the handlers (or the bodies) when real audio arrives. =====
+// Events: select, move(pieceType 'p'|'n'|'b'|'r'|'q'|'k'), capture, check, win, button, musicStart, musicStop.
+const AriaSfx = (function () {
+  const api = { muted: false, log: [], debug: false, handlers: {} };
+  function fire(name, arg) {
+    if (api.debug) api.log.push(arg === undefined ? name : name + ':' + arg);
+    if (api.muted) return;
+    const h = api.handlers[name];
+    if (h) { try { h(arg); } catch (e) {} }
+  }
+  ['select', 'move', 'capture', 'check', 'win', 'button', 'musicStart', 'musicStop'].forEach((n) => { api[n] = (arg) => fire(n, arg); });
+  api.setMuted = function (m) {
+    api.muted = !!m;
+    try { localStorage.setItem('ariaChess.mute', m ? '1' : '0'); } catch (e) {}
+    if (m) { if (api.debug) api.log.push('musicStop'); } // music always stops when muted
+  };
+  try { api.muted = localStorage.getItem('ariaChess.mute') === '1'; } catch (e) {}
+  return api;
+})();
+</script>
+<script id="pieceboxes">
+// Opaque bounding boxes of the theme piece PNGs (canvas pixel reads are blocked on file:// in Chromium/WebKit, so they are precomputed).
+// [imgW, imgH, x0, y0, x1, y1] in image px, alpha >= 8. Regenerate: python3 tools/measure-pieces.py
+const PIECE_BOXES = {
+  'candy-castle': { wK:[512,512,63,12,448,500], wQ:[512,512,73,32,438,500], wR:[512,512,78,120,433,500], wB:[512,512,96,60,416,500], wN:[512,512,100,70,412,500], wP:[512,512,107,188,404,500], bK:[512,512,63,12,448,500], bQ:[512,512,73,32,438,500], bR:[512,512,87,120,425,500], bB:[512,512,96,60,416,500], bN:[512,512,100,70,412,500], bP:[512,512,111,188,401,500] },
+  'enchanted-forest': { wK:[512,512,68,12,443,500], wQ:[512,512,91,32,420,500], wR:[512,512,91,120,420,500], wB:[512,512,96,60,416,500], wN:[512,512,106,70,406,500], wP:[512,512,68,188,443,500], bK:[512,512,70,12,442,499], bQ:[512,512,85,32,427,500], bR:[512,512,92,120,419,500], bB:[512,512,96,60,416,500], bN:[512,512,106,70,406,500], bP:[512,512,68,188,442,500] },
+  'rainbow-unicorn-meadow': { wK:[512,512,56,12,456,500], wQ:[512,512,67,32,444,500], wR:[512,512,99,120,413,500], wB:[512,512,87,60,425,500], wN:[512,512,103,70,409,500], wP:[512,512,68,190,443,500], bK:[512,512,56,12,456,500], bQ:[512,512,68,32,443,500], bR:[512,512,96,120,415,500], bB:[512,512,87,60,424,500], bN:[512,512,105,70,405,499], bP:[512,512,69,190,443,500] },
+  'starry-night-space': { wK:[512,512,63,12,448,500], wQ:[512,512,63,32,448,500], wR:[512,512,95,120,417,500], wB:[512,512,96,60,416,500], wN:[512,512,103,70,409,500], wP:[512,512,68,160,443,500], bK:[512,512,64,12,448,500], bQ:[512,512,73,32,438,500], bR:[512,512,104,120,408,500], bB:[512,512,96,60,416,500], bN:[512,512,100,70,412,500], bP:[512,512,68,160,443,500] },
+  'under-the-sea': { wK:[512,512,63,12,448,500], wQ:[512,512,82,32,428,500], wR:[512,512,82,120,430,500], wB:[512,512,83,60,428,500], wN:[512,512,96,70,416,500], wP:[512,512,68,188,443,500], bK:[512,512,84,12,428,500], bQ:[512,512,71,32,441,500], bR:[512,512,93,120,419,500], bB:[512,512,102,60,410,500], bN:[512,512,97,70,415,500], bP:[512,512,68,188,443,500] },
+};
+</script>
+<script id="themes">
+// ===== THEMES: one config per theme. To add real artwork later, fill 'pieces' with image paths, e.g.
+//   pieces: { wK: 'assets/themes/forest/wK.png', ... }   (any missing key falls back to the SVG placeholder)
+// Each theme: colours/textures (vars), a backdrop (scene), optional piece images. Everything else inherits from Candy Castle.
+const THEMES = (function () {
+  const R = (seed) => { let s = seed; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); };
+  const stars = (n, seed, cols, minS, maxS, maxTop) => {
+    const r = R(seed); let h = '';
+    for (let i = 0; i < n; i++) {
+      const z = Math.round(minS + r() * (maxS - minS));
+      h += '<div class="star" style="left:' + (r() * 98).toFixed(1) + '%;top:' + (r() * (maxTop || 80)).toFixed(1) + '%;width:' + z + 'px;height:' + z + 'px;--c:' + cols[i % cols.length] + ';animation-delay:-' + (r() * 3.2).toFixed(1) + 's"></div>';
+    }
+    return h;
+  };
+  const clouds = (specs) => specs.map((c) => '<div class="cloud" style="top:' + c[0] + '%;transform:scale(' + c[1] + ');animation-duration:' + c[2] + 's;animation-delay:-' + c[3] + 's"></div>').join('');
+  const svg = (inner, extra) => '<svg class="scene" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"' + (extra || '') + '>' + inner + '</svg>';
+
+  // ---------- Candy Castle ----------
+  const castle = (style, c1, c2, roof) =>
+    '<svg viewBox="0 0 140 150" style="position:absolute;bottom:0;height:32vmin;' + style + '" xmlns="http://www.w3.org/2000/svg">' +
+    '<rect x="40" y="96" width="60" height="54" fill="' + c1 + '"/>' +
+    '<rect x="14" y="78" width="30" height="72" rx="3" fill="' + c1 + '"/><rect x="96" y="78" width="30" height="72" rx="3" fill="' + c1 + '"/>' +
+    '<polygon points="9,80 29,44 49,80" fill="' + roof + '"/><polygon points="91,80 111,44 131,80" fill="' + roof + '"/>' +
+    '<rect x="48" y="44" width="44" height="106" rx="3" fill="' + c1 + '"/><polygon points="43,46 70,4 97,46" fill="' + roof + '"/>' +
+    '<line x1="70" y1="4" x2="70" y2="-8" stroke="#8a5a9a" stroke-width="2.5"/><polygon points="70,-8 86,-3 70,2" fill="#ff7eb6"/>' +
+    '<path d="M60 150 V128 a10 10 0 0 1 20 0 V150Z" fill="' + c2 + '"/>' +
+    '<rect x="64" y="64" width="12" height="18" rx="6" fill="#fff9"/><rect x="23" y="96" width="12" height="16" rx="6" fill="#fff9"/><rect x="105" y="96" width="12" height="16" rx="6" fill="#fff9"/>' +
+    '<circle cx="29" cy="44" r="0" fill="none"/></svg>';
+  const candyScene = () =>
+    clouds([[7, 1, 80, 10], [20, 0.7, 110, 60], [46, 1.2, 140, 90], [68, 0.8, 100, 30]]) + stars(16, 7, ['#fff', '#fff', '#ffe27a', '#ffc2e0', '#d9c2ff'], 10, 24, 78) +
+    '<div class="hills"></div>' + castle('left:1%;', '#ffd1e8', '#c77dff', '#b784f5') + castle('right:1%;transform:scaleX(-1);', '#fff0c2', '#ff9ccb', '#ff86b8');
+
+  // ---------- Enchanted Forest ----------
+  const fir = (x, base, h, w, fill) => {
+    let s = '<g fill="' + fill + '"><rect x="' + (x - w * 0.07) + '" y="' + (base - h * 0.2) + '" width="' + (w * 0.14) + '" height="' + (h * 0.2) + '" fill="#8a5a36"/>';
+    for (let i = 0; i < 3; i++) {
+      const ay = base - h + i * h * 0.24, by = ay + h * 0.52, hw = w * (0.5 + i * 0.2);
+      s += '<polygon points="' + x + ',' + ay + ' ' + (x + hw) + ',' + by + ' ' + (x - hw) + ',' + by + '"/>';
+    }
+    return s + '</g>';
+  };
+  const mush = (x, y, s, cap) =>
+    '<g><path d="M' + (x - 9 * s) + ' ' + y + ' q' + (2 * s) + ' ' + (-26 * s) + ' ' + (4 * s) + ' ' + (-26 * s) + ' h' + (10 * s) + ' q' + (2 * s) + ' ' + (0) + ' ' + (4 * s) + ' ' + (26 * s) + 'z" fill="#fff4e0" stroke="#e2cfa8" stroke-width="2"/>' +
+    '<path d="M' + (x - 34 * s) + ' ' + (y - 24 * s) + ' a' + (34 * s) + ' ' + (30 * s) + ' 0 0 1 ' + (68 * s) + ' 0 q' + (-34 * s) + ' ' + (8 * s) + ' ' + (-68 * s) + ' 0z" fill="' + cap + '" stroke="#0002" stroke-width="2"/>' +
+    '<circle cx="' + (x - 14 * s) + '" cy="' + (y - 38 * s) + '" r="' + (5 * s) + '" fill="#fff"/><circle cx="' + (x + 10 * s) + '" cy="' + (y - 44 * s) + '" r="' + (6 * s) + '" fill="#fff"/><circle cx="' + (x + 20 * s) + '" cy="' + (y - 31 * s) + '" r="' + (4 * s) + '" fill="#fff"/>' +
+    '<circle cx="' + (x - 5 * s) + '" cy="' + (y - 14 * s) + '" r="' + (1.6 * s) + '" fill="#6b4a3a"/><circle cx="' + (x + 5 * s) + '" cy="' + (y - 14 * s) + '" r="' + (1.6 * s) + '" fill="#6b4a3a"/><path d="M' + (x - 3 * s) + ' ' + (y - 9 * s) + ' q' + (3 * s) + ' ' + (3 * s) + ' ' + (6 * s) + ' 0" stroke="#6b4a3a" stroke-width="1.6" fill="none"/></g>';
+  const forestScene = () => {
+    const r = R(11); let far = '', mid = '', near = '';
+    for (let i = 0; i < 15; i++) far += fir(i * 72 + r() * 30, 560, 190 + r() * 80, 70, '#a9dcb0');
+    for (let i = 0; i < 11; i++) mid += fir(i * 98 + 20 + r() * 40, 600, 260 + r() * 70, 96, '#6fbf86');
+    for (const x of [30, 110, 900, 975]) near += fir(x, 610, 400 + r() * 60, 150, '#3f9f6a');
+    let ff = ''; const q = R(5);
+    for (let i = 0; i < 16; i++) ff += '<div class="ff" style="left:' + (q() * 96).toFixed(0) + '%;top:' + (30 + q() * 60).toFixed(0) + '%;--dx:' + (q() * 60 - 30).toFixed(0) + 'px;--dy:' + (q() * -50).toFixed(0) + 'px;animation-delay:-' + (q() * 6).toFixed(1) + 's,-' + (q() * 3).toFixed(1) + 's"></div>';
+    let rays = ''; for (let i = 0; i < 4; i++) rays += '<div class="ray" style="left:' + (8 + i * 24) + '%;transform:rotate(' + (-18 + i * 6) + 'deg);animation-delay:-' + (i * 1.4) + 's;background:linear-gradient(#fffbd088,transparent)"></div>';
+    return rays + clouds([[8, 0.9, 120, 20], [24, 0.7, 150, 80]]) +
+      svg('<g opacity=".9">' + far + '</g>' + mid + '<path d="M0 565 Q250 525 500 560 T1000 545 V600 H0Z" fill="#5fb06f"/><path d="M0 585 Q300 560 600 582 T1000 575 V600H0Z" fill="#46985e"/>' + near +
+          mush(150, 580, 1.4, '#ff6b6b') + mush(225, 592, 0.9, '#ff9ecb') + mush(850, 585, 1.25, '#ff6b6b') + mush(775, 594, 0.8, '#b9a3ff') + mush(935, 596, 0.95, '#ffb347')) + ff;
+  };
+
+  // ---------- Under the Sea ----------
+  const weed = (x, h, col, d) => '<path class="sway" style="animation-delay:-' + d + 's" d="M' + x + ' 580 C' + (x - 34) + ' ' + (580 - h * 0.35) + ' ' + (x + 34) + ' ' + (580 - h * 0.65) + ' ' + x + ' ' + (580 - h) + '" stroke="' + col + '" stroke-width="15" stroke-linecap="round" fill="none"/>';
+  const coral = (x, y, col) => '<g stroke="' + col + '" stroke-width="13" stroke-linecap="round" fill="none"><path d="M' + x + ' ' + y + ' v-70"/><path d="M' + x + ' ' + (y - 32) + ' l-26 -34"/><path d="M' + x + ' ' + (y - 46) + ' l28 -38"/></g>';
+  const fishSvg = (c1, c2) => '<svg width="86" height="48" viewBox="0 0 86 48"><path d="M60 24 L84 6 L84 42Z" fill="' + c2 + '"/><ellipse cx="34" cy="24" rx="32" ry="20" fill="' + c1 + '"/><path d="M26 6 Q34 24 26 42" stroke="#fff8" stroke-width="5" fill="none"/><circle cx="14" cy="19" r="5" fill="#fff"/><circle cx="13" cy="19" r="2.6" fill="#244"/><path d="M8 30 q5 4 10 0" stroke="#244" stroke-width="2" fill="none"/></svg>';
+  const seaScene = () => {
+    let b = ''; const q = R(9);
+    for (let i = 0; i < 18; i++) { const z = 10 + q() * 26; b += '<div class="bubble" style="left:' + (q() * 98).toFixed(0) + '%;width:' + z.toFixed(0) + 'px;height:' + z.toFixed(0) + 'px;--dx:' + (q() * 50 - 25).toFixed(0) + 'px;animation-duration:' + (7 + q() * 8).toFixed(1) + 's;animation-delay:-' + (q() * 12).toFixed(1) + 's"></div>'; }
+    let rays = ''; for (let i = 0; i < 5; i++) rays += '<div class="ray" style="left:' + (4 + i * 22) + '%;transform:rotate(' + (-14 + i * 5) + 'deg);animation-delay:-' + (i * 1.2) + 's"></div>';
+    return rays + b +
+      '<div class="fish" style="top:22%">' + fishSvg('#ffb347', '#ff8a3d') + '</div><div class="fish" style="top:48%;animation-duration:34s;animation-delay:-14s">' + fishSvg('#ff8fc8', '#ff62ad') + '</div><div class="fish" style="top:66%;animation-duration:42s;animation-delay:-26s;transform:scale(.7)">' + fishSvg('#ffe27a', '#ffc233') + '</div>' +
+      svg('<path d="M0 548 Q200 512 400 546 T800 540 T1000 525 V600H0Z" fill="#f6dfa5"/><path d="M0 575 Q260 552 520 574 T1000 566 V600H0Z" fill="#ecc982"/>' +
+          weed(60, 190, '#3fbf8a', 0) + weed(100, 130, '#58d3a0', 1.2) + weed(920, 200, '#3fbf8a', 2) + weed(960, 140, '#58d3a0', 0.6) + weed(860, 110, '#7fe0b4', 1.7) +
+          coral(190, 580, '#ff8fa3') + coral(800, 582, '#ffb066') + coral(250, 588, '#ff6fa8') +
+          '<polygon points="540,590 548,566 556,590 580,584 562,572 572,552 548,562 524,552 534,572 516,584" fill="#ff9a76" transform="translate(120 -4)"/>' +
+          '<ellipse cx="700" cy="580" rx="22" ry="16" fill="#ffd9ec" stroke="#ff9ccb" stroke-width="3"/><path d="M700 566 v28 M688 568 v24 M712 568 v24" stroke="#ff9ccb" stroke-width="2"/>');
+  };
+
+  // ---------- Starry Night Space ----------
+  const face = (cx, cy, s, c) => '<circle cx="' + (cx - 9 * s) + '" cy="' + cy + '" r="' + (3.4 * s) + '" fill="' + c + '"/><circle cx="' + (cx + 9 * s) + '" cy="' + cy + '" r="' + (3.4 * s) + '" fill="' + c + '"/><path d="M' + (cx - 5 * s) + ' ' + (cy + 8 * s) + ' q' + (5 * s) + ' ' + (5 * s) + ' ' + (10 * s) + ' 0" stroke="' + c + '" stroke-width="' + (2.2 * s) + '" fill="none" stroke-linecap="round"/><ellipse cx="' + (cx - 17 * s) + '" cy="' + (cy + 7 * s) + '" rx="' + (5 * s) + '" ry="' + (3.2 * s) + '" fill="#ff8fb0" opacity=".7"/><ellipse cx="' + (cx + 17 * s) + '" cy="' + (cy + 7 * s) + '" rx="' + (5 * s) + '" ry="' + (3.2 * s) + '" fill="#ff8fb0" opacity=".7"/>';
+  const spaceScene = () =>
+    stars(46, 3, ['#fff', '#fff', '#fff6c8', '#ffd0ec', '#cfe6ff'], 5, 20, 96) +
+    '<div class="shoot" style="left:10%;top:12%"></div><div class="shoot" style="left:55%;top:5%;animation-delay:-4s"></div>' +
+    '<svg class="bob" viewBox="0 0 220 150" style="position:absolute;right:1%;top:27%;width:min(26vmin,235px)" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="pg1" cx=".35" cy=".3"><stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#ff7eb6"/></radialGradient></defs>' +
+    '<ellipse cx="110" cy="78" rx="100" ry="22" fill="none" stroke="#ffe9b0" stroke-width="9" transform="rotate(-18 110 78)"/><circle cx="110" cy="75" r="46" fill="url(#pg1)"/>' +
+    '<path d="M24 88 Q110 120 196 62" fill="none" stroke="#ffe9b0" stroke-width="9" stroke-linecap="round" transform="rotate(0 110 78)" clip-path="inset(55% 0 0 0)"/>' + face(110, 72, 1, '#6b2f5e') + '</svg>' +
+    '<svg class="bob" viewBox="0 0 120 120" style="position:absolute;left:2%;top:46%;width:min(20vmin,150px);animation-delay:-2s" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="pg2" cx=".35" cy=".3"><stop offset="0" stop-color="#b6f0ff"/><stop offset="1" stop-color="#4a8fe8"/></radialGradient></defs><circle cx="60" cy="60" r="46" fill="url(#pg2)"/><circle cx="30" cy="70" r="7" fill="#ffffff44"/><circle cx="88" cy="40" r="5" fill="#ffffff44"/>' + face(60, 56, 1, '#1d3f7a') + '</svg>' +
+    '<svg class="bob" viewBox="0 0 100 100" style="position:absolute;left:8%;top:6%;width:min(15vmin,110px);animation-delay:-1s" xmlns="http://www.w3.org/2000/svg"><path d="M60 8 A42 42 0 1 0 60 92 A34 34 0 1 1 60 8Z" fill="#fff3b8"/></svg>' +
+    '<svg class="bob" viewBox="0 0 100 100" style="position:absolute;right:7%;top:60%;width:min(12vmin,96px);animation-delay:-3s" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="pg3" cx=".35" cy=".3"><stop offset="0" stop-color="#d9ffc9"/><stop offset="1" stop-color="#4fc98a"/></radialGradient></defs><circle cx="50" cy="50" r="40" fill="url(#pg3)"/>' + face(50, 46, 0.9, '#1f5a3a') + '</svg>';
+
+  // ---------- Rainbow Unicorn Meadow ----------
+  const flower = (x, y, c) => {
+    let p = ''; for (let i = 0; i < 5; i++) { const a = i * 72 * Math.PI / 180; p += '<circle cx="' + (x + Math.sin(a) * 11).toFixed(1) + '" cy="' + (y - 40 - Math.cos(a) * 11).toFixed(1) + '" r="9" fill="' + c + '"/>'; }
+    return '<g><path d="M' + x + ' ' + y + ' V' + (y - 38) + '" stroke="#3f9a5c" stroke-width="4" stroke-linecap="round"/><path d="M' + x + ' ' + (y - 14) + ' q12 -6 16 -16" stroke="#3f9a5c" stroke-width="3" fill="none"/>' + p + '<circle cx="' + x + '" cy="' + (y - 40) + '" r="6.5" fill="#ffd54a"/></g>';
+  };
+  const bfly = (c1, c2) => '<svg width="44" height="34" viewBox="0 0 44 34"><ellipse cx="12" cy="12" rx="11" ry="12" fill="' + c1 + '"/><ellipse cx="32" cy="12" rx="11" ry="12" fill="' + c1 + '"/><ellipse cx="14" cy="26" rx="8" ry="7" fill="' + c2 + '"/><ellipse cx="30" cy="26" rx="8" ry="7" fill="' + c2 + '"/><rect x="20.5" y="6" width="3" height="24" rx="1.5" fill="#6b4a7a"/></svg>';
+  const meadowScene = () => {
+    const cols = ['#ff7eb6', '#ffd54a', '#b49cff', '#ffffff', '#ff9a76', '#7fd8ff']; const r = R(21); let fl = '';
+    for (let i = 0; i < 22; i++) fl += flower(20 + i * 44 + r() * 14, 560 + r() * 36, cols[i % cols.length]);
+    const arcs = ['#ff6b8b', '#ff9a56', '#ffd84a', '#7fdc7a', '#5ec8ff', '#7d8cff', '#c27dff'].map((c, i) => '<path d="M' + (14 + i * 15) + ' 230 A' + (186 - i * 15) + ' ' + (186 - i * 15) + ' 0 0 1 ' + (386 - i * 15) + ' 230" stroke="' + c + '" stroke-width="15" fill="none"/>').join('');
+    return '<svg viewBox="0 0 400 240" style="position:absolute;left:50%;top:4%;width:min(120vw,1150px);transform:translateX(-50%);opacity:.88" xmlns="http://www.w3.org/2000/svg">' + arcs + '</svg>' +
+      '<div class="bob" style="position:absolute;right:5%;top:4%;width:min(15vmin,120px);height:min(15vmin,120px);border-radius:50%;background:radial-gradient(circle,#fffbd0,#ffe066 60%,#ffd23f);box-shadow:0 0 40px 18px #fff3a066"></div>' +
+      clouds([[10, 1, 100, 20], [26, 0.7, 130, 70], [52, 0.9, 150, 100]]) + stars(10, 17, ['#fff', '#ffe27a', '#ffc2e0'], 10, 20, 60) +
+      '<div class="bfly" style="left:12%;top:52%">' + bfly('#ff9ccb', '#ffd1e8') + '</div><div class="bfly" style="left:64%;top:40%;animation-delay:-7s">' + bfly('#9ad8ff', '#d5f0ff') + '</div>' +
+      svg('<path d="M0 440 Q250 340 500 430 T1000 410 V600H0Z" fill="#b9ecb0"/><path d="M0 490 Q300 410 620 480 T1000 460 V600H0Z" fill="#8fdc9a"/><path d="M0 545 Q250 498 500 540 T1000 525 V600H0Z" fill="#62c985"/>' + fl);
+  };
+
+  const CANDY = {
+    '--bg': 'linear-gradient(180deg,#b9e0ff 0%,#dcd6ff 42%,#ffd6ec 78%,#fff0d6 100%)', '--ink': '#5a3e7a', '--accent': '#a05bd6', '--cloud': '#fff',
+    '--card': 'linear-gradient(#fff,#fff4fb)', '--card-edge': '#e0c8f3', '--pill': '#fffffff0', '--pill-edge': '#e0c8f3', '--tray': '#ffffff99',
+    '--light': 'radial-gradient(circle at 30% 25%,#ffffffcc 0 2px,transparent 3px) 0 0/14px 14px,linear-gradient(145deg,#fffaf0,#ffe9c4)',
+    '--dark': 'radial-gradient(circle at 30% 25%,#ffffff88 0 2px,transparent 3px) 0 0/14px 14px,linear-gradient(145deg,#fbc3dc,#f29cc0)',
+    '--sq-edge': '#b9764a', '--coord': '#8a5a8f',
+    '--frame-bg': 'repeating-linear-gradient(92deg,#ffffff14 0 3px,#00000008 3px 7px),linear-gradient(145deg,#f3c79a,#d9965f 60%,#e8b283)',
+    '--frame-shadow': '0 7px 0 #b9764a,0 16px 28px #5a3e7a66,inset 0 3px 0 #ffffff77,inset 0 -3px 0 #a8643a88',
+    '--dot': '#4fc98a', '--dotglow': '#4fc98a77', '--ring': '#ff5fa0', '--ringglow': '#ff5fa088',
+    '--sel': 'radial-gradient(circle,#fff6b0 0,#ffe27a 70%)', '--selring': '#ffc400', '--selglow': '#ffd54a99', '--last': '#fff0a0',
+    '--b1': '#c58bff', '--b2': '#9a5be0', '--bedge': '#7a3fc0', '--a1': '#ffc9e1', '--a2': '#ff86b8', '--aedge': '#d65c92',
+    '--ban1': '#ffa6d2', '--ban2': '#c77dff', '--banedge': '#8b45c4', '--bantail': '#e0589f',
+  };
+  const T = {
+    candy: { id: 'candy', name: 'Candy Castle', emoji: '\u{1F3F0}', vars: {}, scene: candyScene, pieces: {} },
+    forest: { id: 'forest', name: 'Enchanted Forest', emoji: '\u{1F344}', scene: forestScene, pieces: {}, vars: {
+      '--bg': 'linear-gradient(180deg,#e9f9d0 0%,#bde8b0 40%,#7fc98f 78%,#4a9a68 100%)', '--ink': '#3f5a34', '--accent': '#3f9a5c', '--card': 'linear-gradient(#fffef2,#f1fbe6)', '--card-edge': '#bfe3b0', '--pill-edge': '#bfe3b0',
+      '--light': 'radial-gradient(ellipse at 20% 30%,#ffffff66 0 3px,transparent 4px) 0 0/18px 12px,repeating-linear-gradient(100deg,#0000 0 5px,#8a6a2a0d 5px 9px),linear-gradient(145deg,#fdf8dc,#f0e5b4)',
+      '--dark': 'radial-gradient(ellipse at 70% 60%,#ffffff44 0 2px,transparent 3px) 0 0/16px 16px,radial-gradient(circle at 20% 80%,#2f7a4a22 0 5px,transparent 6px) 0 0/22px 22px,linear-gradient(145deg,#a8dc92,#6cb673)',
+      '--sq-edge': '#6e4529', '--coord': '#4d7a3e', '--frame-bg': 'repeating-linear-gradient(92deg,#ffffff10 0 3px,#00000014 3px 8px),linear-gradient(145deg,#b07c4e,#734a2a 60%,#94623a)',
+      '--frame-shadow': '0 7px 0 #523219,0 16px 28px #1f3a1f77,inset 0 3px 0 #ffffff44,inset 0 -3px 0 #3a210f88',
+      '--dot': '#ffe66d', '--dotglow': '#ffe66d99', '--ring': '#ff7a59', '--ringglow': '#ff7a5988', '--sel': 'radial-gradient(circle,#fffbc0 0,#ffee88 70%)', '--last': '#fff6a8',
+      '--b1': '#8fe08a', '--b2': '#3fa356', '--bedge': '#2b7a40', '--a1': '#ffd59a', '--a2': '#ff9f4a', '--aedge': '#c46f1a', '--ban1': '#8fe08a', '--ban2': '#3fa356', '--banedge': '#2b7a40', '--bantail': '#e0924a' } },
+    sea: { id: 'sea', name: 'Under the Sea', emoji: '\u{1F420}', scene: seaScene, pieces: {}, vars: {
+      '--bg': 'linear-gradient(180deg,#c9f6ff 0%,#74cdee 38%,#2f8fd0 74%,#17609f 100%)', '--ink': '#1f5280', '--accent': '#1f8fd0', '--cloud': '#ffffff88', '--card': 'linear-gradient(#fff,#e9f9ff)', '--card-edge': '#a9e0f5', '--pill-edge': '#a9e0f5', '--tray': '#ffffffaa',
+      '--light': 'radial-gradient(circle at 50% 125%,#ffffff 0 30%,transparent 31%) 0 0/22px 14px,linear-gradient(145deg,#f7feff,#d3f4ff)',
+      '--dark': 'radial-gradient(circle at 50% 125%,#ffffff66 0 28%,transparent 30%) 0 0/22px 14px,linear-gradient(145deg,#74d3f0,#3a9fd4)',
+      '--sq-edge': '#d9645e', '--coord': '#2a6a9a', '--frame-bg': 'radial-gradient(circle at 20% 20%,#ffffff55 0 4px,transparent 5px) 0 0/26px 26px,linear-gradient(145deg,#ffd0c2,#ff9f9a 55%,#ffc2b0)',
+      '--frame-shadow': '0 7px 0 #d9645e,0 16px 28px #0b3a6b88,inset 0 3px 0 #ffffff88,inset 0 -3px 0 #c9534c88',
+      '--dot': '#ffe66d', '--dotglow': '#ffe66d99', '--ring': '#ff5f8f', '--ringglow': '#ff5f8f88', '--sel': 'radial-gradient(circle,#fff8c0 0,#ffeb85 70%)', '--last': '#fff6a8',
+      '--b1': '#6fd8ff', '--b2': '#1f8fd0', '--bedge': '#16639b', '--a1': '#ffc0b0', '--a2': '#ff8a80', '--aedge': '#d65a52', '--ban1': '#6fd8ff', '--ban2': '#2f8fd0', '--banedge': '#16639b', '--bantail': '#ff8a80' } },
+    space: { id: 'space', name: 'Starry Night Space', emoji: '\u{1F680}', scene: spaceScene, pieces: {}, vars: {
+      '--bg': 'radial-gradient(ellipse at 18% 14%,#7a3fd166,transparent 50%),radial-gradient(ellipse at 88% 72%,#ff5fa044,transparent 46%),radial-gradient(ellipse at 62% 20%,#3aa8ff33,transparent 42%),linear-gradient(180deg,#0c0a30,#1d1450 60%,#2e1a6b)',
+      '--ink': '#3f2f8a', '--accent': '#7a56e8', '--card': 'linear-gradient(#fbf9ff,#ece6ff)', '--card-edge': '#c5b8f5', '--pill': '#f4f0ffee', '--pill-edge': '#9a86e0', '--tray': '#ffffffcc',
+      '--light': 'radial-gradient(circle at 25% 30%,#ffffffcc 0 1px,transparent 1.6px) 0 0/19px 17px,linear-gradient(145deg,#ece6ff,#cfc4ff)',
+      '--dark': 'radial-gradient(circle at 70% 60%,#ffffffcc 0 1px,transparent 1.6px) 0 0/23px 19px,radial-gradient(circle at 30% 30%,#ffffff33 0 1px,transparent 1.6px) 0 0/11px 13px,linear-gradient(145deg,#6f5acf,#41328f)',
+      '--sq-edge': '#7389c8', '--coord': '#b9a8ff', '--frame-bg': 'repeating-linear-gradient(135deg,#ffffff18 0 2px,#0000 2px 9px),linear-gradient(145deg,#93a8e0,#3b4a86 55%,#7a8fd0)',
+      '--frame-shadow': '0 7px 0 #27316a,0 0 36px 6px #6fd8ff55,0 16px 28px #00000099,inset 0 3px 0 #ffffff66,inset 0 -3px 0 #1b2250aa',
+      '--dot': '#7dffb3', '--dotglow': '#7dffb3aa', '--ring': '#ff8fd8', '--ringglow': '#ff8fd899', '--sel': 'radial-gradient(circle,#d5faff 0,#8fe6ff 70%)', '--selring': '#38c9f5', '--selglow': '#6fe3ffcc', '--last': '#ffe9a0',
+      '--b1': '#a58bff', '--b2': '#5a3fd6', '--bedge': '#3b27a0', '--a1': '#ff9ce0', '--a2': '#e0489f', '--aedge': '#a02c75', '--ban1': '#a58bff', '--ban2': '#e0489f', '--banedge': '#4a2fa8', '--bantail': '#7a56e8' } },
+    meadow: { id: 'meadow', name: 'Rainbow Unicorn Meadow', emoji: '\u{1F984}', scene: meadowScene, pieces: {}, vars: {
+      '--bg': 'linear-gradient(180deg,#8fd0ff 0%,#cdeeff 46%,#fff4e0 100%)', '--ink': '#6a4a8a', '--accent': '#d65fb0', '--card': 'linear-gradient(#fff,#fff5fc)', '--card-edge': '#f0cde6', '--pill-edge': '#f0cde6',
+      '--light': 'radial-gradient(circle at 30% 30%,#ffffff 0 2px,transparent 3px) 0 0/16px 16px,linear-gradient(145deg,#fffef2,#fff1c0)',
+      '--dark': 'radial-gradient(circle at 70% 70%,#ffffff99 0 2px,transparent 3px) 0 0/16px 16px,linear-gradient(145deg,#dccbff,#b99cf5)',
+      '--sq-edge': '#e08ab8', '--coord': '#7a5aa8', '--frame-bg': 'linear-gradient(145deg,#ff9aa2,#ffc79a 20%,#fff09a 40%,#a8e6b8 60%,#9ad4ff 80%,#c9a8ff)',
+      '--frame-shadow': '0 7px 0 #c070a8,0 16px 28px #6a4a8a66,inset 0 3px 0 #ffffff88,inset 0 -3px 0 #a0508888',
+      '--dot': '#ffa800', '--dotglow': '#ffa80088', '--ring': '#ff3f93', '--ringglow': '#ff3f9388', '--sel': 'radial-gradient(circle,#fff6b0 0,#ffe27a 70%)', '--last': '#fff0a0',
+      '--b1': '#ff9ccb', '--b2': '#e0489f', '--bedge': '#a82f78', '--a1': '#9be6ff', '--a2': '#4ea8f0', '--aedge': '#2a74b8', '--ban1': '#ff9ccb', '--ban2': '#9a7bff', '--banedge': '#6a4ab8', '--bantail': '#ffb347' } },
+  };
+  const SLUGS = { candy: 'candy-castle', forest: 'enchanted-forest', sea: 'under-the-sea', space: 'starry-night-space', meadow: 'rainbow-unicorn-meadow' };
+  for (const k in T) { T[k].vars = Object.assign({}, CANDY, T[k].vars); T[k].slug = SLUGS[k]; T[k].artPending = true; }
+  return T;
+})();
+const THEME_ORDER = ['candy', 'forest', 'sea', 'space', 'meadow'];
+let CURRENT_THEME = THEMES.candy;
+// ===== EXTERNAL ART (generic): if assets/themes/<slug>/ exists it is used, otherwise the theme stays CSS/SVG =====
+// Files looked for (each one optional; whatever is missing falls back):
+//   board.png (painted board + frame), wK.png .. bP.png (12 pieces), bg-landscape.png, bg-portrait.png
+// Board grid metrics (where the 8x8 squares sit inside board.png) come from theme.grid, default = Candy Castle's:
+const ART_ROOT = 'assets/themes/';
+const ART_GRID = { size: 2048, x: 232, y: 178, sq: 198 };
+const ART_BAND = 0.045;   // art mode: band of painted frame kept around the 8x8 grid, as a fraction of the grid's side (4.5%)   // image px: board.png is size x size, a8's top-left is (x,y), squares are sq px
+const ART_CODES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
+// Each theme keeps its loaded Image objects in t.artCache (full resolution, preloaded, no flash on switch). The UI empties the cache of themes that aren't showing, so only one theme's art is held in memory.
+function probeImage(url, t) { return new Promise((res) => { const im = new Image(); im.onload = () => { (t.artCache = t.artCache || []).push(im); res(true); }; im.onerror = () => res(false); im.src = url; }); }
+function loadThemeArt(t) {
+  if (t.artLoad) return t.artLoad;
+  const base = ART_ROOT + t.slug + '/';
+  t.artLoad = (async () => {
+    const [hasBoard, hasK] = await Promise.all([probeImage(base + 'board.png', t), probeImage(base + 'wK.png', t)]);   // two cheap probes tell us if the folder exists
+    if (hasBoard || hasK) {
+      const got = await Promise.all(ART_CODES.map((c) => (c === 'wK' ? hasK : probeImage(base + c + '.png', t))));
+      const pieces = {}; ART_CODES.forEach((c, i) => { if (got[i]) pieces[c] = base + c + '.png'; });
+      const [bl, bp] = await Promise.all([probeImage(base + 'bg-landscape.png', t), probeImage(base + 'bg-portrait.png', t)]);
+      t.pieces = pieces;
+      t.art = { base, board: hasBoard ? base + 'board.png' : null, bgLandscape: bl ? base + 'bg-landscape.png' : bp ? base + 'bg-portrait.png' : null, bgPortrait: bp ? base + 'bg-portrait.png' : bl ? base + 'bg-landscape.png' : null, grid: t.grid || ART_GRID };
+    } else t.art = null;
+    t.artPending = false;
+    return t;
+  })();
+  return t.artLoad;
+}
+// ===== PIECE FIT: scale each PNG so its *visible* art (opaque bounding box) fills the square =====
+// Target: visible height ~93.5% of the square (pawns ~80%, so the size difference still reads), visible width <= 95%.
+// All pieces stand on one shared baseline a little above the bottom edge of the square.
+const TRAY_FIT = 0.94, TRAY_FIT_W = 0.98;   // captured-piece tray: visible art fills ~94% of the slot (width <= 98%)
+const PIECE_FIT = { height: 0.935, pawnHeight: 0.80, maxWidth: 0.95, baseline: 0.03 };   // baseline = gap under the piece, fraction of the square
+const PIECE_FIT_CACHE = {};
+function pieceSrc(code, theme) { const t = theme || CURRENT_THEME; return (t.pieces && t.pieces[code]) || PIECE_IMAGES[code] || null; }
+// Returns {w, h, l, t}: image size and offset as fractions of the square. null -> no box known (SVG placeholder / unknown art).
+function pieceFit(code, theme, tray) {
+  const t = theme || CURRENT_THEME, boxes = t.pieceBoxes || PIECE_BOXES[t.slug], b = boxes && boxes[code];
+  if (!b || !pieceSrc(code, t)) return null;
+  const key = t.slug + code + (tray ? ':tray' : '');
+  if (PIECE_FIT_CACHE[key]) return PIECE_FIT_CACHE[key];
+  const [iw, ih, x0, y0, x1, y1] = b, bw = x1 - x0, bh = y1 - y0;
+  let s = (tray ? TRAY_FIT : code[1] === 'P' ? PIECE_FIT.pawnHeight : PIECE_FIT.height) * ih / bh;      // tray: every captured piece fills its slot      // displayed image height / square
+  const maxW = tray ? TRAY_FIT_W : PIECE_FIT.maxWidth;
+  if (s * bw / ih > maxW) s = maxW * ih / bw;                                          // wide pieces: cap the visible width
+  const w = s * iw / ih, h = s;
+  // board: shared baseline a little above the square's bottom; tray: visible art centred vertically in the slot
+  const top = tray ? 0.5 - ((y0 + y1) / 2) / ih * h : (1 - PIECE_FIT.baseline) - y1 / ih * h;
+  return (PIECE_FIT_CACHE[key] = { w, h, l: 0.5 - ((x0 + x1) / 2) / iw * w, t: top, box: b });
+}
+const PIECE_IMAGES = {};   // global override map (rarely needed); theme.pieces wins
+// Returns markup for a piece code ('wK'..'bP'). Theme image -> global override -> SVG placeholder.
+function pieceMarkup(code, theme, tray) {
+  const t = theme || CURRENT_THEME, src = (t.pieces && t.pieces[code]) || PIECE_IMAGES[code];
+  if (!src) return PIECES[code];
+  const f = pieceFit(code, t, tray), pc = (v) => (v * 100).toFixed(2) + '%';
+  return '<img src="' + src + '" alt="" draggable="false" decoding="sync" loading="eager"' + (f ? ' class="fit" style="width:' + pc(f.w) + ';height:' + pc(f.h) + ';left:' + pc(f.l) + ';top:' + pc(f.t) + '"' : '') + '>';
+}
+
+// visible (opaque) art of every piece on the board, as a fraction of its square: {code,h,w,base,cx}
+window.__fills=()=>{
+  const list=[];
+  for(const q of document.querySelectorAll('#board .sq')){
+    const img=q.querySelector('.piece img.fit'); if(!img) continue;
+    const code=img.getAttribute('src').match(/([wb][KQRBNP])\.png/)[1];
+    const slug=THEMES[AriaChessApp.getTheme()].slug, b=(PIECE_BOXES[slug]||{})[code]; if(!b) continue;
+    const ir=img.getBoundingClientRect(), sr=q.getBoundingClientRect(), k=ir.width/b[0];
+    list.push({code,h:+(((b[5]-b[3])*k)/sr.height).toFixed(3),w:+(((b[4]-b[2])*k)/sr.width).toFixed(3),base:+((sr.bottom-(ir.top+b[5]*k))/sr.height).toFixed(3),cx:+((((ir.left+(b[2]+b[4])/2*k))-(sr.left+sr.width/2))/sr.width).toFixed(3)});
+  }
+  const ok=list.length>0&&list.every(v=>{const pawn=v.code[1]==='P';return (pawn?(v.h>=0.76&&v.h<=0.82):(v.h>=0.92&&v.h<=0.95))&&v.w<=0.955&&Math.abs(v.base-0.03)<0.012&&Math.abs(v.cx)<0.012;});
+  return {list:list.map(v=>v.code+':h'+(v.h*100).toFixed(0)+' w'+(v.w*100).toFixed(0)).filter((v,i,a)=>a.indexOf(v)===i),ok};
+};
+</script>
+<script id="fx">
+// ===== AriaParticles + lighting helpers: one canvas overlay, pooled particles, theme-styled =====
+// Kinds: 'puff' (soft round dust/smoke), 'bubble', 'star' (4-point sparkle), 'leaf', 'petal', 'sprinkle', 'firefly'.
+// Everything is drawn with plain canvas arcs/paths (no filters, no shadowBlur) so it stays cheap on an iPad.
+const AriaParticles = (function () {
+  const MAX = 420;
+  let canvas = null, ctx = null, pool = [], active = [], running = false, last = 0, dpr = 1, spawned = 0;
+  const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // per-theme particle styles
+  const STYLES = {
+    candy:  { trail: [['puff', 0.55], ['sprinkle', 0.45]], puff: [['puff', 0.6], ['sprinkle', 0.4]], burst: [['puff', 0.45], ['sprinkle', 0.35], ['star', 0.2]],
+              colors: ['#ff9fd0', '#d9c2ff', '#9fe0ff', '#ffe27a', '#ffc08a', '#fff6fb', '#c9a6ff'] },
+    forest: { trail: [['puff', 0.35], ['leaf', 0.45], ['firefly', 0.2]], puff: [['puff', 0.3], ['leaf', 0.55], ['firefly', 0.15]], burst: [['leaf', 0.55], ['firefly', 0.25], ['puff', 0.2]],
+              colors: ['#e9f5c9', '#b9e08a', '#7cc46a', '#f4e7a1', '#d8f7a8', '#fff7b0'] },
+    sea:    { trail: [['bubble', 0.8], ['puff', 0.2]], puff: [['bubble', 0.85], ['puff', 0.15]], burst: [['bubble', 0.8], ['star', 0.2]],
+              colors: ['#dff8ff', '#b8eeff', '#ffffff', '#9fe3ff', '#e8fbff'] },
+    space:  { trail: [['star', 0.7], ['puff', 0.3]], puff: [['star', 0.75], ['puff', 0.25]], burst: [['star', 0.8], ['puff', 0.2]],
+              colors: ['#ffffff', '#fff3b0', '#c9d6ff', '#e3c9ff', '#a8f0ff'] },
+    meadow: { trail: [['star', 0.45], ['petal', 0.55]], puff: [['star', 0.4], ['petal', 0.6]], burst: [['star', 0.5], ['petal', 0.5]],
+              colors: ['#ff6b8b', '#ffb347', '#ffe14d', '#7fdc7a', '#5ec8ff', '#b18cff', '#ff9cd6'] },
+  };
+  const style = () => STYLES[(document.body.dataset.theme || 'candy')] || STYLES.candy;
+  const pick = (arr) => { let r = Math.random(), acc = 0; for (const [k, w] of arr) { acc += w; if (r <= acc) return k; } return arr[arr.length - 1][0]; };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function init() {
+    if (canvas) return;
+    canvas = document.createElement('canvas'); canvas.id = 'fxcanvas'; canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas); ctx = canvas.getContext('2d');
+    resize(); window.addEventListener('resize', resize);
+  }
+  function resize() {
+    if (!canvas) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
+    canvas.style.width = innerWidth + 'px'; canvas.style.height = innerHeight + 'px';
+  }
+  function obtain() {
+    if (active.length >= MAX) return null;
+    const p = pool.pop() || {};
+    active.push(p); spawned++;
+    return p;
+  }
+  // spawn one particle. o: x,y, kind, color, size, vx, vy, life(ms), gravity, drag, spin, grow
+  function spawn(o) {
+    const p = obtain(); if (!p) return;
+    p.x = o.x; p.y = o.y; p.kind = o.kind; p.color = o.color; p.size = o.size; p.vx = o.vx || 0; p.vy = o.vy || 0;
+    p.life = o.life; p.age = 0; p.g = o.g || 0; p.drag = o.drag == null ? 1.6 : o.drag; p.rot = Math.random() * 6.28; p.spin = o.spin || 0; p.grow = o.grow || 0;
+    p.alpha = o.alpha == null ? 1 : o.alpha;
+    start();
+  }
+  function start() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (let i = active.length - 1; i >= 0; i--) {
+      const p = active[i];
+      p.age += dt * 1000;
+      if (p.age >= p.life) { active.splice(i, 1); pool.push(p); continue; }
+      const damp = Math.exp(-p.drag * dt);
+      p.vx *= damp; p.vy = p.vy * damp + p.g * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.spin * dt; p.size += p.grow * dt;
+      draw(p, p.age / p.life);
+    }
+    if (active.length) requestAnimationFrame(tick); else { running = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+  function draw(p, t) {
+    const fadeIn = Math.min(1, t / 0.12), fade = fadeIn * (1 - t) * (1 - t * 0.3);
+    ctx.globalAlpha = Math.max(0, fade) * p.alpha;
+    ctx.fillStyle = p.color; ctx.strokeStyle = p.color;
+    const s = p.size;
+    switch (p.kind) {
+      case 'bubble':
+        ctx.lineWidth = Math.max(1, s * 0.16); ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, 6.2832); ctx.stroke();
+        ctx.globalAlpha *= 0.18; ctx.fill(); ctx.globalAlpha /= 0.18;
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p.x - s * 0.35, p.y - s * 0.35, s * 0.22, 0, 6.2832); ctx.fill();
+        break;
+      case 'star': {
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.beginPath();
+        for (let i = 0; i < 8; i++) { const r = i % 2 ? s * 0.38 : s, a = i * Math.PI / 4; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        ctx.closePath(); ctx.fill(); ctx.restore(); break; }
+      case 'leaf': case 'petal':
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.beginPath();
+        ctx.moveTo(0, -s); ctx.quadraticCurveTo(s * 0.9, -s * 0.2, 0, s); ctx.quadraticCurveTo(-s * 0.9, -s * 0.2, 0, -s);
+        ctx.fill(); ctx.restore(); break;
+      case 'sprinkle':
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(-s * 0.35, -s, s * 0.7, s * 2, s * 0.35); else ctx.rect(-s * 0.35, -s, s * 0.7, s * 2);
+        ctx.fill(); ctx.restore(); break;
+      case 'firefly':
+        ctx.beginPath(); ctx.arc(p.x, p.y, s * 1.9, 0, 6.2832); ctx.globalAlpha *= 0.25; ctx.fill(); ctx.globalAlpha /= 0.25;
+        ctx.beginPath(); ctx.arc(p.x, p.y, s * 0.7, 0, 6.2832); ctx.fill(); break;
+      default: { // soft puff
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, s);
+        g.addColorStop(0, p.color); g.addColorStop(0.55, p.color); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, 6.2832); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---- public emitters (x, y in viewport px; sq = square size px) ----
+  const api = {
+    enabled: () => !reduced(),
+    stats: () => ({ active: active.length, pooled: pool.length, spawned }),
+    // sliding trail: a few soft particles at the piece's position
+    trail(x, y, sq) {
+      if (reduced()) return; init();
+      const st = style(), n = 3;
+      for (let i = 0; i < n; i++) {
+        const kind = pick(st.trail), col = st.colors[(Math.random() * st.colors.length) | 0];
+        const up = kind === 'bubble' ? -rnd(20, 50) : rnd(-18, 6);
+        spawn({ x: x + rnd(-0.18, 0.18) * sq, y: y + rnd(-0.05, 0.22) * sq, kind, color: col, size: sq * (kind === 'puff' ? rnd(0.15, 0.24) : rnd(0.06, 0.11)),
+          vx: rnd(-22, 22), vy: up, life: rnd(520, 820), g: kind === 'bubble' ? -30 : (kind === 'leaf' || kind === 'petal' ? 40 : 8), spin: rnd(-4, 4), grow: kind === 'puff' ? sq * 0.14 : 0, alpha: kind === 'puff' ? 0.95 : 1 });
+      }
+    },
+    // puff kicked up on takeoff / landing of a jumping piece
+    puff(x, y, sq, strength) {
+      if (reduced()) return; init();
+      const st = style(), n = Math.round(7 * (strength || 1));
+      for (let i = 0; i < n; i++) {
+        const kind = pick(st.puff), col = st.colors[(Math.random() * st.colors.length) | 0];
+        const a = Math.PI + rnd(-0.9, 0.9) + (Math.random() < 0.5 ? 0 : Math.PI), sp = rnd(40, 120) * (strength || 1);
+        spawn({ x: x + rnd(-0.2, 0.2) * sq, y: y + rnd(-0.05, 0.05) * sq, kind, color: col, size: sq * (kind === 'puff' ? rnd(0.16, 0.27) : rnd(0.065, 0.12)),
+          vx: Math.cos(a) * sp * (Math.random() < 0.5 ? -1 : 1), vy: kind === 'bubble' ? -rnd(30, 80) : -Math.abs(Math.sin(a)) * sp * 0.6, life: rnd(480, 760), g: kind === 'bubble' ? -40 : 60, spin: rnd(-5, 5), grow: kind === 'puff' ? sq * 0.2 : 0, alpha: 0.9 });
+      }
+    },
+    // capture / big burst in the theme's style
+    burst(x, y, sq) {
+      if (reduced()) return; init();
+      const st = style(), n = 34;
+      for (let i = 0; i < n; i++) {
+        const kind = pick(st.burst), col = st.colors[(Math.random() * st.colors.length) | 0];
+        const a = (i / n) * 6.2832 + rnd(-0.1, 0.1), sp = rnd(90, 260);
+        spawn({ x, y, kind, color: col, size: sq * (kind === 'puff' ? rnd(0.14, 0.26) : rnd(0.06, 0.12)),
+          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (kind === 'bubble' ? 40 : 20), life: rnd(600, 1000), g: kind === 'bubble' ? -50 : 140, drag: 2.2, spin: rnd(-7, 7), grow: kind === 'puff' ? sq * 0.25 : 0, alpha: 1 });
+      }
+    },
+  };
+  return api;
+})();
+</script>
+<script id="ui">
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+  const VALS = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  const codeOf = (p) => (Chess.colorOf(p) === 'w' ? 'w' : 'b') + p.toUpperCase();
+  const reduceMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const reduced = () => reduceMQ.matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const LS = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  const SAVE_KEY = 'ariaChess.save.v1', THEME_KEY = 'ariaChess.theme';
+
+  // ================= game state =================
+  let mode = 'two', level = 'easy', side = 'w', flip = false;   // side = the colour Aria plays vs the bot
+  let startFEN = Chess.START_FEN, states = [], moves = [], keys = [];
+  let state, status, lastMove = null, selected = null, targets = [];
+  let dispState = null, dispStatus = null;   // preview of the position after the move that is currently animating (status pill only)
+  let busy = false, thinking = false, pendingPromo = null, botToken = 0, orient = 'w', menuOpen = false;
+  let themeId = 'candy', appliedKey = '';
+  const fxLog = [];
+
+  const humanTurn = () => mode === 'two' || state.turn === side;
+  const botColor = () => (side === 'w' ? 'b' : 'w');
+  const modalOpen = () => !$('themesModal').classList.contains('hidden') || !$('win').classList.contains('hidden');
+  const interactive = () => !busy && !thinking && !pendingPromo && !menuOpen && !modalOpen() && status.status === 'playing' && humanTurn();
+  function computeStatus(st, ks) {
+    let s = Chess.gameStatus(st || state); ks = ks || keys;
+    if (s.status === 'playing') {
+      const k = ks[ks.length - 1]; let n = 0;
+      for (const x of ks) if (x === k) n++;
+      if (n >= 3) s = Object.assign({}, s, { status: 'draw', reason: 'repetition' });
+    }
+    return s;
+  }
+  const computeOrient = () => (mode === 'bot' ? side : (flip ? state.turn : 'w'));
+
+  // ================= board DOM (built once; squares persist so pieces can animate) =================
+  const boardEl = $('board'), sqEls = [];
+  for (let s = 0; s < 64; s++) {
+    const el = document.createElement('div');
+    el.className = 'sq ' + ((((s >> 3) + (s & 7)) & 1) ? 'dark' : 'light');
+    el.dataset.sq = Chess.sqName(s);
+    el.setAttribute('role', 'gridcell');
+    const rk = document.createElement('span'); rk.className = 'coord r'; el.appendChild(rk); el._rk = rk;
+    const fl = document.createElement('span'); fl.className = 'coord f'; el.appendChild(fl); el._fl = fl;
+    boardEl.appendChild(el); sqEls.push(el);
+  }
+  for (const c of ['base', 'ambient']) { const l = document.createElement('div'); l.className = 'fxlight ' + c; l.setAttribute('aria-hidden', 'true'); boardEl.appendChild(l); }
+  { const f = document.createElement('div'); f.id = 'lightflash'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); }
+  function dispPos(s) { const r = s >> 3, c = s & 7; return orient === 'w' ? [r, c] : [7 - r, 7 - c]; }
+  function sqAtPoint(x, y) {
+    const r = boardEl.getBoundingClientRect();
+    const fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
+    if (fx < 0 || fy < 0 || fx >= 1 || fy >= 1) return -1;
+    let c = Math.floor(fx * 8), rr = Math.floor(fy * 8);
+    if (orient === 'b') { c = 7 - c; rr = 7 - rr; }
+    return rr * 8 + c;
+  }
+  const artSig = () => themeId + ':' + Object.keys(CURRENT_THEME.pieces || {}).length;
+  const sqPx = () => boardEl.getBoundingClientRect().width / 8;
+  const killAnims = (el) => { if (el.getAnimations) el.getAnimations().forEach((a) => a.cancel()); };
+
+  function render() {
+    const kingSq = status.check && status.status !== 'draw' ? Chess.kingSquare(state.board, state.turn) : -1;
+    const tmap = new Map(targets.map((m) => [m.to, m]));
+    const act = interactive();
+    for (let s = 0; s < 64; s++) {
+      const el = sqEls[s], p = state.board[s], [dr, dc] = dispPos(s);
+      el.style.gridRow = dr + 1; el.style.gridColumn = dc + 1;
+      el._rk.textContent = String(8 - (s >> 3)); el._rk.style.display = dc === 0 ? '' : 'none';
+      el._fl.textContent = 'abcdefgh'[s & 7]; el._fl.style.display = dr === 7 ? '' : 'none';
+      el.classList.toggle('sel', s === selected);
+      el.classList.toggle('last', !!lastMove && (s === lastMove.from || s === lastMove.to));
+      el.classList.toggle('incheck', s === kingSq);
+      el.classList.toggle('target', tmap.has(s));
+      el.classList.toggle('mine', act && p !== 0 && Chess.colorOf(p) === state.turn);
+      el.classList.remove('drophover');
+      let pe = el.querySelector('.piece');
+      const code = p === 0 ? '' : codeOf(p);
+      if (!code) { if (pe) pe.remove(); const cs0 = el.querySelector(':scope > .cshadow'); if (cs0) cs0.remove(); }
+      else {
+        if (!pe) { pe = document.createElement('div'); pe.className = 'piece'; el.appendChild(pe); }
+        if (!el.querySelector(':scope > .cshadow')) { const cs = document.createElement('div'); cs.className = 'cshadow'; el.insertBefore(cs, pe); }
+        if (pe.dataset.code !== code || pe.dataset.theme !== artSig()) { killAnims(pe); pe.dataset.code = code; pe.dataset.theme = artSig(); pe.innerHTML = pieceMarkup(code); }
+        pe.classList.remove('ghost'); pe.style.visibility = '';
+      }
+      el.querySelectorAll('.dot,.ring').forEach((n) => n.remove());
+      const m = tmap.get(s);
+      if (m) { const h = document.createElement('div'); h.className = m.capture ? 'ring' : 'dot'; el.appendChild(h); }
+      el.setAttribute('aria-label', Chess.sqName(s) + (p === 0 ? ', empty' : ', ' + (Chess.colorOf(p) === 'w' ? 'white ' : 'black ') + NAMES[p.toLowerCase()]));
+    }
+  }
+
+  function renderChrome() {
+    const stEl = $('status'), tt = $('turnText'), msg = $('msg');
+    const ds = dispState || state, dstat = dispStatus || status;   // while a move animates, show the position as it will be once the piece lands
+    const who = ds.turn === 'w' ? 'White' : 'Black';
+    let cls = 'status ' + ds.turn, mcls = 'msg note', text = '', turn = '';
+    if (dstat.status === 'playing') {
+      turn = mode === 'bot' ? (ds.turn === side ? 'Your turn! \u2B50' : "Bot's turn") : who + "'s turn";
+      if (thinking) { cls += ' think'; msg.innerHTML = 'Thinking<span class="dots"><i></i><i></i><i></i></span>'; text = null; }
+      else if (dstat.check) { cls += ' alert'; mcls = 'msg check'; text = '\u26A0\uFE0F Check! ' + who + "'s king needs help!"; }
+      else if (selected !== null) text = 'Tap a dot or ring to move!';
+      else text = humanTurn() ? 'Tap a piece, or drag it!' : '';
+    } else {
+      turn = 'Game over'; cls += ' done'; mcls = 'msg over';
+      if (dstat.status === 'checkmate') {
+        const w = dstat.winner === 'w' ? 'White' : 'Black';
+        text = mode === 'bot' ? (dstat.winner === side ? '\u{1F389} Checkmate! You win! \u{1F451}' : '\u{1F917} Checkmate! The bot wins this time.') : '\u{1F389} Checkmate! ' + w + ' wins! \u{1F451}';
+        } else if (dstat.status === 'stalemate') text = "\u{1F91D} Stalemate! " + who + " can't move, so it's a tie!";
+      else text = '\u{1F91D} Draw! ' + ({ insufficient: 'Not enough pieces left to win.', fifty: 'No captures or pawn moves for a long time.', repetition: 'The same position happened 3 times.' }[dstat.reason] || '');
+    }
+    stEl.className = cls; tt.textContent = turn;
+    msg.className = mcls; if (text !== null) msg.textContent = text;
+    $('undoBtn').disabled = undoCount() === 0;
+    $('muteBtn').textContent = AriaSfx.muted ? '\u{1F507}' : '\u{1F50A}';
+    $('muteBtn').classList.toggle('muted', AriaSfx.muted);
+    $('muteBtn').setAttribute('aria-pressed', AriaSfx.muted ? 'true' : 'false');
+  }
+
+  function renderTrays() {
+    const topSide = orient === 'w' ? 'b' : 'w', botSide = orient === 'w' ? 'w' : 'b';
+    const total = (c) => moves.reduce((a, m) => a + (m.capture && Chess.colorOf(m.piece) === c ? VALS[m.capture.toLowerCase()] : 0), 0);
+    const fill = (el, c, pos) => {
+      const caps = moves.filter((m) => m.capture && Chess.colorOf(m.piece) === c).map((m) => m.capture)
+        .sort((a, b) => VALS[b.toLowerCase()] - VALS[a.toLowerCase()]);
+      const adv = total(c) - total(Chess.other(c));
+      const sig = c + ':' + caps.join('') + ':' + adv + ':' + artSig();
+      if (el._sig === sig) return; el._sig = sig;
+      el.className = 'tray ' + pos + (c === 'b' ? ' bk' : '');
+      el.innerHTML = '<span class="who"></span><span class="caps">' + (caps.length ? caps.map((p) => '<span class="cap">' + pieceMarkup(codeOf(p), null, true) + '</span>').join('') : '<span class="none"></span>') + '</span>' + (adv > 0 ? '<span class="adv">+' + adv + '</span>' : '');
+    };
+    fill($('trayTop'), topSide, 'top'); fill($('trayBottom'), botSide, 'bottom');
+  }
+  function renderAll() { render(); renderChrome(); renderTrays(); }
+
+  // ================= fit the board to the screen =================
+  function fit() {
+    const st = $('stage'), land = getComputedStyle($('mid')).display === 'contents';
+    st.style.flex = ''; st.style.height = '';           // measure the free space first
+    const cw = st.clientWidth, ch = st.clientHeight; if (!cw || !ch) return;
+    const t = CURRENT_THEME, art = t.art && t.art.board ? t.art : null;
+    if (art) {                                           // painted board: crop board.png to the grid + a thin band of frame (ART_BAND) so the grid gets the space
+      const g = t.grid || ART_GRID, grid = 8 * g.sq, m = grid * ART_BAND, crop = grid + 2 * m;
+      const W = Math.max(120, Math.min(cw, ch) - 2);      // the cropped board image, as big as the stage allows
+      const k = W / crop;                                // screen px per board-image px
+      if (!land) { st.style.flex = 'none'; st.style.height = (Math.ceil(W) + 4) + 'px'; }
+      const bw = $('boardwrap').style, cx = g.x - m, cy = g.y - m;
+      root.style.setProperty('--aw', W.toFixed(2) + 'px');
+      bw.setProperty('--bgs', (g.size * k).toFixed(2) + 'px'); bw.setProperty('--bgx', (-cx * k).toFixed(2) + 'px'); bw.setProperty('--bgy', (-cy * k).toFixed(2) + 'px');
+      root.style.setProperty('--bx', (m * k).toFixed(2) + 'px'); root.style.setProperty('--by', (m * k).toFixed(2) + 'px');
+      boardEl.style.setProperty('--bs', (grid * k).toFixed(2) + 'px'); root.style.setProperty('--bw', W.toFixed(2) + 'px');
+      root.style.setProperty('--cap', Math.round(Math.min(46, Math.max(26, g.sq * k * 0.42))) + 'px');
+      return;
+    }
+    const frame = parseFloat(getComputedStyle($('boardwrap')).paddingLeft) || 6;
+    const bs = Math.max(160, Math.floor((Math.min(cw, ch - 10) - 2 * frame) / 8) * 8);
+    if (!land) { st.style.flex = 'none'; st.style.height = (bs + 2 * frame + 10) + 'px'; }   // portrait: trays hug the board
+    boardEl.style.setProperty('--bs', bs + 'px');
+    root.style.setProperty('--bw', (bs + 2 * frame) + 'px');
+    root.style.setProperty('--cap', Math.round(Math.min(46, Math.max(26, bs / 8 * 0.42))) + 'px');
+  }
+  if (window.ResizeObserver) new ResizeObserver(fit).observe($('app'));
+  window.addEventListener('resize', fit); window.addEventListener('orientationchange', () => setTimeout(fit, 120));
+
+  // ================= effects: whimsical animations live in the AriaFx hooks =================
+  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const mk = (n, fn) => { const f = []; for (let i = 0; i <= n; i++) { const t = i / n; f.push({ transform: fn(t), offset: t }); } return f; };
+  function anim(el, frames, opts) {
+    if (!el || reduced() || !el.animate) return Promise.resolve();
+    const a = el.animate(frames, Object.assign({ fill: 'forwards', easing: 'linear' }, opts));
+    return a.finished.catch(() => {});
+  }
+  function slidePiece(el, from, to, kind) {
+    if (!el) return Promise.resolve();
+    const a = sqEls[from].getBoundingClientRect(), b = sqEls[to].getBoundingClientRect();
+    const dx = b.left - a.left, dy = b.top - a.top, S = a.width;
+    const dist = Math.max(Math.abs((from >> 3) - (to >> 3)), Math.abs((from & 7) - (to & 7)));
+    const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    sqEls[from].style.zIndex = 30;
+    let frames, dur;
+    if (kind === 'n') {          // knight: one big bouncy arc hop
+      dur = 580;
+      frames = mk(30, (t) => { const k = Math.min(t / 0.86, 1), arc = 4 * k * (1 - k), sc = 1 + 0.34 * arc; let sx = sc, sy = sc;
+        if (t > 0.86) { const q = Math.sin((t - 0.86) / 0.14 * Math.PI); sx = 1 + 0.15 * q; sy = 1 - 0.15 * q; }
+        return 'translate(' + dx * k + 'px,' + (dy * k - arc * S * 1.15) + 'px) rotate(' + (k < 1 ? 14 * Math.sin(k * 2 * Math.PI) : 0) + 'deg) scale(' + sx + ',' + sy + ')'; });
+    } else if (kind === 'p') {   // pawn: little bunny hops, one per square
+      const n = Math.max(1, dist); dur = n * 250;
+      frames = mk(n * 12, (t) => { const seg = Math.min(Math.floor(t * n), n - 1), u = t * n - seg, k = (seg + u) / n, arc = 4 * u * (1 - u);
+        let sy = 1, sx = 1; if (u > 0.8) { const q = Math.sin((u - 0.8) / 0.2 * Math.PI); sx = 1 + 0.14 * q; sy = 1 - 0.14 * q; } else if (u < 0.2) { const q = Math.sin(u / 0.2 * Math.PI); sx = 1 - 0.08 * q; sy = 1 + 0.1 * q; }
+        return 'translate(' + dx * k + 'px,' + (dy * k - arc * S * 0.32) + 'px) scale(' + sx + ',' + sy + ')'; });
+    } else if (kind === 'r' || kind === 'rc') {   // rook: sturdy slide + tiny bump when it stops
+      dur = Math.min(520, 280 + 55 * dist);
+      frames = mk(28, (t) => { const m1 = 0.82; let k, bump = 0, sx = 1, sy = 1;
+        if (t < m1) k = ease(t / m1); else { k = 1; const u = (t - m1) / (1 - m1); bump = 0.08 * S * Math.sin(u * Math.PI); sx = 1 + 0.06 * Math.sin(u * Math.PI); sy = 1 - 0.05 * Math.sin(u * Math.PI); }
+        return 'translate(' + (dx * k + ux * bump) + 'px,' + (dy * k + uy * bump) + 'px) scale(' + sx + ',' + sy + ')'; });
+    } else if (kind === 'b') {   // bishop: smooth diagonal glide with a little sway
+      dur = Math.min(560, 300 + 45 * dist);
+      frames = mk(30, (t) => { const k = ease(t); return 'translate(' + dx * k + 'px,' + dy * k + 'px) rotate(' + 9 * Math.sin(t * Math.PI * 3) + 'deg)'; });
+    } else if (kind === 'q') {   // queen: graceful twirl while gliding
+      dur = 580;
+      frames = mk(32, (t) => { const k = ease(t); return 'translate(' + dx * k + 'px,' + dy * k + 'px) rotate(' + 360 * k + 'deg) scale(' + (1 + 0.2 * Math.sin(t * Math.PI)) + ')'; });
+    } else {                      // king: slow, proud waddle
+      dur = 560;
+      frames = mk(32, (t) => 'translate(' + dx * t + 'px,' + (dy * t - Math.abs(Math.sin(t * Math.PI * 4)) * S * 0.07) + 'px) rotate(' + 10 * Math.sin(t * Math.PI * 4) + 'deg)');
+    }
+    // particles + contact shadow follow the animation (sampled from the piece's own bounding box each frame)
+    if (!reduced() && el && el.animate) {
+      const jump = kind === 'n' || kind === 'p', nHops = kind === 'p' ? Math.max(1, dist) : 1;
+      const shadow = sqEls[from].querySelector('.cshadow');
+      const baseY = a.top + a.height * 0.86;          // ground line: near the bottom of the start square
+      const t0 = performance.now(); let lastTrail = 0, hopSeen = 0;
+      AriaParticles.puff(a.left + a.width / 2, baseY, S, jump ? 1 : 0.5);           // takeoff
+      const step = (now) => {
+        const t = Math.min(1, (now - t0) / dur), r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const k = jump ? Math.min(t / 0.86, 1) : t;
+        const groundY = baseY + dy * k;
+        const pieceBottom = r.top + r.height * 0.86;
+        const h = Math.max(0, Math.min(1.2, (groundY - pieceBottom) / S));
+        if (shadow) {
+          shadow.style.transform = 'translate(' + (cx - (a.left + a.width / 2)).toFixed(1) + 'px,' + (groundY - baseY).toFixed(1) + 'px) scale(' + (1 - 0.45 * h).toFixed(3) + ')';
+          shadow.style.opacity = (1 - 0.6 * h).toFixed(3);
+        }
+        if (!jump && now - lastTrail > 45 && t < 0.97) { lastTrail = now; AriaParticles.trail(cx, pieceBottom - S * 0.05, S); }
+        if (jump) {   // landing of each hop: the arc returns to the ground
+          const seg = kind === 'p' ? t * nHops : Math.min(t / 0.86, 1);
+          const done = kind === 'p' ? Math.floor(seg + 1e-6) : (t >= 0.86 ? 1 : 0);
+          if (done > hopSeen) { hopSeen = done; AriaParticles.puff(cx, groundY, S, kind === 'n' ? 1.2 : 0.8); }
+        }
+        if (t < 1) requestAnimationFrame(step);
+        else if (shadow) { shadow.style.transform = ''; shadow.style.opacity = ''; }
+      };
+      requestAnimationFrame(step);
+    }
+    const name = { n: 'knight-hop', p: 'pawn-bunny-hop', r: 'rook-slide', rc: 'rook-castle-slide', b: 'bishop-glide', q: 'queen-twirl', k: 'king-waddle' }[kind];
+    fxLog.push(name);
+    return anim(el, frames, { duration: dur });
+  }
+  const POOF_COLORS = ['#ffffff', '#ffe27a', '#ffc2e0', '#c9b3ff', '#aef0ff'];
+  function poofAt(sq, n) {
+    if (reduced()) return Promise.resolve();
+    const r = sqEls[sq].getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, layer = $('fxlayer'), ps = [];
+    for (let i = 0; i < (n || 10); i++) {
+      const d = document.createElement('div'); d.className = 'poof'; d.style.left = cx + 'px'; d.style.top = cy + 'px'; d.style.setProperty('--c', POOF_COLORS[i % 5]);
+      layer.appendChild(d);
+      const ang = i / (n || 10) * Math.PI * 2 + Math.random() * 0.4, dist = r.width * (0.5 + Math.random() * 0.4);
+      ps.push(d.animate([{ transform: 'translate(0,0) scale(.3) rotate(0)', opacity: 1 }, { transform: 'translate(' + Math.cos(ang) * dist + 'px,' + Math.sin(ang) * dist + 'px) scale(' + (1 + Math.random() * 0.7) + ') rotate(200deg)', opacity: 0 }],
+        { duration: 420 + Math.random() * 80, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished.catch(() => {}).then(() => d.remove()));
+    }
+    return Promise.all(ps);
+  }
+  function confetti(n) {
+    if (reduced()) return;
+    const layer = $('confetti'), cols = ['#ff6b8b', '#ffd84a', '#7fdc7a', '#5ec8ff', '#b07dff', '#ff9a56', '#fff'];
+    for (let i = 0; i < (n || 90); i++) {
+      const d = document.createElement('i'), x = Math.random() * 100, dur = 2200 + Math.random() * 1800, sway = (Math.random() - 0.5) * 160;
+      d.style.left = x + '%'; d.style.background = cols[i % cols.length]; if (i % 3 === 0) { d.style.borderRadius = '50%'; d.style.width = d.style.height = '12px'; }
+      layer.appendChild(d);
+      d.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(' + sway + 'px,' + (innerHeight + 60) + 'px) rotate(' + (360 + Math.random() * 720) + 'deg)', opacity: 1 }],
+        { duration: dur, delay: Math.random() * 500, easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' }).finished.catch(() => {}).then(() => d.remove());
+    }
+  }
+  const clearConfetti = () => { $('confetti').innerHTML = ''; };
+  // brief light flash (capture / check / win). Opacity-only animation, skipped for reduced motion.
+  function lightFlash(kind, ms) {
+    const f = $('lightflash'); if (!f || reduced() || !f.animate) return;
+    f.className = kind || '';
+    f.animate([{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 0 }], { duration: ms || 600, easing: 'ease-out' });
+  }
+
+  // Hooks. Every hook may return a Promise; playMove awaits them in order. Replace any of them to change the show.
+  const Fx = window.AriaFx = {
+    beforeMove: async function (info) {},
+    slide: async function (info) {                       // piece travels from -> to (skipped when the player already dragged it there)
+      const m = info.move;
+      if (!info.dropped) await slidePiece(info.pieceEl, m.from, m.to, m.piece.toLowerCase());
+      if (m.rook) { const rel = sqEls[m.rook.from].querySelector('.piece'); await slidePiece(rel, m.rook.from, m.rook.to, 'rc'); }   // castling: rook slides after the king
+    },
+    capture: async function (info) {                     // soft sparkle poof, captured piece shrinks away
+      const el = sqEls[info.capSq].querySelector('.piece');
+      fxLog.push('capture-poof');
+      { const cr = sqEls[info.capSq].getBoundingClientRect(); AriaParticles.burst(cr.left + cr.width / 2, cr.top + cr.height / 2, cr.width); lightFlash('warm', 520); }
+      await Promise.all([poofAt(info.capSq, 6), anim(el, [{ transform: 'scale(1) rotate(0)', opacity: 1 }, { transform: 'scale(.25) rotate(40deg)', opacity: 0 }], { duration: 300, easing: 'ease-in' })]);
+    },
+    promote: async function (info) {
+      const el = sqEls[info.to].querySelector('.piece'); fxLog.push('promote-pop');
+      await Promise.all([poofAt(info.to, 12), anim(el, [{ transform: 'scale(.3)' }, { transform: 'scale(1.3)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 420 })]);
+    },
+    check: async function (info) {                       // the king wobbles
+      const el = sqEls[info.kingSq].querySelector('.piece'); fxLog.push('king-wobble'); lightFlash('alert', 600);
+      await anim(el, [{ transform: 'rotate(0)' }, { transform: 'rotate(-16deg)' }, { transform: 'rotate(14deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(0)' }], { duration: 520, easing: 'ease-in-out' });
+    },
+    gameOver: async function (info) {                    // confetti for a win
+      if (info.celebrate) { fxLog.push('confetti'); confetti(100); lightFlash('warm', 900); }
+    },
+    afterMove: async function (info) {},
+  };
+
+  // ================= playing a move (one pipeline for taps, drags, the bot, undo-free replays) =================
+  async function playMove(move, opts) {
+    opts = opts || {};
+    busy = true; selected = null; targets = [];
+    const info = { move, state, from: move.from, to: move.to, capSq: move.capSq, rook: move.rook || null, promo: move.promo, piece: move.piece,
+      pieceEl: sqEls[move.from].querySelector('.piece'), dropped: !!opts.dragEl, dragEl: opts.dragEl || null, sqEls, boardEl };
+    // status pill: switch to the side who is to move next right away, not after the animation
+    dispState = Chess.makeMove(state, move);
+    dispStatus = computeStatus(dispState, keys.concat([Chess.positionKey(dispState)]));
+    render(); renderChrome();
+    if (info.dropped && info.pieceEl) info.pieceEl.style.visibility = 'hidden';
+    AriaSfx.move(move.piece.toLowerCase());
+    await Fx.beforeMove(info);
+    await Fx.slide(info);
+    if (move.capture) { AriaSfx.capture(); await Fx.capture(info); }
+    state = Chess.makeMove(state, move); states.push(state); moves.push(move); keys.push(Chess.positionKey(state)); lastMove = move;
+    status = computeStatus(); dispState = null; dispStatus = null;
+    sqEls.forEach((e) => { e.style.zIndex = ''; const p = e.querySelector('.piece'); if (p) killAnims(p); });
+    if (info.dragEl) info.dragEl.remove();
+    document.querySelectorAll('.dshadow').forEach((n) => n.remove());
+    renderAll();
+    if (move.promo) await Fx.promote(info);
+    if (status.check && status.status === 'playing') { AriaSfx.check(); await Fx.check({ kingSq: Chess.kingSquare(state.board, state.turn), sqEls }); }
+    save();
+    if (status.status !== 'playing') await finishGame();
+    await Fx.afterMove(info);
+    if (status.status === 'playing' && mode === 'two' && flip) { await sleep(reduced() ? 0 : 450); orient = computeOrient(); renderAll(); }
+    busy = false;
+    renderAll();
+    if (status.status === 'playing') maybeBot();
+  }
+
+  async function finishGame() {
+    const s = status; let em = '\u{1F91D}', title = 'Draw!', text = '', celebrate = false;
+    if (s.status === 'checkmate') {
+      const w = s.winner === 'w' ? 'White' : 'Black';
+      if (mode === 'bot') {
+        if (s.winner === side) { em = '\u{1F389}'; title = 'You did it, Aria!'; text = 'Checkmate! You win! Amazing playing!'; celebrate = true; }
+        else { em = '\u{1F917}'; title = 'Good try!'; text = 'The bot won this time. Want to play again?'; }
+      } else { em = '\u{1F389}'; title = 'Checkmate!'; text = w + ' wins! Great game, both of you!'; celebrate = true; }
+    } else if (s.status === 'stalemate') { title = 'Stalemate!'; text = "Nobody can move, so it's a tie!"; }
+    else text = ({ insufficient: "There aren't enough pieces left to win.", fifty: 'No captures or pawn moves for a long time.', repetition: 'The same position happened three times.' }[s.reason]) || '';
+    if (celebrate) AriaSfx.win();
+    await Fx.gameOver({ status: s.status, winner: s.winner, reason: s.reason, celebrate, sqEls, boardEl });
+    $('winEm').textContent = em; $('winTitle').textContent = title; $('winText').textContent = text;
+    await sleep(reduced() ? 0 : 500);
+    $('win').classList.remove('hidden');
+  }
+  function hideWin() { $('win').classList.add('hidden'); clearConfetti(); }
+
+  // ================= the bot (Web Worker built from the engine source; main-thread fallback) =================
+  const WORKER_GLUE = 'self.onmessage=function(e){var d=e.data,u=null;try{u=AriaAI.choose(d.fen,d.level,d.ms);}catch(err){}self.postMessage({id:d.id,uci:u});};';
+  let worker = null, workerOK = true, aiMode = 'worker', reqId = 0; const pending = new Map();
+  function mainThreadAI(fen, lv, ms) { try { return AriaAI.choose(fen, lv, ms); } catch (e) { return null; } }
+  function getWorker() {
+    if (worker || !workerOK) return worker;
+    try {
+      const src = $('engine').textContent + '\n' + $('ai').textContent + '\n' + WORKER_GLUE;
+      worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      worker.onmessage = (e) => { const p = pending.get(e.data.id); if (p) { pending.delete(e.data.id); p.res(e.data.uci); } };
+      worker.onerror = () => { workerOK = false; aiMode = 'main'; worker = null; pending.forEach((p) => p.res(mainThreadAI(p.fen, p.lv, p.ms))); pending.clear(); };
+    } catch (e) { workerOK = false; aiMode = 'main'; worker = null; }
+    return worker;
+  }
+  function askAI(fen, lv) {
+    const ms = lv === 'hard' ? 1000 : 0;
+    return new Promise((res) => {
+      const w = getWorker();
+      if (w) {
+        const id = ++reqId; pending.set(id, { res, fen, lv, ms }); w.postMessage({ id, fen, level: lv, ms });
+        setTimeout(() => { const p = pending.get(id); if (p) { pending.delete(id); workerOK = false; aiMode = 'main'; res(mainThreadAI(fen, lv, ms)); } }, ms + 5000);   // watchdog: worker silent -> compute here
+      }
+      else setTimeout(() => res(mainThreadAI(fen, lv, ms)), 30);
+    });
+  }
+  function maybeBot() {
+    if (mode !== 'bot' || status.status !== 'playing' || state.turn !== botColor() || thinking || busy || menuOpen) return;
+    thinking = true; const token = ++botToken; renderChrome(); render();
+    const t0 = performance.now(), fen = Chess.toFEN(state);
+    askAI(fen, level).then(async (uci) => {
+      const minWait = level === 'easy' ? 650 : level === 'medium' ? 800 : 900;
+      await sleep(reduced() ? 150 : Math.max(0, minWait - (performance.now() - t0)));
+      if (token !== botToken) return;
+      thinking = false;
+      let m = uci && Chess.moveFromUCI(state, uci);
+      if (!m) { const ms = Chess.legalMoves(state); m = ms[Math.floor(Math.random() * ms.length)]; }
+      playMove(m);
+    });
+  }
+
+  // ================= undo =================
+  function undoCount() {
+    if (busy || thinking || pendingPromo || !moves.length) return 0;
+    if (mode === 'two') return 1;
+    const first = side === 'b' ? 1 : 0, n = state.turn === side ? 2 : 1;
+    return moves.length - n >= first ? n : 0;
+  }
+  function doUndo() {
+    const n = undoCount(); if (!n) return;
+    dispState = null; dispStatus = null;
+    for (let i = 0; i < n; i++) { states.pop(); moves.pop(); keys.pop(); }
+    state = states[states.length - 1]; lastMove = moves[moves.length - 1] || null;
+    selected = null; targets = []; botToken++; status = computeStatus(); orient = computeOrient(); hideWin();
+    renderAll(); save();
+  }
+
+  // ================= save / load =================
+  function save() {
+    LS.set(SAVE_KEY, JSON.stringify({ v: 1, mode, level, side, flip, theme: themeId, startFEN, fen: Chess.toFEN(state), moves: moves.map((m) => Chess.moveToUCI(m)), savedAt: Date.now() }));
+  }
+  function loadSave() {
+    try {
+      const o = JSON.parse(LS.get(SAVE_KEY) || 'null'); if (!o || o.v !== 1) return null;
+      const s0 = Chess.parseFEN(o.startFEN); let st = s0; const ms = [], ss = [s0], ks = [Chess.positionKey(s0)];
+      for (const u of o.moves) { const m = Chess.moveFromUCI(st, u); if (!m) return null; st = Chess.makeMove(st, m); ms.push(m); ss.push(st); ks.push(Chess.positionKey(st)); }
+      return { o, ms, ss, ks };
+    } catch (e) { return null; }
+  }
+  function restore(sv) {
+    dispState = null; dispStatus = null;
+    const o = sv.o; mode = o.mode === 'bot' ? 'bot' : 'two'; level = o.level || 'easy'; side = o.side === 'b' ? 'b' : 'w'; flip = !!o.flip;
+    startFEN = o.startFEN; states = sv.ss; moves = sv.ms; keys = sv.ks; state = states[states.length - 1]; lastMove = moves[moves.length - 1] || null;
+    selected = null; targets = []; busy = false; thinking = false; pendingPromo = null; botToken++; status = computeStatus(); orient = computeOrient();
+    hideWin(); renderAll();
+  }
+
+  // ================= new game / menu =================
+  function resetGame(fen) {
+    dispState = null; dispStatus = null;
+    startFEN = fen || Chess.START_FEN; const s0 = Chess.parseFEN(startFEN);
+    states = [s0]; moves = []; keys = [Chess.positionKey(s0)]; state = s0; lastMove = null; selected = null; targets = [];
+    busy = false; thinking = false; pendingPromo = null; botToken++; hideWin(); $('promo').classList.add('hidden');
+    status = computeStatus(); orient = computeOrient(); renderAll();
+  }
+  function startGame(o) {
+    mode = o.mode; level = o.level || level; side = o.side || 'w'; flip = !!o.flip;
+    resetGame(); closeMenu(true); save(); AriaSfx.musicStart(); maybeBot();
+  }
+  const ui = { mode: 'bot', side: 'w' };
+  const gameInProgress = () => moves.length > 0 && status.status === 'playing';
+  function syncMenu() {
+    document.querySelectorAll('#modeSeg .segbtn').forEach((b) => b.classList.toggle('on', b.dataset.mode === ui.mode));
+    document.querySelectorAll('#sideSeg .segbtn').forEach((b) => b.classList.toggle('on', b.dataset.side === ui.side));
+    $('botOpts').classList.toggle('hidden', ui.mode !== 'bot'); $('twoOpts').classList.toggle('hidden', ui.mode !== 'two');
+  }
+  function openMenu(resume) {
+    menuOpen = true; botToken += 0;
+    ui.mode = moves.length ? mode : 'bot'; ui.side = side; $('flipChk').checked = false; syncMenu();
+    $('resume').classList.toggle('hidden', !resume); $('setup').classList.toggle('hidden', !!resume);
+    $('backRow').classList.toggle('hidden', !gameInProgress());
+    if (resume) $('resumeInfo').textContent = mode === 'bot' ? 'You were playing the ' + ({ easy: 'Easy', medium: 'Medium', hard: 'Hard' }[level]) + ' bot (' + moves.length + ' moves).' : 'Two-player game (' + moves.length + ' moves).';
+    $('menu').classList.remove('hidden'); render();
+  }
+  function closeMenu(skipBot) { menuOpen = false; $('menu').classList.add('hidden'); renderAll(); if (!skipBot) maybeBot(); }
+  document.querySelectorAll('#modeSeg .segbtn').forEach((b) => b.addEventListener('click', () => { ui.mode = b.dataset.mode; syncMenu(); }));
+  document.querySelectorAll('#sideSeg .segbtn').forEach((b) => b.addEventListener('click', () => { ui.side = b.dataset.side; syncMenu(); }));
+  document.querySelectorAll('.level').forEach((b) => b.addEventListener('click', () => startGame({ mode: 'bot', level: b.dataset.level, side: ui.side })));
+  $('startTwo').addEventListener('click', () => startGame({ mode: 'two', flip: $('flipChk').checked }));
+  $('keepBtn').addEventListener('click', () => closeMenu(false));
+  $('freshBtn').addEventListener('click', () => { $('resume').classList.add('hidden'); $('setup').classList.remove('hidden'); $('backRow').classList.add('hidden'); });
+  $('closeMenu').addEventListener('click', () => closeMenu(false));
+  $('menuBtn').addEventListener('click', () => { if (!busy) openMenu(false); });
+  $('newGame').addEventListener('click', () => { if (!busy) openMenu(false); });
+  $('undoBtn').addEventListener('click', doUndo);
+  $('winAgain').addEventListener('click', () => { hideWin(); openMenu(false); });
+  $('winLook').addEventListener('click', () => { hideWin(); renderAll(); });
+  $('muteBtn').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); });
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button')) AriaSfx.button(); }, true);
+
+  // ================= themes =================
+  // art for a theme is looked up the first time it's needed (boot: the saved theme; picker: all, for thumbnails); then re-applied if it turned up
+  function ensureArt(t) {
+    return loadThemeArt(t).then(() => {
+      if (t.id === themeId && appliedKey !== t.id + ':' + (t.art ? 1 : 0) + ':0') applyTheme(t.id, false);
+      if (!$('themesModal').classList.contains('hidden')) buildThemeGrid();
+      return t;
+    });
+  }
+  const loadAllArt = () => Promise.all(THEME_ORDER.map((id) => ensureArt(THEMES[id])));
+  function applyTheme(id, persist) {
+    const t = THEMES[id] || THEMES.candy; themeId = t.id; CURRENT_THEME = t;
+    THEME_ORDER.forEach((o) => { if (o !== t.id && THEMES[o].artCache) THEMES[o].artCache.length = 0; });   // drop other themes' decoded art
+    ensureArt(t);
+    for (const k in t.vars) root.style.setProperty(k, t.vars[k]);
+    document.body.dataset.theme = t.id;
+    const art = t.art, bd = art && art.board, bgL = art && art.bgLandscape, sky = $('sky');
+    appliedKey = t.id + ':' + (art ? 1 : 0) + ':' + (t.artPending ? 1 : 0);
+    document.body.classList.toggle('artboard', !!bd);
+    $('boardwrap').style.setProperty('--boardimg', bd ? 'url("' + bd + '")' : 'none');
+    sky.classList.toggle('artbg', !!bgL);
+    if (bgL) { sky.style.setProperty('--bgl', 'url("' + bgL + '")'); sky.style.setProperty('--bgp', 'url("' + art.bgPortrait + '")'); sky.innerHTML = ''; }
+    else { sky.innerHTML = t.artPending ? '' : t.scene(); }
+    const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.setAttribute('content', t.id === 'space' ? '#1d1450' : '#dcd6ff');
+    Object.keys(t.pieces || {}).forEach((k) => { const im = new Image(); im.src = t.pieces[k]; });   // preload full-res art
+    fit();
+    if (state) { renderAll(); $('trayTop')._sig = $('trayBottom')._sig = null; renderTrays(); }
+    if (persist !== false) { LS.set(THEME_KEY, t.id); if (states.length) save(); }
+  }
+  function buildThemeGrid() {
+    const g = $('themeGrid'); g.innerHTML = '';
+    THEME_ORDER.forEach((id) => {
+      const t = THEMES[id], v = t.vars, c = document.createElement('button');
+      c.className = 'tcard' + (id === themeId ? ' on' : ''); c.dataset.theme = id;
+      let sq = ''; for (let i = 0; i < 12; i++) { const r = i >> 2, cc = i & 3; sq += '<div style="background:' + (((r + cc) & 1) ? v['--dark'] : v['--light']) + '">' + (i === 5 ? pieceMarkup('wN', t) : i === 6 ? pieceMarkup('bP', t) : '') + '</div>'; }
+      const ab = t.art && t.art.board, tbg = t.art && t.art.bgLandscape ? 'url(&quot;' + t.art.bgLandscape + '&quot;) center/cover' : v['--bg'];
+      c.innerHTML = '<div class="thumb" style="background:' + tbg + '">' + (ab ? '<img class="tboard" alt="" src="' + t.art.board + '">' : '<div class="mini" style="--sq-edge:' + v['--sq-edge'] + '">' + sq + '</div>') + '</div><div>' + t.emoji + ' ' + t.name + '</div>';
+      c.addEventListener('click', () => { applyTheme(id); buildThemeGrid(); });
+      g.appendChild(c);
+    });
+  }
+  $('themeBtn').addEventListener('click', () => { loadAllArt(); buildThemeGrid(); $('themesModal').classList.remove('hidden'); render(); });
+  $('themeDone').addEventListener('click', () => { $('themesModal').classList.add('hidden'); renderAll(); });
+
+  // ================= promotion picker =================
+  function askPromotion(ms) {
+    pendingPromo = ms; const col = state.turn, box = $('promoChoices'); box.innerHTML = '';
+    for (const t of ['q', 'r', 'b', 'n']) {
+      const b = document.createElement('button'); b.className = 'choice'; b.dataset.promo = t;
+      b.innerHTML = '<div class="pic">' + pieceMarkup(col + t.toUpperCase()) + '</div><span>' + NAMES[t][0].toUpperCase() + NAMES[t].slice(1) + '</span>';
+      b.addEventListener('click', (e) => { e.stopPropagation(); const m = ms.find((x) => x.promo === t); pendingPromo = null; $('promo').classList.add('hidden'); playMove(m); });
+      box.appendChild(b);
+    }
+    $('promo').classList.remove('hidden');
+  }
+  $('promo').addEventListener('click', (e) => { if (e.target === $('promo')) { pendingPromo = null; $('promo').classList.add('hidden'); deselect(); } });
+
+  // ================= input: pointer events (touch, mouse and pen) with tap-tap and drag-and-drop =================
+  function select(s) { selected = s; targets = Chess.legalMovesFrom(state, s); AriaSfx.select(); render(); renderChrome(); }
+  function deselect() { selected = null; targets = []; render(); renderChrome(); }
+  let drag = null;
+  const isMine = (s) => { const p = state.board[s]; return p !== 0 && Chess.colorOf(p) === state.turn; };
+
+  function tryMoveTo(s, dragEl) {
+    const ms = targets.filter((m) => m.to === s);
+    if (!ms.length) return false;
+    if (ms.length > 1 || ms[0].promo) { if (dragEl) dragEl.remove(); askPromotion(ms); return true; }
+    playMove(ms[0], { dragEl }); return true;
+  }
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    if (!interactive()) return;
+    const s = sqAtPoint(e.clientX, e.clientY); if (s < 0) return;
+    drag = { id: e.pointerId, sq: s, x0: e.clientX, y0: e.clientY, active: false, mine: isMine(s), wasSel: selected === s, el: null, type: e.pointerType };
+    try { boardEl.setPointerCapture(e.pointerId); } catch (err) {}
+    if (drag.mine && selected !== s) select(s);
+  });
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.active) {
+      if (!drag.mine || Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < (drag.type === 'mouse' ? 5 : 9)) return;
+      startDrag(e);
+    }
+    moveDrag(e);
+  });
+  function startDrag(e) {
+    drag.active = true; document.body.classList.add('dragging');
+    const sq = sqPx(), size = sq * 1.4, el = document.createElement('div');
+    el.className = 'drag-piece'; el.style.width = el.style.height = size + 'px'; el.innerHTML = pieceMarkup(codeOf(state.board[drag.sq]));
+    document.body.appendChild(el); drag.el = el; drag.size = size; drag.sqpx = sq;
+    const ds = document.createElement('div'); ds.className = 'dshadow'; document.body.appendChild(ds); drag.shadow = ds;
+    drag.kind = codeOf(state.board[drag.sq])[1].toLowerCase(); drag.lastTrail = 0;
+    { const r0 = sqEls[drag.sq].getBoundingClientRect(); AriaParticles.puff(r0.left + r0.width / 2, r0.top + r0.height * 0.86, r0.width, 0.8); }   // lifted off the square
+    drag.off = drag.type === 'mouse' ? sq * 0.12 : sq * 0.5;           // lifted above the fingertip so it stays visible
+    const pe = sqEls[drag.sq].querySelector('.piece'); if (pe) pe.classList.add('ghost');   // ghost stays on the start square
+    if (el.animate && !reduced()) el.animate([{ scale: '.8' }, { scale: '1.08' }, { scale: '1' }], { duration: 180, easing: 'ease-out' });
+    AriaSfx.select();
+  }
+  function moveDrag(e) {
+    const x = e.clientX, y = e.clientY - drag.off;
+    drag.el.style.transform = 'translate3d(' + (x - drag.size / 2) + 'px,' + (y - drag.size / 2) + 'px,0)';
+    if ((drag.kind === 'r' || drag.kind === 'b' || drag.kind === 'q' || drag.kind === 'k')) {   // sliding pieces leave a soft trail while dragged
+      const now = performance.now();
+      if (now - drag.lastTrail > 55) { drag.lastTrail = now; AriaParticles.trail(x, y + drag.off + drag.sqpx * 0.3, drag.sqpx); }
+    }
+    if (drag.shadow) {   // shadow stays on the board under the lifted piece: smaller + fainter the higher it is lifted
+      const lift = Math.min(1, drag.off / (drag.sqpx * 0.6)), ss = drag.sqpx * 0.62 * (1 - 0.4 * lift);
+      drag.shadow.style.width = ss + 'px'; drag.shadow.style.height = ss * 0.22 + 'px';
+      drag.shadow.style.transform = 'translate3d(' + (x - ss / 2) + 'px,' + (y + drag.off - ss * 0.11 - drag.sqpx * 0.06) + 'px,0)';
+      drag.shadow.style.opacity = (0.9 - 0.5 * lift).toFixed(2);
+    }
+    const s = sqAtPoint(x, y);
+    if (s !== drag.hover) { if (drag.hover >= 0 && drag.hover != null) sqEls[drag.hover].classList.remove('drophover'); drag.hover = s; if (s >= 0 && targets.some((m) => m.to === s)) sqEls[s].classList.add('drophover'); }
+  }
+  function endPointer(e, cancelled) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (d.shadow) { d.shadow.remove(); d.shadow = null; }
+    try { boardEl.releasePointerCapture(e.pointerId); } catch (err) {}
+    document.body.classList.remove('dragging');
+    sqEls.forEach((q) => q.classList.remove('drophover'));
+    if (d.active) {
+      const target = cancelled ? -1 : sqAtPoint(e.clientX, e.clientY - d.off);
+      if (target >= 0 && target !== d.sq && targets.some((m) => m.to === target)) {
+        const r = sqEls[target].getBoundingClientRect();     // snap the lifted piece onto the square
+        d.el.style.transform = 'translate3d(' + (r.left + r.width / 2 - d.size / 2) + 'px,' + (r.top + r.height / 2 - d.size / 2) + 'px,0)';
+        d.el.style.transition = 'transform .09s ease-out'; d.el.style.width = d.el.style.height = r.width * 1.0 + 'px';
+        d.el.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0)';
+        const dragEl = d.el;
+        if (!tryMoveTo(target, dragEl)) snapBack(d);
+      } else snapBack(d);
+      return;
+    }
+    if (cancelled) return;
+    const s = sqAtPoint(e.clientX, e.clientY);
+    if (s !== d.sq) return;
+    if (selected !== null) {
+      if (s === selected) { if (d.wasSel) deselect(); return; }
+      if (tryMoveTo(s, null)) return;
+      if (isMine(s)) { select(s); return; }
+      deselect();
+    }
+  }
+  function snapBack(d) {      // cancel: the lifted piece glides home, the ghost fills back in
+    const r = sqEls[d.sq].getBoundingClientRect(), el = d.el;
+    const done = () => { el.remove(); const pe = sqEls[d.sq].querySelector('.piece'); if (pe) pe.classList.remove('ghost'); };
+    if (reduced() || !el.animate) return done();
+    el.animate([{ transform: el.style.transform }, { transform: 'translate3d(' + (r.left + r.width / 2 - d.size / 2) + 'px,' + (r.top + r.height / 2 - d.size / 2) + 'px,0)' }], { duration: 170, easing: 'ease-out', fill: 'forwards' }).finished.then(done, done);
+  }
+  boardEl.addEventListener('pointerup', (e) => endPointer(e, false));
+  boardEl.addEventListener('pointercancel', (e) => endPointer(e, true));
+  boardEl.addEventListener('lostpointercapture', (e) => { if (drag && e.pointerId === drag.id) endPointer(e, true); });
+  // No zoom, no callout, no rubber-band, no text selection
+  boardEl.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', (e) => { if (!(e.target.closest && e.target.closest('.card'))) e.preventDefault(); }, { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));
+  ['contextmenu', 'dblclick', 'selectstart', 'dragstart'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));
+
+  // ================= public surface (tests, and later features) =================
+  window.AriaChessApp = {
+    getState: () => state, getFEN: () => Chess.toFEN(state), getStatus: () => status, getMoveLog: () => moves.map((m) => Chess.moveToUCI(m)), getStartFEN: () => startFEN,
+    loadFEN(fen) { resetGame(fen); closeMenu(true); save(); }, newGame: () => resetGame(), playMove, render: renderAll, startGame, doUndo, undoCount,
+    isBusy: () => busy || thinking, isThinking: () => thinking, getMode: () => mode, getLevel: () => level, getSide: () => side, getOrient: () => orient,
+    getTheme: () => themeId, applyTheme, fxLog, aiMode: () => aiMode, getSquarePx: sqPx, hasWorker: () => !!worker, artReady: null, loadAllArt,
+  };
+
+  // ================= boot =================
+  applyTheme(LS.get(THEME_KEY) || 'candy', false);
+  window.AriaChessApp.artReady = ensureArt(CURRENT_THEME);   // resolves once the saved theme's art (if any) is in and applied
+  resetGame();
+  fit();
+  const sv = loadSave();
+  if (sv) { if (!LS.get(THEME_KEY) && sv.o.theme) applyTheme(sv.o.theme, false); }
+  if (sv && sv.ms.length > 0) {
+    restore(sv);
+    if (status.status === 'playing') openMenu(true); else { resetGame(); openMenu(false); }
+  } else openMenu(false);
+  fit(); setTimeout(fit, 60);
+})();
+</script>
+</body>
+</html>

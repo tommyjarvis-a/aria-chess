@@ -1,0 +1,652 @@
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+  const VALS = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  const codeOf = (p) => (Chess.colorOf(p) === 'w' ? 'w' : 'b') + p.toUpperCase();
+  const reduceMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const reduced = () => reduceMQ.matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const LS = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  const SAVE_KEY = 'ariaChess.save.v1', THEME_KEY = 'ariaChess.theme';
+
+  // ================= game state =================
+  let mode = 'two', level = 'easy', side = 'w', flip = false;   // side = the colour Aria plays vs the bot
+  let startFEN = Chess.START_FEN, states = [], moves = [], keys = [];
+  let state, status, lastMove = null, selected = null, targets = [];
+  let dispState = null, dispStatus = null;   // preview of the position after the move that is currently animating (status pill only)
+  let busy = false, thinking = false, pendingPromo = null, botToken = 0, orient = 'w', menuOpen = false;
+  let themeId = 'candy', appliedKey = '';
+  const fxLog = [];
+
+  const humanTurn = () => mode === 'two' || state.turn === side;
+  const botColor = () => (side === 'w' ? 'b' : 'w');
+  const modalOpen = () => !$('themesModal').classList.contains('hidden') || !$('win').classList.contains('hidden');
+  const interactive = () => !busy && !thinking && !pendingPromo && !menuOpen && !modalOpen() && status.status === 'playing' && humanTurn();
+  function computeStatus(st, ks) {
+    let s = Chess.gameStatus(st || state); ks = ks || keys;
+    if (s.status === 'playing') {
+      const k = ks[ks.length - 1]; let n = 0;
+      for (const x of ks) if (x === k) n++;
+      if (n >= 3) s = Object.assign({}, s, { status: 'draw', reason: 'repetition' });
+    }
+    return s;
+  }
+  const computeOrient = () => (mode === 'bot' ? side : (flip ? state.turn : 'w'));
+
+  // ================= board DOM (built once; squares persist so pieces can animate) =================
+  const boardEl = $('board'), sqEls = [];
+  for (let s = 0; s < 64; s++) {
+    const el = document.createElement('div');
+    el.className = 'sq ' + ((((s >> 3) + (s & 7)) & 1) ? 'dark' : 'light');
+    el.dataset.sq = Chess.sqName(s);
+    el.setAttribute('role', 'gridcell');
+    const rk = document.createElement('span'); rk.className = 'coord r'; el.appendChild(rk); el._rk = rk;
+    const fl = document.createElement('span'); fl.className = 'coord f'; el.appendChild(fl); el._fl = fl;
+    boardEl.appendChild(el); sqEls.push(el);
+  }
+  for (const c of ['base', 'ambient']) { const l = document.createElement('div'); l.className = 'fxlight ' + c; l.setAttribute('aria-hidden', 'true'); boardEl.appendChild(l); }
+  { const f = document.createElement('div'); f.id = 'lightflash'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); }
+  function dispPos(s) { const r = s >> 3, c = s & 7; return orient === 'w' ? [r, c] : [7 - r, 7 - c]; }
+  function sqAtPoint(x, y) {
+    const r = boardEl.getBoundingClientRect();
+    const fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
+    if (fx < 0 || fy < 0 || fx >= 1 || fy >= 1) return -1;
+    let c = Math.floor(fx * 8), rr = Math.floor(fy * 8);
+    if (orient === 'b') { c = 7 - c; rr = 7 - rr; }
+    return rr * 8 + c;
+  }
+  const artSig = () => themeId + ':' + Object.keys(CURRENT_THEME.pieces || {}).length;
+  const sqPx = () => boardEl.getBoundingClientRect().width / 8;
+  const killAnims = (el) => { if (el.getAnimations) el.getAnimations().forEach((a) => a.cancel()); };
+
+  function render() {
+    const kingSq = status.check && status.status !== 'draw' ? Chess.kingSquare(state.board, state.turn) : -1;
+    const tmap = new Map(targets.map((m) => [m.to, m]));
+    const act = interactive();
+    for (let s = 0; s < 64; s++) {
+      const el = sqEls[s], p = state.board[s], [dr, dc] = dispPos(s);
+      el.style.gridRow = dr + 1; el.style.gridColumn = dc + 1;
+      el._rk.textContent = String(8 - (s >> 3)); el._rk.style.display = dc === 0 ? '' : 'none';
+      el._fl.textContent = 'abcdefgh'[s & 7]; el._fl.style.display = dr === 7 ? '' : 'none';
+      el.classList.toggle('sel', s === selected);
+      el.classList.toggle('last', !!lastMove && (s === lastMove.from || s === lastMove.to));
+      el.classList.toggle('incheck', s === kingSq);
+      el.classList.toggle('target', tmap.has(s));
+      el.classList.toggle('mine', act && p !== 0 && Chess.colorOf(p) === state.turn);
+      el.classList.remove('drophover');
+      let pe = el.querySelector('.piece');
+      const code = p === 0 ? '' : codeOf(p);
+      if (!code) { if (pe) pe.remove(); const cs0 = el.querySelector(':scope > .cshadow'); if (cs0) cs0.remove(); }
+      else {
+        if (!pe) { pe = document.createElement('div'); pe.className = 'piece'; el.appendChild(pe); }
+        if (!el.querySelector(':scope > .cshadow')) { const cs = document.createElement('div'); cs.className = 'cshadow'; el.insertBefore(cs, pe); }
+        if (pe.dataset.code !== code || pe.dataset.theme !== artSig()) { killAnims(pe); pe.dataset.code = code; pe.dataset.theme = artSig(); pe.innerHTML = pieceMarkup(code); }
+        pe.classList.remove('ghost'); pe.style.visibility = '';
+      }
+      el.querySelectorAll('.dot,.ring').forEach((n) => n.remove());
+      const m = tmap.get(s);
+      if (m) { const h = document.createElement('div'); h.className = m.capture ? 'ring' : 'dot'; el.appendChild(h); }
+      el.setAttribute('aria-label', Chess.sqName(s) + (p === 0 ? ', empty' : ', ' + (Chess.colorOf(p) === 'w' ? 'white ' : 'black ') + NAMES[p.toLowerCase()]));
+    }
+  }
+
+  function renderChrome() {
+    const stEl = $('status'), tt = $('turnText'), msg = $('msg');
+    const ds = dispState || state, dstat = dispStatus || status;   // while a move animates, show the position as it will be once the piece lands
+    const who = ds.turn === 'w' ? 'White' : 'Black';
+    let cls = 'status ' + ds.turn, mcls = 'msg note', text = '', turn = '';
+    if (dstat.status === 'playing') {
+      turn = mode === 'bot' ? (ds.turn === side ? 'Your turn! \u2B50' : "Bot's turn") : who + "'s turn";
+      if (thinking) { cls += ' think'; msg.innerHTML = 'Thinking<span class="dots"><i></i><i></i><i></i></span>'; text = null; }
+      else if (dstat.check) { cls += ' alert'; mcls = 'msg check'; text = '\u26A0\uFE0F Check! ' + who + "'s king needs help!"; }
+      else if (selected !== null) text = 'Tap a dot or ring to move!';
+      else text = humanTurn() ? 'Tap a piece, or drag it!' : '';
+    } else {
+      turn = 'Game over'; cls += ' done'; mcls = 'msg over';
+      if (dstat.status === 'checkmate') {
+        const w = dstat.winner === 'w' ? 'White' : 'Black';
+        text = mode === 'bot' ? (dstat.winner === side ? '\u{1F389} Checkmate! You win! \u{1F451}' : '\u{1F917} Checkmate! The bot wins this time.') : '\u{1F389} Checkmate! ' + w + ' wins! \u{1F451}';
+        } else if (dstat.status === 'stalemate') text = "\u{1F91D} Stalemate! " + who + " can't move, so it's a tie!";
+      else text = '\u{1F91D} Draw! ' + ({ insufficient: 'Not enough pieces left to win.', fifty: 'No captures or pawn moves for a long time.', repetition: 'The same position happened 3 times.' }[dstat.reason] || '');
+    }
+    stEl.className = cls; tt.textContent = turn;
+    msg.className = mcls; if (text !== null) msg.textContent = text;
+    $('undoBtn').disabled = undoCount() === 0;
+    $('muteBtn').textContent = AriaSfx.muted ? '\u{1F507}' : '\u{1F50A}';
+    $('muteBtn').classList.toggle('muted', AriaSfx.muted);
+    $('muteBtn').setAttribute('aria-pressed', AriaSfx.muted ? 'true' : 'false');
+  }
+
+  function renderTrays() {
+    const topSide = orient === 'w' ? 'b' : 'w', botSide = orient === 'w' ? 'w' : 'b';
+    const total = (c) => moves.reduce((a, m) => a + (m.capture && Chess.colorOf(m.piece) === c ? VALS[m.capture.toLowerCase()] : 0), 0);
+    const fill = (el, c, pos) => {
+      const caps = moves.filter((m) => m.capture && Chess.colorOf(m.piece) === c).map((m) => m.capture)
+        .sort((a, b) => VALS[b.toLowerCase()] - VALS[a.toLowerCase()]);
+      const adv = total(c) - total(Chess.other(c));
+      const sig = c + ':' + caps.join('') + ':' + adv + ':' + artSig();
+      if (el._sig === sig) return; el._sig = sig;
+      el.className = 'tray ' + pos + (c === 'b' ? ' bk' : '');
+      el.innerHTML = '<span class="who"></span><span class="caps">' + (caps.length ? caps.map((p) => '<span class="cap">' + pieceMarkup(codeOf(p), null, true) + '</span>').join('') : '<span class="none"></span>') + '</span>' + (adv > 0 ? '<span class="adv">+' + adv + '</span>' : '');
+    };
+    fill($('trayTop'), topSide, 'top'); fill($('trayBottom'), botSide, 'bottom');
+  }
+  function renderAll() { render(); renderChrome(); renderTrays(); }
+
+  // ================= fit the board to the screen =================
+  function fit() {
+    const st = $('stage'), land = getComputedStyle($('mid')).display === 'contents';
+    st.style.flex = ''; st.style.height = '';           // measure the free space first
+    const cw = st.clientWidth, ch = st.clientHeight; if (!cw || !ch) return;
+    const t = CURRENT_THEME, art = t.art && t.art.board ? t.art : null;
+    if (art) {                                           // painted board: crop board.png to the grid + a thin band of frame (ART_BAND) so the grid gets the space
+      const g = t.grid || ART_GRID, grid = 8 * g.sq, m = grid * ART_BAND, crop = grid + 2 * m;
+      const W = Math.max(120, Math.min(cw, ch) - 2);      // the cropped board image, as big as the stage allows
+      const k = W / crop;                                // screen px per board-image px
+      if (!land) { st.style.flex = 'none'; st.style.height = (Math.ceil(W) + 4) + 'px'; }
+      const bw = $('boardwrap').style, cx = g.x - m, cy = g.y - m;
+      root.style.setProperty('--aw', W.toFixed(2) + 'px');
+      bw.setProperty('--bgs', (g.size * k).toFixed(2) + 'px'); bw.setProperty('--bgx', (-cx * k).toFixed(2) + 'px'); bw.setProperty('--bgy', (-cy * k).toFixed(2) + 'px');
+      root.style.setProperty('--bx', (m * k).toFixed(2) + 'px'); root.style.setProperty('--by', (m * k).toFixed(2) + 'px');
+      boardEl.style.setProperty('--bs', (grid * k).toFixed(2) + 'px'); root.style.setProperty('--bw', W.toFixed(2) + 'px');
+      root.style.setProperty('--cap', Math.round(Math.min(46, Math.max(26, g.sq * k * 0.42))) + 'px');
+      return;
+    }
+    const frame = parseFloat(getComputedStyle($('boardwrap')).paddingLeft) || 6;
+    const bs = Math.max(160, Math.floor((Math.min(cw, ch - 10) - 2 * frame) / 8) * 8);
+    if (!land) { st.style.flex = 'none'; st.style.height = (bs + 2 * frame + 10) + 'px'; }   // portrait: trays hug the board
+    boardEl.style.setProperty('--bs', bs + 'px');
+    root.style.setProperty('--bw', (bs + 2 * frame) + 'px');
+    root.style.setProperty('--cap', Math.round(Math.min(46, Math.max(26, bs / 8 * 0.42))) + 'px');
+  }
+  if (window.ResizeObserver) new ResizeObserver(fit).observe($('app'));
+  window.addEventListener('resize', fit); window.addEventListener('orientationchange', () => setTimeout(fit, 120));
+
+  // ================= effects: whimsical animations live in the AriaFx hooks =================
+  const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const mk = (n, fn) => { const f = []; for (let i = 0; i <= n; i++) { const t = i / n; f.push({ transform: fn(t), offset: t }); } return f; };
+  function anim(el, frames, opts) {
+    if (!el || reduced() || !el.animate) return Promise.resolve();
+    const a = el.animate(frames, Object.assign({ fill: 'forwards', easing: 'linear' }, opts));
+    return a.finished.catch(() => {});
+  }
+  function slidePiece(el, from, to, kind) {
+    if (!el) return Promise.resolve();
+    const a = sqEls[from].getBoundingClientRect(), b = sqEls[to].getBoundingClientRect();
+    const dx = b.left - a.left, dy = b.top - a.top, S = a.width;
+    const dist = Math.max(Math.abs((from >> 3) - (to >> 3)), Math.abs((from & 7) - (to & 7)));
+    const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    sqEls[from].style.zIndex = 30;
+    let frames, dur;
+    if (kind === 'n') {          // knight: one big bouncy arc hop
+      dur = 580;
+      frames = mk(30, (t) => { const k = Math.min(t / 0.86, 1), arc = 4 * k * (1 - k), sc = 1 + 0.34 * arc; let sx = sc, sy = sc;
+        if (t > 0.86) { const q = Math.sin((t - 0.86) / 0.14 * Math.PI); sx = 1 + 0.15 * q; sy = 1 - 0.15 * q; }
+        return 'translate(' + dx * k + 'px,' + (dy * k - arc * S * 1.15) + 'px) rotate(' + (k < 1 ? 14 * Math.sin(k * 2 * Math.PI) : 0) + 'deg) scale(' + sx + ',' + sy + ')'; });
+    } else if (kind === 'p') {   // pawn: little bunny hops, one per square
+      const n = Math.max(1, dist); dur = n * 250;
+      frames = mk(n * 12, (t) => { const seg = Math.min(Math.floor(t * n), n - 1), u = t * n - seg, k = (seg + u) / n, arc = 4 * u * (1 - u);
+        let sy = 1, sx = 1; if (u > 0.8) { const q = Math.sin((u - 0.8) / 0.2 * Math.PI); sx = 1 + 0.14 * q; sy = 1 - 0.14 * q; } else if (u < 0.2) { const q = Math.sin(u / 0.2 * Math.PI); sx = 1 - 0.08 * q; sy = 1 + 0.1 * q; }
+        return 'translate(' + dx * k + 'px,' + (dy * k - arc * S * 0.32) + 'px) scale(' + sx + ',' + sy + ')'; });
+    } else if (kind === 'r' || kind === 'rc') {   // rook: sturdy slide + tiny bump when it stops
+      dur = Math.min(520, 280 + 55 * dist);
+      frames = mk(28, (t) => { const m1 = 0.82; let k, bump = 0, sx = 1, sy = 1;
+        if (t < m1) k = ease(t / m1); else { k = 1; const u = (t - m1) / (1 - m1); bump = 0.08 * S * Math.sin(u * Math.PI); sx = 1 + 0.06 * Math.sin(u * Math.PI); sy = 1 - 0.05 * Math.sin(u * Math.PI); }
+        return 'translate(' + (dx * k + ux * bump) + 'px,' + (dy * k + uy * bump) + 'px) scale(' + sx + ',' + sy + ')'; });
+    } else if (kind === 'b') {   // bishop: smooth diagonal glide with a little sway
+      dur = Math.min(560, 300 + 45 * dist);
+      frames = mk(30, (t) => { const k = ease(t); return 'translate(' + dx * k + 'px,' + dy * k + 'px) rotate(' + 9 * Math.sin(t * Math.PI * 3) + 'deg)'; });
+    } else if (kind === 'q') {   // queen: graceful twirl while gliding
+      dur = 580;
+      frames = mk(32, (t) => { const k = ease(t); return 'translate(' + dx * k + 'px,' + dy * k + 'px) rotate(' + 360 * k + 'deg) scale(' + (1 + 0.2 * Math.sin(t * Math.PI)) + ')'; });
+    } else {                      // king: slow, proud waddle
+      dur = 560;
+      frames = mk(32, (t) => 'translate(' + dx * t + 'px,' + (dy * t - Math.abs(Math.sin(t * Math.PI * 4)) * S * 0.07) + 'px) rotate(' + 10 * Math.sin(t * Math.PI * 4) + 'deg)');
+    }
+    // particles + contact shadow follow the animation (sampled from the piece's own bounding box each frame)
+    if (!reduced() && el && el.animate) {
+      const jump = kind === 'n' || kind === 'p', nHops = kind === 'p' ? Math.max(1, dist) : 1;
+      const shadow = sqEls[from].querySelector('.cshadow');
+      const baseY = a.top + a.height * 0.86;          // ground line: near the bottom of the start square
+      const t0 = performance.now(); let lastTrail = 0, hopSeen = 0;
+      AriaParticles.puff(a.left + a.width / 2, baseY, S, jump ? 1 : 0.5);           // takeoff
+      const step = (now) => {
+        const t = Math.min(1, (now - t0) / dur), r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const k = jump ? Math.min(t / 0.86, 1) : t;
+        const groundY = baseY + dy * k;
+        const pieceBottom = r.top + r.height * 0.86;
+        const h = Math.max(0, Math.min(1.2, (groundY - pieceBottom) / S));
+        if (shadow) {
+          shadow.style.transform = 'translate(' + (cx - (a.left + a.width / 2)).toFixed(1) + 'px,' + (groundY - baseY).toFixed(1) + 'px) scale(' + (1 - 0.45 * h).toFixed(3) + ')';
+          shadow.style.opacity = (1 - 0.6 * h).toFixed(3);
+        }
+        if (!jump && now - lastTrail > 45 && t < 0.97) { lastTrail = now; AriaParticles.trail(cx, pieceBottom - S * 0.05, S); }
+        if (jump) {   // landing of each hop: the arc returns to the ground
+          const seg = kind === 'p' ? t * nHops : Math.min(t / 0.86, 1);
+          const done = kind === 'p' ? Math.floor(seg + 1e-6) : (t >= 0.86 ? 1 : 0);
+          if (done > hopSeen) { hopSeen = done; AriaParticles.puff(cx, groundY, S, kind === 'n' ? 1.2 : 0.8); }
+        }
+        if (t < 1) requestAnimationFrame(step);
+        else if (shadow) { shadow.style.transform = ''; shadow.style.opacity = ''; }
+      };
+      requestAnimationFrame(step);
+    }
+    const name = { n: 'knight-hop', p: 'pawn-bunny-hop', r: 'rook-slide', rc: 'rook-castle-slide', b: 'bishop-glide', q: 'queen-twirl', k: 'king-waddle' }[kind];
+    fxLog.push(name);
+    return anim(el, frames, { duration: dur });
+  }
+  const POOF_COLORS = ['#ffffff', '#ffe27a', '#ffc2e0', '#c9b3ff', '#aef0ff'];
+  function poofAt(sq, n) {
+    if (reduced()) return Promise.resolve();
+    const r = sqEls[sq].getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, layer = $('fxlayer'), ps = [];
+    for (let i = 0; i < (n || 10); i++) {
+      const d = document.createElement('div'); d.className = 'poof'; d.style.left = cx + 'px'; d.style.top = cy + 'px'; d.style.setProperty('--c', POOF_COLORS[i % 5]);
+      layer.appendChild(d);
+      const ang = i / (n || 10) * Math.PI * 2 + Math.random() * 0.4, dist = r.width * (0.5 + Math.random() * 0.4);
+      ps.push(d.animate([{ transform: 'translate(0,0) scale(.3) rotate(0)', opacity: 1 }, { transform: 'translate(' + Math.cos(ang) * dist + 'px,' + Math.sin(ang) * dist + 'px) scale(' + (1 + Math.random() * 0.7) + ') rotate(200deg)', opacity: 0 }],
+        { duration: 420 + Math.random() * 80, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished.catch(() => {}).then(() => d.remove()));
+    }
+    return Promise.all(ps);
+  }
+  function confetti(n) {
+    if (reduced()) return;
+    const layer = $('confetti'), cols = ['#ff6b8b', '#ffd84a', '#7fdc7a', '#5ec8ff', '#b07dff', '#ff9a56', '#fff'];
+    for (let i = 0; i < (n || 90); i++) {
+      const d = document.createElement('i'), x = Math.random() * 100, dur = 2200 + Math.random() * 1800, sway = (Math.random() - 0.5) * 160;
+      d.style.left = x + '%'; d.style.background = cols[i % cols.length]; if (i % 3 === 0) { d.style.borderRadius = '50%'; d.style.width = d.style.height = '12px'; }
+      layer.appendChild(d);
+      d.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(' + sway + 'px,' + (innerHeight + 60) + 'px) rotate(' + (360 + Math.random() * 720) + 'deg)', opacity: 1 }],
+        { duration: dur, delay: Math.random() * 500, easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' }).finished.catch(() => {}).then(() => d.remove());
+    }
+  }
+  const clearConfetti = () => { $('confetti').innerHTML = ''; };
+  // brief light flash (capture / check / win). Opacity-only animation, skipped for reduced motion.
+  function lightFlash(kind, ms) {
+    const f = $('lightflash'); if (!f || reduced() || !f.animate) return;
+    f.className = kind || '';
+    f.animate([{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 0 }], { duration: ms || 600, easing: 'ease-out' });
+  }
+
+  // Hooks. Every hook may return a Promise; playMove awaits them in order. Replace any of them to change the show.
+  const Fx = window.AriaFx = {
+    beforeMove: async function (info) {},
+    slide: async function (info) {                       // piece travels from -> to (skipped when the player already dragged it there)
+      const m = info.move;
+      if (!info.dropped) await slidePiece(info.pieceEl, m.from, m.to, m.piece.toLowerCase());
+      if (m.rook) { const rel = sqEls[m.rook.from].querySelector('.piece'); await slidePiece(rel, m.rook.from, m.rook.to, 'rc'); }   // castling: rook slides after the king
+    },
+    capture: async function (info) {                     // soft sparkle poof, captured piece shrinks away
+      const el = sqEls[info.capSq].querySelector('.piece');
+      fxLog.push('capture-poof');
+      { const cr = sqEls[info.capSq].getBoundingClientRect(); AriaParticles.burst(cr.left + cr.width / 2, cr.top + cr.height / 2, cr.width); lightFlash('warm', 520); }
+      await Promise.all([poofAt(info.capSq, 6), anim(el, [{ transform: 'scale(1) rotate(0)', opacity: 1 }, { transform: 'scale(.25) rotate(40deg)', opacity: 0 }], { duration: 300, easing: 'ease-in' })]);
+    },
+    promote: async function (info) {
+      const el = sqEls[info.to].querySelector('.piece'); fxLog.push('promote-pop');
+      await Promise.all([poofAt(info.to, 12), anim(el, [{ transform: 'scale(.3)' }, { transform: 'scale(1.3)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 420 })]);
+    },
+    check: async function (info) {                       // the king wobbles
+      const el = sqEls[info.kingSq].querySelector('.piece'); fxLog.push('king-wobble'); lightFlash('alert', 600);
+      await anim(el, [{ transform: 'rotate(0)' }, { transform: 'rotate(-16deg)' }, { transform: 'rotate(14deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(0)' }], { duration: 520, easing: 'ease-in-out' });
+    },
+    gameOver: async function (info) {                    // confetti for a win
+      if (info.celebrate) { fxLog.push('confetti'); confetti(100); lightFlash('warm', 900); }
+    },
+    afterMove: async function (info) {},
+  };
+
+  // ================= playing a move (one pipeline for taps, drags, the bot, undo-free replays) =================
+  async function playMove(move, opts) {
+    opts = opts || {};
+    busy = true; selected = null; targets = [];
+    const info = { move, state, from: move.from, to: move.to, capSq: move.capSq, rook: move.rook || null, promo: move.promo, piece: move.piece,
+      pieceEl: sqEls[move.from].querySelector('.piece'), dropped: !!opts.dragEl, dragEl: opts.dragEl || null, sqEls, boardEl };
+    // status pill: switch to the side who is to move next right away, not after the animation
+    dispState = Chess.makeMove(state, move);
+    dispStatus = computeStatus(dispState, keys.concat([Chess.positionKey(dispState)]));
+    render(); renderChrome();
+    if (info.dropped && info.pieceEl) info.pieceEl.style.visibility = 'hidden';
+    AriaSfx.move(move.piece.toLowerCase());
+    await Fx.beforeMove(info);
+    await Fx.slide(info);
+    if (move.capture) { AriaSfx.capture(); await Fx.capture(info); }
+    state = Chess.makeMove(state, move); states.push(state); moves.push(move); keys.push(Chess.positionKey(state)); lastMove = move;
+    status = computeStatus(); dispState = null; dispStatus = null;
+    sqEls.forEach((e) => { e.style.zIndex = ''; const p = e.querySelector('.piece'); if (p) killAnims(p); });
+    if (info.dragEl) info.dragEl.remove();
+    document.querySelectorAll('.dshadow').forEach((n) => n.remove());
+    renderAll();
+    if (move.promo) await Fx.promote(info);
+    if (status.check && status.status === 'playing') { AriaSfx.check(); await Fx.check({ kingSq: Chess.kingSquare(state.board, state.turn), sqEls }); }
+    save();
+    if (status.status !== 'playing') await finishGame();
+    await Fx.afterMove(info);
+    if (status.status === 'playing' && mode === 'two' && flip) { await sleep(reduced() ? 0 : 450); orient = computeOrient(); renderAll(); }
+    busy = false;
+    renderAll();
+    if (status.status === 'playing') maybeBot();
+  }
+
+  async function finishGame() {
+    const s = status; let em = '\u{1F91D}', title = 'Draw!', text = '', celebrate = false;
+    if (s.status === 'checkmate') {
+      const w = s.winner === 'w' ? 'White' : 'Black';
+      if (mode === 'bot') {
+        if (s.winner === side) { em = '\u{1F389}'; title = 'You did it, Aria!'; text = 'Checkmate! You win! Amazing playing!'; celebrate = true; }
+        else { em = '\u{1F917}'; title = 'Good try!'; text = 'The bot won this time. Want to play again?'; }
+      } else { em = '\u{1F389}'; title = 'Checkmate!'; text = w + ' wins! Great game, both of you!'; celebrate = true; }
+    } else if (s.status === 'stalemate') { title = 'Stalemate!'; text = "Nobody can move, so it's a tie!"; }
+    else text = ({ insufficient: "There aren't enough pieces left to win.", fifty: 'No captures or pawn moves for a long time.', repetition: 'The same position happened three times.' }[s.reason]) || '';
+    if (celebrate) AriaSfx.win();
+    await Fx.gameOver({ status: s.status, winner: s.winner, reason: s.reason, celebrate, sqEls, boardEl });
+    $('winEm').textContent = em; $('winTitle').textContent = title; $('winText').textContent = text;
+    await sleep(reduced() ? 0 : 500);
+    $('win').classList.remove('hidden');
+  }
+  function hideWin() { $('win').classList.add('hidden'); clearConfetti(); }
+
+  // ================= the bot (Web Worker built from the engine source; main-thread fallback) =================
+  const WORKER_GLUE = 'self.onmessage=function(e){var d=e.data,u=null;try{u=AriaAI.choose(d.fen,d.level,d.ms);}catch(err){}self.postMessage({id:d.id,uci:u});};';
+  let worker = null, workerOK = true, aiMode = 'worker', reqId = 0; const pending = new Map();
+  function mainThreadAI(fen, lv, ms) { try { return AriaAI.choose(fen, lv, ms); } catch (e) { return null; } }
+  function getWorker() {
+    if (worker || !workerOK) return worker;
+    try {
+      const src = $('engine').textContent + '\n' + $('ai').textContent + '\n' + WORKER_GLUE;
+      worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      worker.onmessage = (e) => { const p = pending.get(e.data.id); if (p) { pending.delete(e.data.id); p.res(e.data.uci); } };
+      worker.onerror = () => { workerOK = false; aiMode = 'main'; worker = null; pending.forEach((p) => p.res(mainThreadAI(p.fen, p.lv, p.ms))); pending.clear(); };
+    } catch (e) { workerOK = false; aiMode = 'main'; worker = null; }
+    return worker;
+  }
+  function askAI(fen, lv) {
+    const ms = lv === 'hard' ? 1000 : 0;
+    return new Promise((res) => {
+      const w = getWorker();
+      if (w) {
+        const id = ++reqId; pending.set(id, { res, fen, lv, ms }); w.postMessage({ id, fen, level: lv, ms });
+        setTimeout(() => { const p = pending.get(id); if (p) { pending.delete(id); workerOK = false; aiMode = 'main'; res(mainThreadAI(fen, lv, ms)); } }, ms + 5000);   // watchdog: worker silent -> compute here
+      }
+      else setTimeout(() => res(mainThreadAI(fen, lv, ms)), 30);
+    });
+  }
+  function maybeBot() {
+    if (mode !== 'bot' || status.status !== 'playing' || state.turn !== botColor() || thinking || busy || menuOpen) return;
+    thinking = true; const token = ++botToken; renderChrome(); render();
+    const t0 = performance.now(), fen = Chess.toFEN(state);
+    askAI(fen, level).then(async (uci) => {
+      const minWait = level === 'easy' ? 650 : level === 'medium' ? 800 : 900;
+      await sleep(reduced() ? 150 : Math.max(0, minWait - (performance.now() - t0)));
+      if (token !== botToken) return;
+      thinking = false;
+      let m = uci && Chess.moveFromUCI(state, uci);
+      if (!m) { const ms = Chess.legalMoves(state); m = ms[Math.floor(Math.random() * ms.length)]; }
+      playMove(m);
+    });
+  }
+
+  // ================= undo =================
+  function undoCount() {
+    if (busy || thinking || pendingPromo || !moves.length) return 0;
+    if (mode === 'two') return 1;
+    const first = side === 'b' ? 1 : 0, n = state.turn === side ? 2 : 1;
+    return moves.length - n >= first ? n : 0;
+  }
+  function doUndo() {
+    const n = undoCount(); if (!n) return;
+    dispState = null; dispStatus = null;
+    for (let i = 0; i < n; i++) { states.pop(); moves.pop(); keys.pop(); }
+    state = states[states.length - 1]; lastMove = moves[moves.length - 1] || null;
+    selected = null; targets = []; botToken++; status = computeStatus(); orient = computeOrient(); hideWin();
+    renderAll(); save();
+  }
+
+  // ================= save / load =================
+  function save() {
+    LS.set(SAVE_KEY, JSON.stringify({ v: 1, mode, level, side, flip, theme: themeId, startFEN, fen: Chess.toFEN(state), moves: moves.map((m) => Chess.moveToUCI(m)), savedAt: Date.now() }));
+  }
+  function loadSave() {
+    try {
+      const o = JSON.parse(LS.get(SAVE_KEY) || 'null'); if (!o || o.v !== 1) return null;
+      const s0 = Chess.parseFEN(o.startFEN); let st = s0; const ms = [], ss = [s0], ks = [Chess.positionKey(s0)];
+      for (const u of o.moves) { const m = Chess.moveFromUCI(st, u); if (!m) return null; st = Chess.makeMove(st, m); ms.push(m); ss.push(st); ks.push(Chess.positionKey(st)); }
+      return { o, ms, ss, ks };
+    } catch (e) { return null; }
+  }
+  function restore(sv) {
+    dispState = null; dispStatus = null;
+    const o = sv.o; mode = o.mode === 'bot' ? 'bot' : 'two'; level = o.level || 'easy'; side = o.side === 'b' ? 'b' : 'w'; flip = !!o.flip;
+    startFEN = o.startFEN; states = sv.ss; moves = sv.ms; keys = sv.ks; state = states[states.length - 1]; lastMove = moves[moves.length - 1] || null;
+    selected = null; targets = []; busy = false; thinking = false; pendingPromo = null; botToken++; status = computeStatus(); orient = computeOrient();
+    hideWin(); renderAll();
+  }
+
+  // ================= new game / menu =================
+  function resetGame(fen) {
+    dispState = null; dispStatus = null;
+    startFEN = fen || Chess.START_FEN; const s0 = Chess.parseFEN(startFEN);
+    states = [s0]; moves = []; keys = [Chess.positionKey(s0)]; state = s0; lastMove = null; selected = null; targets = [];
+    busy = false; thinking = false; pendingPromo = null; botToken++; hideWin(); $('promo').classList.add('hidden');
+    status = computeStatus(); orient = computeOrient(); renderAll();
+  }
+  function startGame(o) {
+    mode = o.mode; level = o.level || level; side = o.side || 'w'; flip = !!o.flip;
+    resetGame(); closeMenu(true); save(); AriaSfx.musicStart(); maybeBot();
+  }
+  const ui = { mode: 'bot', side: 'w' };
+  const gameInProgress = () => moves.length > 0 && status.status === 'playing';
+  function syncMenu() {
+    document.querySelectorAll('#modeSeg .segbtn').forEach((b) => b.classList.toggle('on', b.dataset.mode === ui.mode));
+    document.querySelectorAll('#sideSeg .segbtn').forEach((b) => b.classList.toggle('on', b.dataset.side === ui.side));
+    $('botOpts').classList.toggle('hidden', ui.mode !== 'bot'); $('twoOpts').classList.toggle('hidden', ui.mode !== 'two');
+  }
+  function openMenu(resume) {
+    menuOpen = true; botToken += 0;
+    ui.mode = moves.length ? mode : 'bot'; ui.side = side; $('flipChk').checked = false; syncMenu();
+    $('resume').classList.toggle('hidden', !resume); $('setup').classList.toggle('hidden', !!resume);
+    $('backRow').classList.toggle('hidden', !gameInProgress());
+    if (resume) $('resumeInfo').textContent = mode === 'bot' ? 'You were playing the ' + ({ easy: 'Easy', medium: 'Medium', hard: 'Hard' }[level]) + ' bot (' + moves.length + ' moves).' : 'Two-player game (' + moves.length + ' moves).';
+    $('menu').classList.remove('hidden'); render();
+  }
+  function closeMenu(skipBot) { menuOpen = false; $('menu').classList.add('hidden'); renderAll(); if (!skipBot) maybeBot(); }
+  document.querySelectorAll('#modeSeg .segbtn').forEach((b) => b.addEventListener('click', () => { ui.mode = b.dataset.mode; syncMenu(); }));
+  document.querySelectorAll('#sideSeg .segbtn').forEach((b) => b.addEventListener('click', () => { ui.side = b.dataset.side; syncMenu(); }));
+  document.querySelectorAll('.level').forEach((b) => b.addEventListener('click', () => startGame({ mode: 'bot', level: b.dataset.level, side: ui.side })));
+  $('startTwo').addEventListener('click', () => startGame({ mode: 'two', flip: $('flipChk').checked }));
+  $('keepBtn').addEventListener('click', () => closeMenu(false));
+  $('freshBtn').addEventListener('click', () => { $('resume').classList.add('hidden'); $('setup').classList.remove('hidden'); $('backRow').classList.add('hidden'); });
+  $('closeMenu').addEventListener('click', () => closeMenu(false));
+  $('menuBtn').addEventListener('click', () => { if (!busy) openMenu(false); });
+  $('newGame').addEventListener('click', () => { if (!busy) openMenu(false); });
+  $('undoBtn').addEventListener('click', doUndo);
+  $('winAgain').addEventListener('click', () => { hideWin(); openMenu(false); });
+  $('winLook').addEventListener('click', () => { hideWin(); renderAll(); });
+  $('muteBtn').addEventListener('click', () => { AriaSfx.setMuted(!AriaSfx.muted); renderChrome(); });
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button')) AriaSfx.button(); }, true);
+
+  // ================= themes =================
+  // art for a theme is looked up the first time it's needed (boot: the saved theme; picker: all, for thumbnails); then re-applied if it turned up
+  function ensureArt(t) {
+    return loadThemeArt(t).then(() => {
+      if (t.id === themeId && appliedKey !== t.id + ':' + (t.art ? 1 : 0) + ':0') applyTheme(t.id, false);
+      if (!$('themesModal').classList.contains('hidden')) buildThemeGrid();
+      return t;
+    });
+  }
+  const loadAllArt = () => Promise.all(THEME_ORDER.map((id) => ensureArt(THEMES[id])));
+  function applyTheme(id, persist) {
+    const t = THEMES[id] || THEMES.candy; themeId = t.id; CURRENT_THEME = t;
+    THEME_ORDER.forEach((o) => { if (o !== t.id && THEMES[o].artCache) THEMES[o].artCache.length = 0; });   // drop other themes' decoded art
+    ensureArt(t);
+    for (const k in t.vars) root.style.setProperty(k, t.vars[k]);
+    document.body.dataset.theme = t.id;
+    const art = t.art, bd = art && art.board, bgL = art && art.bgLandscape, sky = $('sky');
+    appliedKey = t.id + ':' + (art ? 1 : 0) + ':' + (t.artPending ? 1 : 0);
+    document.body.classList.toggle('artboard', !!bd);
+    $('boardwrap').style.setProperty('--boardimg', bd ? 'url("' + bd + '")' : 'none');
+    sky.classList.toggle('artbg', !!bgL);
+    if (bgL) { sky.style.setProperty('--bgl', 'url("' + bgL + '")'); sky.style.setProperty('--bgp', 'url("' + art.bgPortrait + '")'); sky.innerHTML = ''; }
+    else { sky.innerHTML = t.artPending ? '' : t.scene(); }
+    const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.setAttribute('content', t.id === 'space' ? '#1d1450' : '#dcd6ff');
+    Object.keys(t.pieces || {}).forEach((k) => { const im = new Image(); im.src = t.pieces[k]; });   // preload full-res art
+    fit();
+    if (state) { renderAll(); $('trayTop')._sig = $('trayBottom')._sig = null; renderTrays(); }
+    if (persist !== false) { LS.set(THEME_KEY, t.id); if (states.length) save(); }
+  }
+  function buildThemeGrid() {
+    const g = $('themeGrid'); g.innerHTML = '';
+    THEME_ORDER.forEach((id) => {
+      const t = THEMES[id], v = t.vars, c = document.createElement('button');
+      c.className = 'tcard' + (id === themeId ? ' on' : ''); c.dataset.theme = id;
+      let sq = ''; for (let i = 0; i < 12; i++) { const r = i >> 2, cc = i & 3; sq += '<div style="background:' + (((r + cc) & 1) ? v['--dark'] : v['--light']) + '">' + (i === 5 ? pieceMarkup('wN', t) : i === 6 ? pieceMarkup('bP', t) : '') + '</div>'; }
+      const ab = t.art && t.art.board, tbg = t.art && t.art.bgLandscape ? 'url(&quot;' + t.art.bgLandscape + '&quot;) center/cover' : v['--bg'];
+      c.innerHTML = '<div class="thumb" style="background:' + tbg + '">' + (ab ? '<img class="tboard" alt="" src="' + t.art.board + '">' : '<div class="mini" style="--sq-edge:' + v['--sq-edge'] + '">' + sq + '</div>') + '</div><div>' + t.emoji + ' ' + t.name + '</div>';
+      c.addEventListener('click', () => { applyTheme(id); buildThemeGrid(); });
+      g.appendChild(c);
+    });
+  }
+  $('themeBtn').addEventListener('click', () => { loadAllArt(); buildThemeGrid(); $('themesModal').classList.remove('hidden'); render(); });
+  $('themeDone').addEventListener('click', () => { $('themesModal').classList.add('hidden'); renderAll(); });
+
+  // ================= promotion picker =================
+  function askPromotion(ms) {
+    pendingPromo = ms; const col = state.turn, box = $('promoChoices'); box.innerHTML = '';
+    for (const t of ['q', 'r', 'b', 'n']) {
+      const b = document.createElement('button'); b.className = 'choice'; b.dataset.promo = t;
+      b.innerHTML = '<div class="pic">' + pieceMarkup(col + t.toUpperCase()) + '</div><span>' + NAMES[t][0].toUpperCase() + NAMES[t].slice(1) + '</span>';
+      b.addEventListener('click', (e) => { e.stopPropagation(); const m = ms.find((x) => x.promo === t); pendingPromo = null; $('promo').classList.add('hidden'); playMove(m); });
+      box.appendChild(b);
+    }
+    $('promo').classList.remove('hidden');
+  }
+  $('promo').addEventListener('click', (e) => { if (e.target === $('promo')) { pendingPromo = null; $('promo').classList.add('hidden'); deselect(); } });
+
+  // ================= input: pointer events (touch, mouse and pen) with tap-tap and drag-and-drop =================
+  function select(s) { selected = s; targets = Chess.legalMovesFrom(state, s); AriaSfx.select(); render(); renderChrome(); }
+  function deselect() { selected = null; targets = []; render(); renderChrome(); }
+  let drag = null;
+  const isMine = (s) => { const p = state.board[s]; return p !== 0 && Chess.colorOf(p) === state.turn; };
+
+  function tryMoveTo(s, dragEl) {
+    const ms = targets.filter((m) => m.to === s);
+    if (!ms.length) return false;
+    if (ms.length > 1 || ms[0].promo) { if (dragEl) dragEl.remove(); askPromotion(ms); return true; }
+    playMove(ms[0], { dragEl }); return true;
+  }
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    if (!interactive()) return;
+    const s = sqAtPoint(e.clientX, e.clientY); if (s < 0) return;
+    drag = { id: e.pointerId, sq: s, x0: e.clientX, y0: e.clientY, active: false, mine: isMine(s), wasSel: selected === s, el: null, type: e.pointerType };
+    try { boardEl.setPointerCapture(e.pointerId); } catch (err) {}
+    if (drag.mine && selected !== s) select(s);
+  });
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.active) {
+      if (!drag.mine || Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < (drag.type === 'mouse' ? 5 : 9)) return;
+      startDrag(e);
+    }
+    moveDrag(e);
+  });
+  function startDrag(e) {
+    drag.active = true; document.body.classList.add('dragging');
+    const sq = sqPx(), size = sq * 1.4, el = document.createElement('div');
+    el.className = 'drag-piece'; el.style.width = el.style.height = size + 'px'; el.innerHTML = pieceMarkup(codeOf(state.board[drag.sq]));
+    document.body.appendChild(el); drag.el = el; drag.size = size; drag.sqpx = sq;
+    const ds = document.createElement('div'); ds.className = 'dshadow'; document.body.appendChild(ds); drag.shadow = ds;
+    drag.kind = codeOf(state.board[drag.sq])[1].toLowerCase(); drag.lastTrail = 0;
+    { const r0 = sqEls[drag.sq].getBoundingClientRect(); AriaParticles.puff(r0.left + r0.width / 2, r0.top + r0.height * 0.86, r0.width, 0.8); }   // lifted off the square
+    drag.off = drag.type === 'mouse' ? sq * 0.12 : sq * 0.5;           // lifted above the fingertip so it stays visible
+    const pe = sqEls[drag.sq].querySelector('.piece'); if (pe) pe.classList.add('ghost');   // ghost stays on the start square
+    if (el.animate && !reduced()) el.animate([{ scale: '.8' }, { scale: '1.08' }, { scale: '1' }], { duration: 180, easing: 'ease-out' });
+    AriaSfx.select();
+  }
+  function moveDrag(e) {
+    const x = e.clientX, y = e.clientY - drag.off;
+    drag.el.style.transform = 'translate3d(' + (x - drag.size / 2) + 'px,' + (y - drag.size / 2) + 'px,0)';
+    if ((drag.kind === 'r' || drag.kind === 'b' || drag.kind === 'q' || drag.kind === 'k')) {   // sliding pieces leave a soft trail while dragged
+      const now = performance.now();
+      if (now - drag.lastTrail > 55) { drag.lastTrail = now; AriaParticles.trail(x, y + drag.off + drag.sqpx * 0.3, drag.sqpx); }
+    }
+    if (drag.shadow) {   // shadow stays on the board under the lifted piece: smaller + fainter the higher it is lifted
+      const lift = Math.min(1, drag.off / (drag.sqpx * 0.6)), ss = drag.sqpx * 0.62 * (1 - 0.4 * lift);
+      drag.shadow.style.width = ss + 'px'; drag.shadow.style.height = ss * 0.22 + 'px';
+      drag.shadow.style.transform = 'translate3d(' + (x - ss / 2) + 'px,' + (y + drag.off - ss * 0.11 - drag.sqpx * 0.06) + 'px,0)';
+      drag.shadow.style.opacity = (0.9 - 0.5 * lift).toFixed(2);
+    }
+    const s = sqAtPoint(x, y);
+    if (s !== drag.hover) { if (drag.hover >= 0 && drag.hover != null) sqEls[drag.hover].classList.remove('drophover'); drag.hover = s; if (s >= 0 && targets.some((m) => m.to === s)) sqEls[s].classList.add('drophover'); }
+  }
+  function endPointer(e, cancelled) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (d.shadow) { d.shadow.remove(); d.shadow = null; }
+    try { boardEl.releasePointerCapture(e.pointerId); } catch (err) {}
+    document.body.classList.remove('dragging');
+    sqEls.forEach((q) => q.classList.remove('drophover'));
+    if (d.active) {
+      const target = cancelled ? -1 : sqAtPoint(e.clientX, e.clientY - d.off);
+      if (target >= 0 && target !== d.sq && targets.some((m) => m.to === target)) {
+        const r = sqEls[target].getBoundingClientRect();     // snap the lifted piece onto the square
+        d.el.style.transform = 'translate3d(' + (r.left + r.width / 2 - d.size / 2) + 'px,' + (r.top + r.height / 2 - d.size / 2) + 'px,0)';
+        d.el.style.transition = 'transform .09s ease-out'; d.el.style.width = d.el.style.height = r.width * 1.0 + 'px';
+        d.el.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0)';
+        const dragEl = d.el;
+        if (!tryMoveTo(target, dragEl)) snapBack(d);
+      } else snapBack(d);
+      return;
+    }
+    if (cancelled) return;
+    const s = sqAtPoint(e.clientX, e.clientY);
+    if (s !== d.sq) return;
+    if (selected !== null) {
+      if (s === selected) { if (d.wasSel) deselect(); return; }
+      if (tryMoveTo(s, null)) return;
+      if (isMine(s)) { select(s); return; }
+      deselect();
+    }
+  }
+  function snapBack(d) {      // cancel: the lifted piece glides home, the ghost fills back in
+    const r = sqEls[d.sq].getBoundingClientRect(), el = d.el;
+    const done = () => { el.remove(); const pe = sqEls[d.sq].querySelector('.piece'); if (pe) pe.classList.remove('ghost'); };
+    if (reduced() || !el.animate) return done();
+    el.animate([{ transform: el.style.transform }, { transform: 'translate3d(' + (r.left + r.width / 2 - d.size / 2) + 'px,' + (r.top + r.height / 2 - d.size / 2) + 'px,0)' }], { duration: 170, easing: 'ease-out', fill: 'forwards' }).finished.then(done, done);
+  }
+  boardEl.addEventListener('pointerup', (e) => endPointer(e, false));
+  boardEl.addEventListener('pointercancel', (e) => endPointer(e, true));
+  boardEl.addEventListener('lostpointercapture', (e) => { if (drag && e.pointerId === drag.id) endPointer(e, true); });
+  // No zoom, no callout, no rubber-band, no text selection
+  boardEl.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', (e) => { if (!(e.target.closest && e.target.closest('.card'))) e.preventDefault(); }, { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));
+  ['contextmenu', 'dblclick', 'selectstart', 'dragstart'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));
+
+  // ================= public surface (tests, and later features) =================
+  window.AriaChessApp = {
+    getState: () => state, getFEN: () => Chess.toFEN(state), getStatus: () => status, getMoveLog: () => moves.map((m) => Chess.moveToUCI(m)), getStartFEN: () => startFEN,
+    loadFEN(fen) { resetGame(fen); closeMenu(true); save(); }, newGame: () => resetGame(), playMove, render: renderAll, startGame, doUndo, undoCount,
+    isBusy: () => busy || thinking, isThinking: () => thinking, getMode: () => mode, getLevel: () => level, getSide: () => side, getOrient: () => orient,
+    getTheme: () => themeId, applyTheme, fxLog, aiMode: () => aiMode, getSquarePx: sqPx, hasWorker: () => !!worker, artReady: null, loadAllArt,
+  };
+
+  // ================= boot =================
+  applyTheme(LS.get(THEME_KEY) || 'candy', false);
+  window.AriaChessApp.artReady = ensureArt(CURRENT_THEME);   // resolves once the saved theme's art (if any) is in and applied
+  resetGame();
+  fit();
+  const sv = loadSave();
+  if (sv) { if (!LS.get(THEME_KEY) && sv.o.theme) applyTheme(sv.o.theme, false); }
+  if (sv && sv.ms.length > 0) {
+    restore(sv);
+    if (status.status === 'playing') openMenu(true); else { resetGame(); openMenu(false); }
+  } else openMenu(false);
+  fit(); setTimeout(fit, 60);
+})();

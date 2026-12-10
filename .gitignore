@@ -1,0 +1,15 @@
+# screenshots and designer previews
+shots/
+**/preview/
+contact-sheet.*
+
+# dependencies and caches
+node_modules/
+.cache/
+ms-playwright/
+playwright-report/
+test-results/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db

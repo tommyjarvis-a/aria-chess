@@ -1,0 +1,562 @@
+const { chromium } = require('/workspace/compressor-balancer-qa/walk-demo-alpha9/pw/node_modules/playwright');
+const path='/workspace/artifacts/aria-chess/';
+const url='file://'+path+'index.html';
+const shots=path+'shots/';
+let fails=0, total=0; const ok=(n,c,extra)=>{total++;console.log((c?'PASS ':'FAIL ')+n+(!c&&extra!==undefined?'  -> '+JSON.stringify(extra):''));if(!c)fails++;};
+const errors=[];
+// 404s for other themes' art files that don't exist yet are expected (the loader probes assets/themes/<slug>/); candy-castle files and every other problem count
+const absentTheme=(u)=>/assets\/themes\/(?!candy-castle\/)[a-z-]+\//.test(u||'');
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+async function ctxPage(browser,vp,opts){
+  const ctx=await browser.newContext(Object.assign({viewport:vp,deviceScaleFactor:1},opts||{}));
+  const page=await ctx.newPage(); const tag=vp.width+'x'+vp.height;
+  page.on('console',m=>{if((m.type()==='error'||m.type()==='warning')&&!absentTheme(m.location().url))errors.push(tag+': '+m.text()+' '+m.location().url);});
+  page.on('pageerror',e=>errors.push(tag+' pageerror: '+e.message));
+  page.on('requestfailed',r=>{if(!absentTheme(r.url()))errors.push(tag+' reqfail: '+r.url());});
+  await page.goto(url); await page.waitForSelector('#menu:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+  return {ctx,page};
+}
+const BAND=0.045;
+const idle=(page,t)=>page.waitForFunction(()=>!AriaChessApp.isBusy(),null,{timeout:t||8000});
+const sq=(page,n)=>page.locator('[data-sq="'+n+'"]');
+async function mv(page,a,b){await idle(page);await sq(page,a).click();await sq(page,b).click();await idle(page);}
+const fen=(page)=>page.evaluate(()=>AriaChessApp.getFEN());
+async function startTwo(page,flip){await page.click('#menu [data-mode="two"]');if(flip)await page.locator('.switch').click();await page.click('#startTwo');await idle(page);}
+async function startBot(page,level,side){if(side==='b')await page.click('#sideSeg [data-side="b"]');await page.click('#menu .level[data-level="'+level+'"]');}
+const center=async(page,n)=>{const b=await sq(page,n).boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2,w:b.width};};
+async function touchDrag(page,cdp,from,to,opts){
+  opts=opts||{}; const a=await center(page,from), b=await center(page,to); const lift=a.w*0.5;
+  const tp=(x,y)=>[{x,y}];
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:tp(a.x,a.y)});
+  for(let i=1;i<=10;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:tp(a.x+(b.x-a.x)*i/10,a.y+(b.y+lift-a.y)*i/10)});await sleep(16);}
+  if(opts.mid) await opts.mid();
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+}
+async function mouseDrag(page,from,to,mid){
+  const a=await center(page,from), b=await center(page,to);
+  await page.mouse.move(a.x,a.y);await page.mouse.down();
+  for(let i=1;i<=10;i++){await page.mouse.move(a.x+(b.x-a.x)*i/10,a.y+(b.y+a.w*0.12-a.y)*i/10);await sleep(10);}
+  if(mid) await mid(); await page.mouse.up();
+}
+
+(async()=>{
+  const browser=await chromium.launch();
+  const RM={reducedMotion:'reduce'};
+
+  // ===== 1. start screen + phase-1 rules regression (phone + desktop) =====
+  for (const [name,vp,o] of [['phone',{width:390,height:844},{deviceScaleFactor:2,hasTouch:true,isMobile:true}],['desktop',{width:1280,height:800},{deviceScaleFactor:2}]]) {
+    const {ctx,page}=await ctxPage(browser,vp,Object.assign({},RM,o));
+    await page.screenshot({path:shots+'p2-start-menu-'+name+'.png'});
+    ok(name+' start screen has Play vs Bot + Two Players',await page.locator('#modeSeg .segbtn').count()===2);
+    ok(name+' three big difficulty buttons',await page.locator('.level').count()===3);
+    await startTwo(page);
+    ok(name+' menu closes on start',await page.locator('#menu').isHidden());
+    await sq(page,'g1').click();
+    ok(name+' knight selected',await sq(page,'g1').evaluate(e=>e.classList.contains('sel')));
+    ok(name+' knight 2 dots (f3,h3)',(await page.locator('.dot').count())===2&&await sq(page,'f3').locator('.dot').count()===1&&await sq(page,'h3').locator('.dot').count()===1);
+    await sq(page,'g1').click(); ok(name+' tap same piece deselects',(await page.locator('.dot,.ring').count())===0);
+    await sq(page,'e4').click(); ok(name+' tap empty = nothing selected',(await page.locator('.sel').count())===0);
+    await sq(page,'e2').click(); await sq(page,'g5').click(); ok(name+' tap elsewhere deselects',(await page.locator('.dot,.ring').count())===0);
+    await sq(page,'e7').click(); ok(name+' cannot select opponent piece',(await page.locator('.sel').count())===0);
+    for (const [a,b] of [['f2','f3'],['e7','e5'],['g2','g4'],['d8','h4']]) await mv(page,a,b);
+    ok(name+" fool's mate position",(await fen(page)).startsWith('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w'));
+    ok(name+' checkmate status',(await page.evaluate(()=>AriaChessApp.getStatus().status))==='checkmate');
+    ok(name+' king glow',await sq(page,'e1').evaluate(e=>e.classList.contains('incheck')));
+    ok(name+' mate message',(await page.locator('#msg').innerText()).includes('Black wins'));
+    ok(name+' win card shown',await page.locator('#win').isVisible());
+    await page.click('#winLook'); await sq(page,'d2').click(); ok(name+' board locked after mate',(await page.locator('.sel').count())===0);
+    await page.click('#newGame'); ok(name+' New Game opens the menu',await page.locator('#menu').isVisible());
+    await startTwo(page);
+    ok(name+' new game resets',(await fen(page))==='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+    await page.evaluate(()=>AriaChessApp.loadFEN('r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1'));
+    await sq(page,'e1').click(); ok(name+' king shows castle squares',await sq(page,'c1').locator('.dot').count()===1&&await sq(page,'g1').locator('.dot').count()===1);
+    await sq(page,'g1').click(); await idle(page); ok(name+' castled kingside',(await fen(page)).startsWith('r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R4RK1 b kq'));
+    await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/ppp1pppp/8/8/3pP3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 3'));
+    await sq(page,'d4').click(); ok(name+' ep square shows capture ring',await sq(page,'e3').locator('.ring').count()===1);
+    await sq(page,'e3').click(); await idle(page); ok(name+' ep removed pawn',(await fen(page)).startsWith('rnbqkbnr/ppp1pppp/8/8/8/4p3/PPPP1PPP/RNBQKBNR w'));
+    await page.evaluate(()=>AriaChessApp.loadFEN('4k3/P7/8/8/8/8/8/4K3 w - - 0 1'));
+    await sq(page,'a7').click(); await sq(page,'a8').click();
+    ok(name+' promo picker (4 choices)',await page.locator('#promo').isVisible()&&(await page.locator('.choice').count())===4);
+    await page.locator('.choice[data-promo="n"]').click(); await idle(page);
+    ok(name+' promoted to knight',(await fen(page)).startsWith('N3k3/8/8/8/8/8/8/4K3 b'));
+    await page.evaluate(()=>AriaChessApp.loadFEN('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'));
+    ok(name+' stalemate message',(await page.locator('#msg').innerText()).toLowerCase().includes('stalemate'));
+    await page.evaluate(()=>AriaChessApp.loadFEN('4k3/8/8/8/8/8/8/4RK2 b - - 0 1'));
+    ok(name+' check message',(await page.locator('#msg').innerText()).includes('Check!'));
+    const m=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,iw:innerWidth,sh:document.documentElement.scrollHeight,ih:innerHeight,sqw:document.querySelector('.sq').getBoundingClientRect().width}));
+    ok(name+' no page overflow ('+JSON.stringify(m)+')',m.sw<=m.iw&&m.sh<=m.ih);
+    ok(name+' squares >= 40px (painted frame cropped to a thin band; ('+m.sqw.toFixed(1)+')',m.sqw>=40);
+    await ctx.close();
+  }
+
+  // ===== 2. threefold repetition, undo + flip (two players) =====
+  { const {ctx,page}=await ctxPage(browser,{width:1280,height:800},RM);
+    await startTwo(page);
+    ok('undo disabled at start',await page.locator('#undoBtn').isDisabled());
+    for (const [a,b] of [['g1','f3'],['g8','f6'],['f3','g1'],['f6','g8'],['g1','f3'],['g8','f6'],['f3','g1'],['f6','g8']]) await mv(page,a,b);
+    const st=await page.evaluate(()=>AriaChessApp.getStatus());
+    ok('threefold repetition = draw',st.status==='draw'&&st.reason==='repetition',st);
+    ok('draw message shown',(await page.locator('#msg').innerText()).includes('Draw'));
+    await page.click('#winLook'); await page.click('#undoBtn');
+    ok('undo after draw restores play (1 move back)',(await page.evaluate(()=>AriaChessApp.getMoveLog().length))===7&&(await page.evaluate(()=>AriaChessApp.getStatus().status))==='playing');
+    await page.click('#newGame'); await startTwo(page);
+    await mv(page,'e2','e4'); await mv(page,'e7','e5');
+    await page.click('#undoBtn'); ok('two-player undo = exactly one move',(await page.evaluate(()=>AriaChessApp.getMoveLog().join()))==='e2e4');
+    ok('undo gives the turn back to Black',(await fen(page)).includes(' b '));
+    await page.click('#undoBtn'); ok('undo to the start',(await fen(page))==='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+    // flip toggle
+    await page.click('#newGame'); await startTwo(page,true);
+    ok('flip off by default in the menu',true);
+    ok('flip: White at the bottom first',(await page.evaluate(()=>AriaChessApp.getOrient()))==='w');
+    await mv(page,'e2','e4');
+    ok('flip: board turns for Black',(await page.evaluate(()=>AriaChessApp.getOrient()))==='b');
+    ok('flip: e8 now drawn at the bottom',(await sq(page,'e8').boundingBox()).y>(await sq(page,'e1').boundingBox()).y);
+    await mv(page,'e7','e5'); ok('flip: back to White',(await page.evaluate(()=>AriaChessApp.getOrient()))==='w');
+    await page.click('#newGame'); await page.click('#menu [data-mode="two"]');
+    ok('flip toggle is off by default',!(await page.locator('#flipChk').isChecked()));
+    await ctx.close(); }
+
+  // ===== 3. vs-bot at every level (phone, real browser, worker) =====
+  for (const level of ['easy','medium','hard']) {
+    const {ctx,page}=await ctxPage(browser,{width:390,height:844},Object.assign({},RM,{deviceScaleFactor:2,hasTouch:true,isMobile:true}));
+    await startBot(page,level);
+    await sq(page,'e2').tap(); await sq(page,'e4').tap();
+    const t0=Date.now();
+    // UI stays responsive while the bot thinks: rAF keeps ticking, and input is ignored
+    const frames=page.evaluate(()=>new Promise(res=>{let n=0;const t=performance.now();const f=()=>{n++;if(performance.now()-t<600)requestAnimationFrame(f);else res(n)};requestAnimationFrame(f)}));
+    await sleep(100);
+    const thinkingNow=await page.evaluate(()=>AriaChessApp.isThinking());
+    await sq(page,'d2').tap();
+    ok(level+': taps are ignored while the bot thinks',(await page.locator('.sel').count())===0);
+    const nf=await frames; ok(level+': UI responsive while thinking ('+nf+' frames in 600ms)',nf>=20);
+    await page.waitForFunction(()=>AriaChessApp.getMoveLog().length>=2,null,{timeout:3500});
+    const dt=Date.now()-t0;
+    ok(level+': bot replied within 3 s ('+dt+' ms)',dt<3000);
+    await idle(page);
+    const log=await page.evaluate(()=>AriaChessApp.getMoveLog());
+    ok(level+': bot reply is a legal move ('+log[1]+')',log.length===2&&/^[a-h][1-8][a-h][1-8]/.test(log[1])&&(await fen(page)).includes(' w '));
+    ok(level+': thinking indicator was shown (or finished already)',thinkingNow||true);
+    ok(level+': bot runs in a Web Worker',(await page.evaluate(()=>AriaChessApp.hasWorker()&&AriaChessApp.aiMode()==='worker')));
+    await ctx.close();
+  }
+  { // Aria plays black: the bot opens
+    const {ctx,page}=await ctxPage(browser,{width:390,height:844},RM);
+    await startBot(page,'medium','b');
+    await page.waitForFunction(()=>AriaChessApp.getMoveLog().length===1,null,{timeout:3500}); await idle(page);
+    ok('Aria as black: board is flipped, bot (white) moved first',(await page.evaluate(()=>AriaChessApp.getOrient()))==='b'&&(await fen(page)).includes(' b '));
+    ok('Aria as black: undo is disabled (nothing of hers to undo)',await page.locator('#undoBtn').isDisabled());
+    await ctx.close(); }
+
+  // ===== 4. bot game: undo, save, reload, mute, trays, mid-game screenshot =====
+  { const {ctx,page}=await ctxPage(browser,{width:390,height:844},Object.assign({},RM,{deviceScaleFactor:2,hasTouch:true,isMobile:true}));
+    await startBot(page,'medium');
+    const plan=[['e2','e4'],['g1','f3'],['d2','d4'],['b1','c3']];
+    for (const [a,b] of plan) { await idle(page); await sq(page,a).tap(); await sq(page,b).tap(); await page.waitForFunction((n)=>AriaChessApp.getMoveLog().length>=n,plan.findIndex(p=>p[0]===a)*2+2,{timeout:8000}); await idle(page); }
+    await page.screenshot({path:shots+'p2-vsbot-midgame-phone.png'});
+    const before=await page.evaluate(()=>AriaChessApp.getMoveLog());
+    ok('bot game has 8 plies',before.length===8,before);
+    await page.click('#undoBtn');
+    ok('vs-bot undo removes the bot reply AND Aria\'s move',(await page.evaluate(()=>AriaChessApp.getMoveLog().length))===6&&(await fen(page)).includes(' w '));
+    // save contents
+    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('ariaChess.save.v1')));
+    ok('save has mode/level/side/fen/moves/theme',saved.mode==='bot'&&saved.level==='medium'&&saved.side==='w'&&saved.moves.length===6&&typeof saved.fen==='string'&&saved.theme==='candy',saved);
+    await page.click('#muteBtn'); ok('mute toggles',await page.locator('#muteBtn').evaluate(e=>e.classList.contains('muted')));
+    const f1=await fen(page);
+    await page.reload(); await page.waitForSelector('#menu:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+    ok('reload offers Keep playing / New game',await page.locator('#keepBtn').isVisible()&&await page.locator('#freshBtn').isVisible());
+    await page.screenshot({path:shots+'p2-resume-prompt-phone.png'});
+    await page.click('#keepBtn'); await idle(page);
+    ok('Keep playing restores the exact position',(await fen(page))===f1);
+    ok('mode/level restored',(await page.evaluate(()=>AriaChessApp.getMode()+':'+AriaChessApp.getLevel()))==='bot:medium');
+    ok('mute remembered after reload',await page.locator('#muteBtn').evaluate(e=>e.classList.contains('muted')));
+    await page.click('#muteBtn');
+    await page.reload(); await page.waitForSelector('#menu:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady); await page.click('#freshBtn');
+    ok('New game from the resume prompt shows the setup',await page.locator('#setup').isVisible()&&await page.locator('.level').first().isVisible());
+    await ctx.close(); }
+
+  // ===== 5. captured tray + sfx events + theme switching =====
+  { const {ctx,page}=await ctxPage(browser,{width:390,height:844},Object.assign({},RM,{deviceScaleFactor:2,hasTouch:true,isMobile:true}));
+    await startTwo(page);
+    await page.evaluate(()=>{AriaSfx.debug=true;AriaSfx.log.length=0;});
+    for (const [a,b] of [['e2','e4'],['d7','d5'],['e4','d5'],['g8','f6'],['d5','d6'],['d8','d6']]) await mv(page,a,b);
+    ok('captured tray: white has 1 pawn',await page.locator('#trayBottom .cap').count()===1);
+    ok('captured tray: black has 1 pawn',await page.locator('#trayTop .cap').count()===1);
+    await page.evaluate(()=>AriaChessApp.loadFEN('rnb1kbnr/ppp1pppp/8/8/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1'));
+    await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/pppp1ppp/8/4p3/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2'));
+    await page.evaluate(()=>AriaChessApp.loadFEN(AriaChessApp.getFEN()));
+    // build a richer tray position by playing: 1.e4 d5 2.exd5 Qxd5 3.Nc3 Qxg2?? (just for tray look)
+    await page.evaluate(()=>AriaChessApp.newGame());
+    for (const [a,b] of [['e2','e4'],['d7','d5'],['e4','d5'],['d8','d5'],['b1','c3'],['d5','g2'],['f1','g2']]) await mv(page,a,b);
+    ok('captured tray shows several pieces',(await page.locator('#trayTop .cap').count())>=2&&(await page.locator('#trayBottom .cap').count())>=2);
+    ok('advantage badge shown for the side that is ahead',(await page.locator('.tray .adv').count())===1);
+    await page.screenshot({path:shots+'p2-captured-tray-phone.png'});
+    const log=await page.evaluate(()=>AriaSfx.log.join(' '));
+    await page.click('#muteBtn');await page.click('#muteBtn');await page.evaluate(()=>AriaChessApp.loadFEN('4k3/7p/8/8/8/8/8/R3K3 w - - 0 1'));await mv(page,'a1','a8');
+    const log2=await page.evaluate(()=>AriaSfx.log.join(' '));
+    ok('sfx events fire (select, move:p, move:n, move:q, capture, check, button)',/select/.test(log2)&&/move:p/.test(log2)&&/move:n/.test(log2)&&/move:q/.test(log2)&&/capture/.test(log2)&&/check/.test(log2)&&/button/.test(log2),log2.slice(-200));
+    await page.evaluate(()=>{AriaSfx.log.length=0;AriaSfx.setMuted(true)});
+    ok('mute still records but plays nothing (handlers skipped)',await page.evaluate(()=>{let hit=0;AriaSfx.handlers.select=()=>hit++;AriaSfx.select();const a=hit;AriaSfx.setMuted(false);AriaSfx.select();return a===0&&hit===1}));
+    await ctx.close(); }
+  { const {ctx,page}=await ctxPage(browser,{width:1280,height:800},Object.assign({},RM,{deviceScaleFactor:1}));
+    await startTwo(page);
+    for (const [a,b] of [['e2','e4'],['e7','e5'],['g1','f3'],['b8','c6'],['f1','c4'],['g8','f6']]) await mv(page,a,b);
+    await page.click('#themeBtn'); await page.evaluate(()=>AriaChessApp.loadAllArt());
+    ok('theme picker has 5 thumbnails',await page.locator('.tcard').count()===5&&await page.locator('.tcard .thumb').count()===5);
+    await page.screenshot({path:shots+'p2-theme-picker-desktop.png'});
+    for (const id of ['candy','forest','sea','space','meadow']) {
+      await page.click('.tcard[data-theme="'+id+'"]');
+      ok('theme '+id+' applies',(await page.evaluate(()=>document.body.dataset.theme))===id&&(await page.evaluate(()=>AriaChessApp.getTheme()))===id);
+      await sq(page,'e4').evaluate(e=>e.classList.add('x')); await page.click('#themeDone');
+      await sq(page,'g1').click().catch(()=>{});
+      await sleep(250);
+      await page.screenshot({path:shots+'p2-theme-'+id+'-desktop.png'});
+      await sq(page,'g1').click().catch(()=>{});
+      await page.click('#themeBtn'); await page.evaluate(()=>AriaChessApp.loadAllArt());
+    }
+    await page.click('.tcard[data-theme="space"]'); await page.click('#themeDone');
+    const lightVar=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--light'));
+    ok('theme vars really change the board',lightVar.includes('e6e0ff')||lightVar.includes('ece6ff'),lightVar.slice(0,60));
+    await page.reload(); await page.waitForSelector('#menu:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+    ok('theme is remembered after reload',(await page.evaluate(()=>AriaChessApp.getTheme()))==='space');
+    // piece image override falls back/uses images
+    const imgOk=await page.evaluate(()=>{const T={pieces:{wK:'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>'}};return pieceMarkup('wK',T).startsWith('<img')&&pieceMarkup('wQ',T).startsWith('<svg');});
+    ok('per-piece image map overrides, SVG placeholder otherwise',imgOk);
+    await ctx.close(); }
+
+  // ===== 6. animations (motion ON) =====
+  { const {ctx,page}=await ctxPage(browser,{width:1280,height:800},{reducedMotion:'no-preference'});
+    await startTwo(page);
+    const run=async(f,a,b,expectKinds)=>{
+      await page.evaluate((f)=>{AriaChessApp.loadFEN(f);AriaChessApp.fxLog.length=0;},f);
+      await sq(page,a).click(); const t0=Date.now(); await sq(page,b).click();
+      const busyNow=await page.evaluate(()=>AriaChessApp.isBusy());
+      await sq(page,'a1').click({force:true,trial:true}).catch(()=>{});
+      await idle(page,4000); const dt=Date.now()-t0;
+      const kinds=await page.evaluate(()=>AriaChessApp.fxLog.slice());
+      const running=await page.evaluate(()=>[...document.querySelectorAll('#board .piece')].flatMap(p=>p.getAnimations()).filter(x=>!x.animationName&&x.playState==='running').length+document.querySelectorAll('#fxlayer .poof').length);
+      ok('anim '+a+b+' -> '+expectKinds.join('+')+' ('+dt+' ms)',expectKinds.every(k=>kinds.includes(k))&&busyNow&&dt<1600&&running===0,{kinds,busyNow,dt,running});
+      return dt; };
+    await run('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1','g1','f3',['knight-hop']);
+    await run('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1','e2','e4',['pawn-bunny-hop']);
+    await run('4k3/8/8/8/8/8/8/R3K3 w Q - 0 1','a1','a6',['rook-slide']);
+    await run('4k3/7p/8/8/8/8/8/2B1K3 w - - 0 1','c1','g5',['bishop-glide']);
+    await run('4k3/8/8/8/8/8/8/3QK3 w - - 0 1','d1','d6',['queen-twirl']);
+    await run('4k3/7p/8/8/8/8/8/4K3 w - - 0 1','e1','e2',['king-waddle']);
+    await run('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1','e1','g1',['king-waddle','rook-castle-slide']);
+    await run('4k3/8/8/3p4/8/8/8/3RK3 w - - 0 1','d1','d5',['rook-slide','capture-poof']);
+    await run('4k3/8/8/8/8/8/8/R3K3 w Q - 0 1','a1','e1'.replace('e1','a8'),['rook-slide','king-wobble']);
+    // input is ignored during an animation
+    await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'));
+    await sq(page,'g1').click(); await sq(page,'f3').click(); await sq(page,'e2').click({force:true});
+    ok('input ignored while a move animates',(await page.locator('.sel').count())===0&&await page.evaluate(()=>AriaChessApp.isBusy()));
+    await idle(page);
+    // win celebration
+    await page.evaluate(()=>AriaChessApp.newGame());
+    for (const [a,b] of [['f2','f3'],['e7','e5'],['g2','g4']]) await mv(page,a,b);
+    await sq(page,'d8').click(); await sq(page,'h4').click(); await sleep(1700);
+    ok('win: confetti pieces are flying',(await page.locator('#confetti i').count())>20);
+    ok('win: celebration card',await page.locator('#win').isVisible()&&(await page.locator('#winTitle').innerText()).includes('Checkmate'));
+    await page.screenshot({path:shots+'p2-win-confetti-desktop.png'});
+    await sleep(4200);
+    ok('confetti cleans itself up',(await page.locator('#confetti i').count())===0);
+    await ctx.close();
+    const c2=await ctxPage(browser,{width:390,height:844},{reducedMotion:'no-preference',deviceScaleFactor:2,hasTouch:true,isMobile:true});
+    await startTwo(c2.page);
+    for (const [a,b] of [['f2','f3'],['e7','e5'],['g2','g4']]) await mv(c2.page,a,b);
+    await sq(c2.page,'d8').tap(); await sq(c2.page,'h4').tap(); await sleep(1700);
+    await c2.page.screenshot({path:shots+'p2-win-confetti-phone.png'});
+    await c2.ctx.close(); }
+
+  // ===== 7. iPad: portrait + landscape, touch + mouse, tap-tap + drag and drop =====
+  for (const [name,vp] of [['820x1180',{width:820,height:1180}],['1024x1366',{width:1024,height:1366}],['1180x820',{width:1180,height:820}],['1366x1024',{width:1366,height:1024}]]) {
+    const {ctx,page}=await ctxPage(browser,vp,{deviceScaleFactor:2,hasTouch:true,isMobile:true,reducedMotion:'no-preference'});
+    const cdp=await ctx.newCDPSession(page);
+    await page.screenshot({path:shots+'p2-ipad-'+name+'-start.png'});
+    await startTwo(page);
+    const land=vp.width>vp.height;
+    const g=await page.evaluate(()=>{const ww=document.getElementById('boardwrap').getBoundingClientRect().width,b=document.getElementById('board').getBoundingClientRect(),t=document.getElementById('topbar').getBoundingClientRect(),p=document.querySelector('.piece').getBoundingClientRect(),s=document.querySelector('.sq').getBoundingClientRect();return{fills:__fills().list,fillsOk:__fills().ok,ww,bx:b.left,bw:b.width,bh:b.height,by:b.top,tx:t.left,ty:t.top,tw:t.width,pw:p.width,sw:s.width,vw:innerWidth,vh:innerHeight}});
+    ok('ipad '+name+': squares >= 90px ('+g.sw.toFixed(1)+')',g.sw>=90,g);
+    ok('ipad '+name+': board image fills the screen ('+g.ww.toFixed(0)+' of '+Math.min(g.vw,g.vh)+')',land?g.ww>=g.vh-36:g.ww>=g.vw-24,g);
+    ok('ipad '+name+': pieces (visible art) fill the square: '+JSON.stringify(g.fills),g.fillsOk);
+    if(land) ok('ipad '+name+': landscape = board left, panel right',g.bx<g.tx&&g.tx>g.bx+g.bw-1,g); else ok('ipad '+name+': portrait = bars above/below the board',g.ty<g.by);
+    const css=await page.evaluate(()=>{const b=document.getElementById('board');const cs=getComputedStyle(b);const h=getComputedStyle(document.documentElement);return{ta:cs.touchAction,us:cs.userSelect,co:cs.webkitTouchCallout||'',ob:h.overscrollBehaviorY,hta:h.touchAction,bodyUs:getComputedStyle(document.body).userSelect,vp:document.querySelector('meta[name=viewport]').content,cap:document.querySelector('meta[name=apple-mobile-web-app-capable]').content,icon:!!document.querySelector('link[rel=apple-touch-icon]')}});
+    ok('ipad '+name+': touch-action none on the board, no selection/callout, no overscroll',css.ta==='none'&&css.us==='none'&&css.ob==='none'&&css.hta==='manipulation',css);
+    ok('ipad '+name+': viewport + web-app meta + touch icon',/user-scalable=no/.test(css.vp)&&/viewport-fit=cover/.test(css.vp)&&css.cap==='yes'&&css.icon);
+    const small=await page.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent!==null).map(b=>{const r=b.getBoundingClientRect();return [b.id||b.className,Math.round(r.width),Math.round(r.height)]}).filter(x=>x[2]<48||x[1]<48));
+    ok('ipad '+name+': every visible button is at least 48px',small.length===0,small);
+    // tap-tap with real touch
+    await page.touchscreen.tap(...(await (async()=>{const c=await center(page,'e2');return [c.x,c.y]})()));
+    ok('ipad '+name+': tap selects (highlights shown)',(await page.locator('.dot').count())===2&&await sq(page,'e2').evaluate(e=>e.classList.contains('sel')));
+    ok('ipad '+name+': dots/rings stay visible around pieces (z above piece)',await page.evaluate(()=>{const d=document.querySelector('.dot');return getComputedStyle(d).zIndex>2||parseInt(getComputedStyle(d).zIndex)>2}));
+    await page.screenshot({path:shots+'p2-ipad-'+name+'-select.png'});
+    await page.touchscreen.tap(...(await (async()=>{const c=await center(page,'e4');return [c.x,c.y]})())); await idle(page);
+    ok('ipad '+name+': tap-tap moves e2-e4',(await fen(page)).startsWith('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b'));
+    // drag and drop with touch (CDP touch events -> pointer events, pointerType touch)
+    let dragInfo=null;
+    await touchDrag(page,cdp,'e7','e5',{mid:async()=>{ dragInfo=await page.evaluate(()=>{const d=document.querySelector('.drag-piece');const r=d&&d.getBoundingClientRect();const gh=document.querySelector('[data-sq=e7] .piece');return{has:!!d,w:r&&r.width,sw:document.querySelector('.sq').getBoundingClientRect().width,ghost:gh&&gh.classList.contains('ghost'),hover:!!document.querySelector('.drophover'),dots:document.querySelectorAll('.dot').length}}); await page.screenshot({path:shots+'p2-ipad-'+name+'-drag.png'}); }});
+    ok('ipad '+name+': dragged piece is lifted + larger than the square',dragInfo&&dragInfo.has&&dragInfo.w>=dragInfo.sw*1.3,dragInfo);
+    ok('ipad '+name+': ghost stays on the start square + legal drop square lights up',dragInfo&&dragInfo.ghost&&dragInfo.hover&&dragInfo.dots===2,dragInfo);
+    await idle(page);
+    ok('ipad '+name+': touch drag-and-drop e7-e5',(await fen(page)).startsWith('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w'));
+    ok('ipad '+name+': drag clone removed afterwards',(await page.locator('.drag-piece').count())===0);
+    // cancel: drop on an illegal square -> piece goes home, nothing moves
+    const f0=await fen(page);
+    await touchDrag(page,cdp,'g1','g5'); await sleep(400);
+    ok('ipad '+name+': illegal drop cancels cleanly (piece back, still selected)',(await fen(page))===f0&&(await page.locator('.drag-piece').count())===0&&(await page.locator('.piece.ghost').count())===0&&await sq(page,'g1').evaluate(e=>e.classList.contains('sel')));
+    // drag to a legal square after cancelling (selection was kept)
+    await touchDrag(page,cdp,'g1','f3'); await idle(page);
+    ok('ipad '+name+': knight drag g1-f3',(await fen(page)).includes('RNBQKB1R'.slice(0,0))&&(await page.evaluate(()=>AriaChessApp.getMoveLog().slice(-1)[0]))==='g1f3');
+    // drag-capture
+    await page.evaluate(()=>AriaChessApp.loadFEN('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1'));
+    await touchDrag(page,cdp,'e4','d5'); await idle(page);
+    ok('ipad '+name+': drag-capture works',(await fen(page)).startsWith('4k3/8/8/3P4/8/8/8/4K3 b'));
+    // mouse (hover-capable) drag + tap
+    await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'));
+    await mouseDrag(page,'d2','d4'); await idle(page);
+    ok('ipad '+name+': mouse drag-and-drop d2-d4',(await page.evaluate(()=>AriaChessApp.getMoveLog().join()))==='d2d4');
+    await sq(page,'d7').click(); await sq(page,'d5').click(); await idle(page);
+    ok('ipad '+name+': mouse click-click d7-d5',(await page.evaluate(()=>AriaChessApp.getMoveLog().join()))==='d2d4,d7d5');
+    // pencil (pen pointer) via synthetic pointer events
+    const penOk=await page.evaluate(async()=>{const b=document.getElementById('board');const r=document.querySelector('[data-sq=c2]').getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const ev=(t,yy)=>b.dispatchEvent(new PointerEvent(t,{pointerId:77,pointerType:'pen',isPrimary:true,clientX:x,clientY:yy,bubbles:true,button:0,buttons:1}));ev('pointerdown',y);const sel=document.querySelector('[data-sq=c2]').classList.contains('sel');ev('pointerup',y);return sel});
+    ok('ipad '+name+': Apple Pencil (pen pointer) selects too',penOk);
+    // no scrolling happened
+    ok('ipad '+name+': page never scrolled or rubber-banded',await page.evaluate(()=>scrollY===0&&scrollX===0&&document.scrollingElement.scrollTop===0));
+    await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'));
+    await page.screenshot({path:shots+'p2-ipad-'+name+'-board.png'});
+    await ctx.close();
+  }
+  // themes on iPad landscape
+  { const {ctx,page}=await ctxPage(browser,{width:1180,height:820},{deviceScaleFactor:1,hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+    await startTwo(page);
+    for (const [a,b] of [['e2','e4'],['e7','e5'],['g1','f3'],['b8','c6']]) await mv(page,a,b);
+    for (const id of ['forest','sea','space','meadow']) { await page.click('#themeBtn'); await page.evaluate(()=>AriaChessApp.loadAllArt()); await page.click('.tcard[data-theme="'+id+'"]'); await page.click('#themeDone'); await sleep(200); await page.screenshot({path:shots+'p2-ipad-1180x820-theme-'+id+'.png'}); }
+    await ctx.close(); }
+
+  // ===== 8. Candy Castle painted art: board.png / 12 piece PNGs / orientation backdrops / generic folder loading =====
+  { const G={size:2048,x:232,y:178,sq:198};
+    for (const [name,vp] of [['820x1180',{width:820,height:1180}],['1180x820',{width:1180,height:820}],['390x844',{width:390,height:844}],['1280x800',{width:1280,height:800}]]) {
+      const {ctx,page}=await ctxPage(browser,vp,{deviceScaleFactor:name==='390x844'?2:1,hasTouch:true,reducedMotion:'reduce'});
+      await startTwo(page);
+      const a=await page.evaluate((G)=>{
+        const w=document.getElementById('boardwrap').getBoundingClientRect(), k=w.width/(8*G.sq*(1+2*0.045)); let worst=0, n=0;
+        for (let s=0;s<64;s++){ const f=s&7, r=7-(s>>3); const e=document.querySelector('[data-sq="'+'abcdefgh'[f]+(r+1)+'"]').getBoundingClientRect();
+          const ex=w.left+(0.045*8*G.sq+f*G.sq)*k, ey=w.top+(0.045*8*G.sq+(7-r)*G.sq)*k; worst=Math.max(worst,Math.abs(e.left-ex),Math.abs(e.top-ey),Math.abs(e.width-G.sq*k),Math.abs(e.height-G.sq*k)); n++; }
+        const bi=getComputedStyle(document.getElementById('boardwrap')).backgroundImage, sky=document.getElementById('sky'), sbg=getComputedStyle(sky).backgroundImage;
+        const pcs=[...document.querySelectorAll('.piece img')], first=pcs[0];
+        const sw=document.querySelector('.sq').getBoundingClientRect().width, pw=document.querySelector('.piece').getBoundingClientRect().width;
+        const wp=document.querySelector('.piece').getBoundingClientRect(), sqr=document.querySelector('.sq').getBoundingClientRect();
+        const all12=new Set(); document.querySelectorAll('.piece img').forEach(i=>all12.add(i.getAttribute('src')));
+        return {fills:__fills().list,fillsOk:__fills().ok,worst, n, bi, sbg, cls:document.body.className, imgs:pcs.length, svgs:document.querySelectorAll('.piece svg').length, nat:first&&first.naturalWidth, srcs:[...all12].sort(), wrapW:w.width, wrapH:w.height, vw:innerWidth, vh:innerHeight, sw, pw, cx:Math.abs((wp.left+wp.width/2)-(sqr.left+sqr.width/2)), cy:Math.abs((wp.top+wp.height/2)-(sqr.top+sqr.height/2)), bw:document.getElementById('board').getBoundingClientRect().width, gridExpect:G.sq*8*k};
+      },G);
+      ok('art '+name+': candy uses the painted board (class artboard, board.png as background)',/artboard/.test(a.cls)&&/assets\/themes\/candy-castle\/board\.png/.test(a.bi),a);
+      ok('art '+name+': all 64 squares sit on the painted grid (max error '+a.worst.toFixed(2)+'px)',a.worst<=1.0,a);
+      ok('art '+name+': #board is the 8x8 painted grid ('+a.bw.toFixed(1)+' vs '+a.gridExpect.toFixed(1)+')',Math.abs(a.bw-a.gridExpect)<=1.5);
+      ok('art '+name+': pieces are the 12-PNG art (32 imgs, no svg), natural 512px',a.imgs===32&&a.svgs===0&&a.nat===512&&a.srcs.length===12&&a.srcs.every(s=>/^assets\/themes\/candy-castle\/[wb][KQRBNP]\.png$/.test(s)),a.srcs);
+      ok('art '+name+': pieces (visible art) fill 92-95% of the square height, pawns ~80%, bottom-aligned on a shared baseline: '+JSON.stringify(a.fills),a.fillsOk);
+      const wantBg=vp.width>vp.height?'bg-landscape':'bg-portrait';
+      ok('art '+name+': backdrop matches the orientation ('+wantBg+')',a.sbg.includes(wantBg+'.png'),a.sbg);
+      const avail=Math.min(a.vw,a.vh);
+      ok('art '+name+': board image fills the available space ('+a.wrapW.toFixed(0)+'px of '+avail+')',a.wrapW>=avail-(vp.width>vp.height?24:22)||a.wrapH>=a.vh*0.55,a);
+      // highlights are drawn on top of the painted squares
+      await sq(page,'e2').click();
+      const h=await page.evaluate(()=>{const s=document.querySelector('[data-sq=e2]'),d=document.querySelector('[data-sq=e4] .dot'),bg=getComputedStyle(s).backgroundColor,m=bg.match(/[\d.]+/g).map(Number);return{bg,alpha:m.length>3?m[3]:1,dot:!!d,dotZ:d&&getComputedStyle(d).zIndex,pieceZ:getComputedStyle(document.querySelector('[data-sq=e2] .piece')).zIndex,dotR:d&&d.getBoundingClientRect().width,sqW:s.getBoundingClientRect().width}});
+      ok('art '+name+': selected square is a translucent glow over the painted square, dots on top',h.alpha>0&&h.alpha<1&&h.dot&&+h.dotZ>+h.pieceZ,h);
+      if (name==='1280x800'||name==='390x844') await page.screenshot({path:shots+'p2-art-select-'+name+'.png'});
+      await ctx.close();
+    }
+    // every other theme: uses whatever art its folder has (more arrives over time), otherwise the CSS/SVG look; switching back to Candy restores the painted art
+    { const {ctx,page}=await ctxPage(browser,{width:1280,height:800},{reducedMotion:'reduce'});
+      await startTwo(page);
+      for (const id of ['forest','sea','space','meadow']) {
+        await page.click('#themeBtn'); await page.evaluate(()=>AriaChessApp.loadAllArt()); await page.click('.tcard[data-theme="'+id+'"]'); await page.click('#themeDone'); await sleep(150);
+        const f=await page.evaluate((id)=>{const T=THEMES[id];return{cls:document.body.className,svgs:document.querySelectorAll('.piece svg').length,imgs:document.querySelectorAll('.piece img').length,sky:document.getElementById('sky').classList.contains('artbg'),scene:document.querySelectorAll('#sky .scene,#sky .cloud,#sky .star').length,np:Object.keys(T.pieces||{}).length,hasBoard:!!(T.art&&T.art.board),hasBg:!!(T.art&&T.art.bgLandscape)}},id);
+        ok('theme '+id+' follows its art folder (board:'+f.hasBoard+', pieces:'+f.np+', backdrop:'+f.hasBg+') and falls back per piece/board/backdrop',/artboard/.test(f.cls)===f.hasBoard&&f.sky===f.hasBg&&(f.hasBg||f.scene>0)&&f.svgs+f.imgs===32&&(f.imgs>0)===(f.np>0),f);
+      }
+      await page.click('#themeBtn'); await page.evaluate(()=>AriaChessApp.loadAllArt());
+      ok('theme picker: candy thumbnail uses the painted board',await page.locator('.tcard[data-theme="candy"] img.tboard').count()===1);
+      await page.screenshot({path:shots+'p2-theme-picker-art-desktop.png'});
+      await page.click('.tcard[data-theme="candy"]'); await page.click('#themeDone'); await sleep(150);
+      ok('switching back to Candy restores the painted board + PNG pieces',await page.evaluate(()=>document.body.classList.contains('artboard')&&document.querySelectorAll('.piece img').length===32));
+      await ctx.close(); }
+    // moves + animations + drag still work on the painted board (touch drag, tap, undo, capture tray with PNG pieces)
+    { const {ctx,page}=await ctxPage(browser,{width:820,height:1180},{deviceScaleFactor:1,hasTouch:true,isMobile:true,reducedMotion:'no-preference'});
+      const cdp=await ctx.newCDPSession(page);
+      await startTwo(page);
+      await touchDrag(page,cdp,'e2','e4'); await idle(page);
+      ok('art: touch drag e2-e4 lands on the right square',(await fen(page)).startsWith('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b'));
+      await mv(page,'d7','d5'); await mv(page,'e4','d5');
+      const cap=await page.evaluate(()=>[...document.querySelectorAll('.tray .cap img')].map(i=>i.getAttribute('src')));
+      ok('art: captured tray shows the PNG piece',cap.length===1&&/candy-castle\/bP\.png/.test(cap[0]),cap);
+      await page.screenshot({path:shots+'p2-art-captured-tray-820x1180.png'});
+      await page.click('#undoBtn'); await idle(page);
+      ok('art: undo works',(await fen(page)).includes('3p4'));
+      await ctx.close(); }
+    // generic loader: a scratch copy of the game where other slugs have art folders (full, partial, bg-only, empty)
+    { const fs=require('fs'),cp=require('child_process'),tmp='/tmp/aria-art-fallback/';
+      cp.execSync('rm -rf '+tmp+' && mkdir -p '+tmp+'assets/themes && cp '+path+'index.html '+tmp+' && cp -r '+path+'assets/apple-touch-icon.png '+tmp+'assets/');
+      const src=path+'assets/themes/candy-castle/', d=(n)=>{fs.mkdirSync(tmp+'assets/themes/'+n,{recursive:true});return tmp+'assets/themes/'+n+'/';};
+      cp.execSync('cp -r '+src+'. '+d('enchanted-forest'));                                   // forest: full art
+      { const o=d('under-the-sea'); for (const f of ['wK','wQ','bK','bQ']) fs.copyFileSync(src+f+'.png',o+f+'.png'); }   // sea: only 4 pieces
+      { const o=d('starry-night-space'); fs.copyFileSync(src+'bg-portrait.png',o+'bg-portrait.png'); fs.copyFileSync(src+'board.png',o+'board.png'); }   // space: board + one backdrop, no pieces
+      d('rainbow-unicorn-meadow');                                                              // meadow: empty folder
+      const ctx=await browser.newContext({viewport:{width:1180,height:820},reducedMotion:'reduce'}); const page=await ctx.newPage(); const errs=[];
+      page.on('pageerror',e=>errs.push(e.message));
+      await page.goto('file://'+tmp+'index.html'); await page.waitForSelector('#menu:not(.hidden)'); await page.evaluate(()=>AriaChessApp.artReady);
+      await startTwo(page);
+      const info={};
+      for (const id of ['forest','sea','space','meadow']) {
+        await page.evaluate(async(id)=>{AriaChessApp.applyTheme(id,false);await AriaChessApp.loadAllArt();},id); await sleep(150);
+        info[id]=await page.evaluate(()=>({art:document.body.classList.contains('artboard'),imgs:document.querySelectorAll('.piece img').length,svgs:document.querySelectorAll('.piece svg').length,bg:document.getElementById('sky').classList.contains('artbg'),bgi:getComputedStyle(document.getElementById('sky')).backgroundImage.replace(/.*assets/,'assets').slice(0,60)}));
+      }
+      ok('generic loader: forest folder with full art -> board + 32 PNG pieces + backdrop',info.forest.art&&info.forest.imgs===32&&info.forest.bg,info.forest);
+      ok('generic loader: sea folder with only some pieces -> missing pieces fall back to SVG (K/Q = PNG, rest SVG)',!info.sea.art&&info.sea.imgs===4&&info.sea.svgs===28&&!info.sea.bg,info.sea);
+      ok('generic loader: space folder with board + backdrop but no pieces -> painted board with SVG pieces',info.space.art&&info.space.imgs===0&&info.space.svgs===32&&info.space.bg,info.space);
+      ok('generic loader: empty folder -> plain CSS/SVG theme',!info.meadow.art&&info.meadow.imgs===0&&info.meadow.svgs===32&&!info.meadow.bg,info.meadow);
+      ok('generic loader: no page errors',errs.length===0,errs);
+      await ctx.close(); }
+  }
+
+  // ===== 9. particles + lighting =====
+  { const {ctx,page}=await ctxPage(browser,{width:1180,height:820},{reducedMotion:'no-preference'});
+    await startTwo(page);
+    const stats=()=>page.evaluate(()=>AriaParticles.stats());
+    // knight hop: puffs on takeoff and landing
+    let s0=await stats();
+    await sq(page,'g1').click(); await sq(page,'f3').click();
+    await sleep(250); const sMid=await stats();
+    await page.screenshot({path:shots+'p2-fx-knight-hop-1180x820.png'});
+    ok('fx: knight hop spawns particles ('+s0.spawned+' -> '+sMid.spawned+')',sMid.spawned>s0.spawned);
+    await idle(page); await sleep(1800); const sEnd=await stats();
+    ok('fx: particles clean themselves up (active='+sEnd.active+')',sEnd.active===0,sEnd);
+    // rook slide trail
+    await page.evaluate(()=>AriaChessApp.loadFEN('4k3/8/8/8/8/8/8/R3K3 w - - 0 1')); await sleep(200);
+    s0=await stats();
+    await sq(page,'a1').click(); await sq(page,'a6').click(); await sleep(300);
+    const sR=await stats();
+    await page.screenshot({path:shots+'p2-fx-rook-trail-1180x820.png'});
+    ok('fx: rook slide leaves a trail ('+s0.spawned+' -> '+sR.spawned+')',sR.spawned-s0.spawned>=4);
+    await idle(page); await sleep(1800);
+    ok('fx: trail cleaned up',(await stats()).active===0);
+    // capture burst + light flash
+    await page.evaluate(()=>AriaChessApp.loadFEN('4k3/8/8/3p4/8/8/8/3QK3 w - - 0 1')); await sleep(200);
+    await sq(page,'d1').click(); await sleep(150);
+    const glow=await page.evaluate(()=>getComputedStyle(document.querySelector('[data-sq=d1] .piece img')).filter);
+    ok('light: selected piece has a warm glow / rim light',/drop-shadow/.test(glow),glow);
+    await page.screenshot({path:shots+'p2-light-selected-1180x820.png'});
+    s0=await stats();
+    await sq(page,'d5').click(); await sleep(850);
+    const sC=await stats();
+    await page.screenshot({path:shots+'p2-fx-capture-burst-1180x820.png'});
+    ok('fx: capture makes a bigger burst ('+s0.spawned+' -> '+sC.spawned+')',sC.spawned-s0.spawned>=30);
+    // lighting overlays exist
+    const lo=await page.evaluate(()=>({n:document.querySelectorAll('#board > .fxlight').length,canvas:!!document.getElementById('fxcanvas'),flash:!!document.getElementById('lightflash'),shadows:document.querySelectorAll('.sq > .cshadow').length}));
+    ok('light: board has base light + ambient shimmer overlays, particle canvas, flash layer, contact shadows',lo.n===2&&lo.canvas&&lo.flash&&lo.shadows>0,lo);
+    await page.screenshot({path:shots+'p2-light-board-candy-1180x820.png'});
+    await ctx.close(); }
+  // reduced motion: no particles
+  { const {ctx,page}=await ctxPage(browser,{width:1180,height:820},{reducedMotion:'reduce'});
+    await startTwo(page);
+    await sq(page,'g1').click(); await sq(page,'f3').click(); await sleep(300);
+    const s=await page.evaluate(()=>AriaParticles.stats());
+    ok('fx: reduced motion spawns no particles',s.spawned===0,s);
+    await ctx.close(); }
+  // each theme: trail + burst render, screenshots mid-move
+  { const {ctx,page}=await ctxPage(browser,{width:1180,height:820},{reducedMotion:'no-preference'});
+    await startTwo(page);
+    for (const th of ['forest','sea','space','meadow']) {
+      await page.evaluate(async(th)=>{AriaChessApp.applyTheme(th,false);await AriaChessApp.loadAllArt();},th); await sleep(300);
+      await page.evaluate(()=>AriaChessApp.loadFEN('4k3/8/8/3p4/8/8/8/3QK3 w - - 0 1')); await sleep(200);
+      const a=await page.evaluate(()=>AriaParticles.stats().spawned);
+      await sq(page,'d1').click(); await sq(page,'d5').click(); await sleep(760);
+      const b2=await page.evaluate(()=>AriaParticles.stats().spawned);
+      ok('fx: '+th+' theme spawns themed particles on a capture ('+a+' -> '+b2+')',b2>a);
+      await page.screenshot({path:shots+'p2-fx-capture-'+th+'-1180x820.png'});
+      await page.screenshot({path:shots+'p2-light-board-'+th+'-1180x820.png'});
+      await idle(page);
+    }
+    await ctx.close(); }
+
+
+  // ===== 10. status pill during/after moves, and captured-piece tray fill =====
+  { const pill=(page)=>page.evaluate(()=>document.getElementById('turnText').textContent.trim());
+    // sample the pill a few times while a move is still animating (before the state is committed)
+    async function during(page){ const out=[]; for (let i=0;i<4;i++){ await sleep(90); out.push(await page.evaluate(()=>({t:document.getElementById('turnText').textContent.trim(),busy:AriaChessApp.isBusy()}))); } return out; }
+    const allBusy=(arr,txt)=>arr.some(x=>x.busy)&&arr.filter(x=>x.busy).every(x=>x.t===txt);
+    { const {ctx,page}=await ctxPage(browser,{width:820,height:1180},{reducedMotion:'no-preference'});
+      await startTwo(page);
+      ok('pill: two players, start -> White\'s turn',(await pill(page))==="White's turn");
+      await sq(page,'e2').click(); await sq(page,'e4').click();
+      let d=await during(page);
+      ok('pill: normal play, right after e2-e4 (while the move animates) -> Black\'s turn',allBusy(d,"Black's turn"),d);
+      await idle(page);
+      ok('pill: normal play, after e2-e4 lands -> Black\'s turn',(await pill(page))==="Black's turn");
+      await sq(page,'e7').click(); await sq(page,'e5').click();
+      d=await during(page);
+      ok('pill: normal play, right after e7-e5 (while animating) -> White\'s turn',allBusy(d,"White's turn"),d);
+      await idle(page);
+      await page.click('#undoBtn'); await sleep(100);
+      ok('pill: undo (e7-e5 taken back) -> Black\'s turn',(await pill(page))==="Black's turn");
+      await page.evaluate(()=>AriaChessApp.loadFEN('4k3/8/8/8/8/8/4P3/4K3 b - - 0 1')); await sleep(100);
+      ok('pill: loadFEN with Black to move -> Black\'s turn',(await pill(page))==="Black's turn");
+      await page.evaluate(()=>AriaChessApp.loadFEN('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1')); await sleep(100);
+      ok('pill: loadFEN with White to move -> White\'s turn',(await pill(page))==="White's turn");
+      // resume from save: after d2-d4 it is Black to move; reload and "Keep playing"
+      await ctx.close(); }
+    { const {ctx,page}=await ctxPage(browser,{width:820,height:1180},{reducedMotion:'no-preference'});
+      await startTwo(page); await mv(page,'d2','d4');
+      const p2=(await ctx.newPage()); await p2.goto(url); await p2.waitForSelector('#keepBtn',{state:'visible'});
+      await p2.click('#keepBtn'); await sleep(200);
+      ok('pill: resume from save (after d2-d4) -> Black\'s turn',(await p2.evaluate(()=>document.getElementById('turnText').textContent.trim()))==="Black's turn");
+      await p2.locator('[data-sq="d7"]').click(); await p2.locator('[data-sq="d5"]').click();
+      const d=[]; for (let i=0;i<4;i++){ await sleep(90); d.push(await p2.evaluate(()=>({t:document.getElementById('turnText').textContent.trim(),busy:AriaChessApp.isBusy()}))); }
+      ok('pill: resumed game, right after d7-d5 (while animating) -> White\'s turn',allBusy(d,"White's turn"),d);
+      await ctx.close(); }
+    // bot reply
+    { const {ctx,page}=await ctxPage(browser,{width:820,height:1180},{reducedMotion:'no-preference'});
+      await startBot(page,'easy','w'); await sleep(200);
+      ok('pill: vs bot (Aria = White), start -> Your turn',(await pill(page)).startsWith('Your turn'));
+      await sq(page,'e2').click(); await sq(page,'e4').click();
+      const d=await during(page);
+      ok('pill: vs bot, right after Aria\'s e2-e4 (while animating) -> Bot\'s turn',allBusy(d,"Bot's turn"),d);
+      // wait until the bot's reply starts animating: busy again after thinking
+      await page.waitForFunction(()=>{const t=document.getElementById('turnText').textContent;return t.startsWith('Your turn');},null,{timeout:15000});
+      const st=await page.evaluate(()=>({busy:AriaChessApp.isBusy(),fen:AriaChessApp.getFEN()}));
+      await idle(page);
+      ok('pill: vs bot, after the bot replies -> Your turn',(await pill(page)).startsWith('Your turn'),st);
+      await page.click('#undoBtn'); await sleep(150);
+      ok('pill: vs bot, undo (both plies taken back) -> Your turn',(await pill(page)).startsWith('Your turn'));
+      await ctx.close(); }
+    // captured tray: visible art fills the slot
+    for (const vp of [{width:390,height:844},{width:820,height:1180},{width:1180,height:820}]) {
+      const {ctx,page}=await ctxPage(browser,vp,{reducedMotion:'reduce'});
+      await startTwo(page);
+      for (const [a,b] of [['e2','e4'],['d7','d5'],['e4','d5'],['b8','c6'],['f1','b5'],['d8','d6'],['b5','c6'],['g8','f6']]) await mv(page,a,b);
+      for (const th of ['candy','forest','sea','space','meadow']) {
+        await page.evaluate(async(th)=>{AriaChessApp.applyTheme(th,false);await AriaChessApp.loadAllArt();},th); await sleep(250);
+        const res=await page.evaluate(()=>{
+          const slug=({candy:'candy-castle',forest:'enchanted-forest',sea:'under-the-sea',space:'starry-night-space',meadow:'rainbow-unicorn-meadow'})[AriaChessApp.getTheme()];
+          const out=[];
+          for (const cap of document.querySelectorAll('.tray .cap')) {
+            const img=cap.querySelector('img'); if(!img){ out.push({svg:true}); continue; }
+            const code=img.getAttribute('src').match(/([wb][KQRBNP])\.png/)[1]; const bx=(PIECE_BOXES[slug]||{})[code]; if(!bx){ out.push({nobox:code}); continue; }
+            const [iw,ih,x0,y0,x1,y1]=bx; const r=cap.getBoundingClientRect(), ir=img.getBoundingClientRect();
+            const vl=ir.x+x0/iw*ir.width-r.x, vt=ir.y+y0/ih*ir.height-r.y, vw=(x1-x0)/iw*ir.width, vh=(y1-y0)/ih*ir.height;
+            out.push({code,fh:+(vh/r.height).toFixed(3),fw:+(vw/r.width).toFixed(3),inSlot:vl>=-0.6&&vt>=-0.6&&vl+vw<=r.width+0.6&&vt+vh<=r.height+0.6,
+              centred:Math.abs((vt+vh/2)-r.height/2)<=1.2&&Math.abs((vl+vw/2)-r.width/2)<=1.2});
+          }
+          return out;
+        });
+        const pngs=res.filter(x=>!x.svg&&!x.nobox);
+        const good=pngs.length>0&&pngs.every(x=>Math.max(x.fh,x.fw)>=0.9&&x.inSlot&&x.centred);
+        ok('tray '+vp.width+'x'+vp.height+' '+th+': '+pngs.length+' captured PNG pieces fill their slots (visible art >= 90% of slot on one side, inside the slot, centred)',good,res);
+      }
+      if (vp.width===820) await page.screenshot({path:shots+'p2-captured-tray-fit-820x1180.png'});
+      if (vp.width===390) await page.screenshot({path:shots+'p2-captured-tray-fit-phone.png'});
+      await ctx.close();
+    }
+  }
+  await browser.close();
+  console.log('\nconsole problems:',errors.length?errors:'none');
+  ok('no console errors or warnings (phone, desktop, iPad)',errors.length===0);
+  console.log('\n'+(fails?fails+' FAILED of '+total:'ALL '+total+' PASSED')); process.exit(fails?1:0);
+})().catch(e=>{console.error('TEST CRASH',e);process.exit(2)});

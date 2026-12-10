@@ -1,0 +1,27 @@
+# Aria Chess - Starry Night Space theme
+
+## board.png (2048x2048, RGBA; transparent only outside the rounded frame corners, ~4.9% of pixels)
+- Same grid geometry as Candy Castle (unchanged).
+- Playing grid origin (top-left of a8): x=232, y=178
+- Square size: 198 px (exact integer); grid = 1584x1584 (x 232-1815, y 178-1761)
+- Square (file f, rank r) top-left = (232 + f*198, 178 + (8-r)*198), f = 0..7 for a..h, r = 1..8, White at the bottom
+- a8 light (lavender), a1 dark (indigo), h1 light
+- Grid is not vertically centred (centre y=970 vs image centre 1024): the bottom frame band is thicker and holds a gold crescent moon and stars. Horizontal centre = 1024.
+- Fractions of image: origin 0.11328, 0.08691; square 0.096680
+- Draw each 512 piece image at 95% of the square (188 px), centred in the square.
+- Frame (navy galaxy enamel, gold rims, gold stars) and the grid are drawn in code (board2.py) so the grid is pixel exact. Light squares ~ rgb(204,192,244), dark squares ~ rgb(70,54,148), with a faint sheen/sparkle. A thin gold hairline surrounds the grid.
+
+## Pieces (12 x 512x512 RGBA, chubby kawaii proportions)
+- Margin 12 px. Baseline: base bottom at y=500 (last opaque row 499) in all 12. Centred horizontally (centre x = 256).
+- White: ivory pearl with GOLD trim and star motifs, unicorn knight (gold horn, pastel mane). Black: midnight navy with galaxy speckle, SILVER trim, unicorn knight (silver horn, indigo mane).
+- Black pieces have a subtle pale-lavender rim light just inside the silhouette (alpha untouched) so they stand out on the indigo squares.
+- Heights: K 488 (top y=12), Q 468, B 440, N 430, R 380, P 340 (same for both colours)
+- Widths (w/b): K 385/385, Q 385/365, R 322/304, B 320/320, N 306/312, P 375/375
+- Pawns are fuller than Candy Castle: 375 px wide in the 512 canvas = 137.7 px at 188 px = 69.5% of a 198 px square.
+- Sprites were widened horizontally by up to 1.3x (K 1.21/1.29, Q 1.00/1.04, R 1.30/1.30, B 1.08/1.25, N 1.30/1.29, P 1.28/1.29).
+- Fully transparent pixels are RGBA(0,0,0,0). No shadow, no painted checkerboard.
+
+## Backdrops
+- bg-landscape.png 2732x2048, bg-portrait.png 2048x2732 (RGB), upscaled from 1152x864 / 864x1152, centre softened and darkened to calm indigo. No board.
+
+Sources and scripts: /workspace/aria-starry-night-space-work/ (pieces5.py + rim.py, board2.py, final3.py, i_/j3_/j4_/k*/q* raw piece images)
