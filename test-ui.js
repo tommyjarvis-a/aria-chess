@@ -1205,6 +1205,113 @@ async function mouseDrag(page,from,to,mid){
       await ctx.close(); if(name!=='chromium') await br.close(); }
     await new Promise(r=>srv.close(r));
   }
+  // ===== En passant + illegal diagonal drags (iPad touch), resume, undo; DOM, state and tray must agree =====
+  { const EP_FEN = 'rnbqkbnr/pppppppp/8/1P6/8/8/P1PPPPPP/RNBQKBNR b KQkq - 0 1';          // White pawn b5; Black to play c7-c5 (the Black pawn on c5 is then en-passant-able)
+    const NOEP_FEN = 'rnbqkbnr/pp1ppppp/2p5/1P6/8/8/P1PPPPPP/RNBQKBNR b KQkq - 0 1';         // Black pawn on c6 steps c6-c5 (single step): b5-c6 must NOT be possible
+    const sqIdx = (n) => 'abcdefgh'.indexOf(n[0]) + (8 - Number(n[1])) * 8;
+    // every square: the DOM piece (if any) is exactly the state's piece; nothing half-faded, ghosted, hidden or dragged is left over
+    const domVsState = (page) => page.evaluate(() => {
+      const s = AriaChessApp.getState(), bad = [];
+      document.querySelectorAll('[data-sq]').forEach((e) => {
+        const n = e.dataset.sq, i = 'abcdefgh'.indexOf(n[0]) + (8 - Number(n[1])) * 8, p = s.board[i], pe = e.querySelector(':scope > .piece');
+        const want = p === 0 ? '' : (p === p.toUpperCase() ? 'w' : 'b') + p.toUpperCase(), got = pe ? pe.dataset.code : '';
+        if (want !== got) bad.push(n + ': state=' + (want || '-') + ' dom=' + (got || '-'));
+        if (pe && (pe.classList.contains('ghost') || pe.style.visibility === 'hidden' || Number(getComputedStyle(pe).opacity) < 1)) bad.push(n + ': piece half-hidden');
+      });
+      if (document.querySelector('.drag-piece')) bad.push('drag clone left behind');
+      return bad;
+    });
+    const trayCount = (page, side, type) => page.evaluate(([side, type]) => {      // pieces of that type the given colour has captured, as shown in its tray (xN badges summed)
+      const botSide = AriaChessApp.getOrient() === 'w' ? 'w' : 'b', el = document.getElementById(side === botSide ? 'trayBottom' : 'trayTop');
+      return [...el.querySelectorAll('.cap')].filter((c) => c.dataset.type === type).reduce((a, c) => a + Number(c.dataset.n), 0);
+    }, [side, type]);
+    const newTouch = async (vp, flip, fenStr) => {
+      const {ctx,page} = await ctxPage(browser, vp, { hasTouch: true, isMobile: true, reducedMotion: 'no-preference' });
+      await startTwo(page, flip); const cdp = await ctx.newCDPSession(page);
+      await page.evaluate((f) => AriaChessApp.loadFEN(f), fenStr); await idle(page);
+      return { ctx, page, cdp };
+    };
+    const drag = async (page, cdp, a, b) => { await idle(page); await touchDrag(page, cdp, a, b); await idle(page); await sleep(150); };
+    const log = (page) => page.evaluate(() => AriaChessApp.getMoveLog().join());
+    for (const [vpName, vp, flip] of [['iPad landscape 1180x820', { width: 1180, height: 820 }, false], ['iPad portrait 820x1180', { width: 820, height: 1180 }, true]]) {
+      const T = 'ep ' + vpName + (flip ? ' (board flips)' : '') + ': ';
+      // --- 1. a normal en passant by touch drag-and-drop right after c7-c5
+      { const {ctx,page,cdp} = await newTouch(vp, flip, EP_FEN);
+        await drag(page, cdp, 'c7', 'c5');
+        ok(T + 'Black double-steps c7-c5 (touch drag)', (await log(page)) === 'c7c5' && (await page.evaluate(() => AriaChessApp.getFEN())).includes(' w KQkq c6 '));
+        await idle(page); await sq(page, 'b5').click(); await sleep(100);
+        ok(T + 'b5 pawn shows a capture ring on the empty c6 square (en passant offered)', (await sq(page, 'c6').locator('.ring').count()) === 1 && (await sq(page, 'c6').locator('.piece').count()) === 0);
+        await sq(page, 'b5').click(); await sleep(100);
+        await drag(page, cdp, 'b5', 'c6');
+        const st = await page.evaluate(() => { const b = AriaChessApp.getState().board; return { c6: b[16 + 2], c5: b[24 + 2], b5: b[24 + 1], fen: AriaChessApp.getFEN() }; });
+        ok(T + 'touch drag b5-c6 plays en passant: pawn on c6, c5 AND b5 empty in the state', st.c6 === 'P' && st.c5 === 0 && st.b5 === 0 && (await log(page)) === 'c7c5,b5c6', st);
+        ok(T + 'the captured pawn is gone from the DOM too (no piece element on c5; board DOM == state on all 64 squares)', (await sq(page, 'c5').locator('.piece').count()) === 0 && (await domVsState(page)).length === 0, await domVsState(page));
+        ok(T + 'tray shows exactly 1 captured pawn for White, none for Black', (await trayCount(page, 'w', 'p')) === 1 && (await trayCount(page, 'b', 'p')) === 0);
+        await sleep(900);
+        ok(T + 'still consistent after every animation has finished', (await domVsState(page)).length === 0 && (await sq(page, 'c5').locator('.piece').count()) === 0, await domVsState(page));
+        // undo brings the captured pawn back everywhere, and the same en passant works again
+        await page.click('#undoBtn'); await sleep(200);
+        ok(T + 'undo: pawn is back on c5 in state and DOM, tray is empty again, en passant is offered again', (await domVsState(page)).length === 0 && (await sq(page, 'c5').locator('.piece').count()) === 1 && (await trayCount(page, 'w', 'p')) === 0 && (await page.evaluate(() => AriaChessApp.getFEN())).includes(' w KQkq c6 '), await page.evaluate(() => AriaChessApp.getFEN()));
+        await drag(page, cdp, 'b5', 'c6');
+        ok(T + 'undo, then en passant by touch drag again: captured pawn is removed (DOM, state, tray)', (await log(page)) === 'c7c5,b5c6' && (await sq(page, 'c5').locator('.piece').count()) === 0 && (await domVsState(page)).length === 0 && (await trayCount(page, 'w', 'p')) === 1);
+        await ctx.close(); }
+      // --- 2. an illegal diagonal to an empty square is rejected (touch drag and tap-tap)
+      { const {ctx,page,cdp} = await newTouch(vp, flip, NOEP_FEN);
+        await drag(page, cdp, 'c6', 'c5');                                                    // single step: no en passant for White
+        const f0 = await page.evaluate(() => AriaChessApp.getFEN());
+        await sq(page, 'b5').click(); await sleep(100);
+        ok(T + 'after a SINGLE step c6-c5, b5 offers no capture on the empty c6 (no ring, no dot)', (await sq(page, 'c6').locator('.ring,.dot').count()) === 0);
+        await touchDrag(page, cdp, 'b5', 'c6'); await sleep(450);
+        ok(T + 'touch drag b5 to the empty c6 is rejected: nothing moved, pawn on c5 still there, no ghost or drag clone', (await page.evaluate(() => AriaChessApp.getFEN())) === f0 && (await log(page)) === 'c6c5' && (await domVsState(page)).length === 0, await domVsState(page));
+        await sq(page, 'b5').click(); await sq(page, 'c6').click(); await sleep(200);
+        ok(T + 'tap b5 then tap the empty c6 is rejected too', (await page.evaluate(() => AriaChessApp.getFEN())) === f0 && (await domVsState(page)).length === 0);
+        for (const [a, b] of [['b5', 'a6'], ['b5', 'd7'], ['b5', 'c4']]) { await touchDrag(page, cdp, a, b); await sleep(350); }
+        ok(T + 'other illegal drops (a6 empty diagonal, d7, backwards c4) leave the position unchanged', (await page.evaluate(() => AriaChessApp.getFEN())) === f0 && (await domVsState(page)).length === 0);
+        await ctx.close(); }
+      // --- 3. en passant only on the very next move: after any other move it is gone
+      { const {ctx,page,cdp} = await newTouch(vp, flip, EP_FEN);
+        await drag(page, cdp, 'c7', 'c5'); await drag(page, cdp, 'a2', 'a3'); await drag(page, cdp, 'a7', 'a6');
+        const f0 = await page.evaluate(() => AriaChessApp.getFEN());
+        ok(T + 'ep square is cleared two plies after the double step', f0.split(' ')[3] === '-', f0);
+        await touchDrag(page, cdp, 'b5', 'c6'); await sleep(450);
+        ok(T + 'a late b5-c6 "en passant" is rejected (c5 pawn stays)', (await page.evaluate(() => AriaChessApp.getFEN())) === f0 && (await sq(page, 'c5').locator('.piece').count()) === 1 && (await domVsState(page)).length === 0);
+        await ctx.close(); }
+      // --- 4. Keep Playing (resume from the save) then en passant
+      { const {ctx,page,cdp} = await newTouch(vp, flip, EP_FEN);
+        await drag(page, cdp, 'c7', 'c5');
+        const save = await page.evaluate(() => JSON.parse(localStorage.getItem('ariaChess.save.v1')));
+        ok(T + 'the save keeps the start position + move list (replayed on resume)', save && save.startFEN === 'rnbqkbnr/pppppppp/8/1P6/8/8/P1PPPPPP/RNBQKBNR b KQkq - 0 1' && save.moves.join() === 'c7c5' && / w KQkq c6 /.test(save.fen), save);
+        const p2 = await ctx.newPage(); await p2.goto(url); await p2.waitForSelector('#tKeep', { state: 'visible' }); await p2.click('#tKeep'); await idle(p2); await sleep(200);
+        const cdp2 = await ctx.newCDPSession(p2);
+        ok(T + 'resume: same position, en passant square restored, DOM matches', (await p2.evaluate(() => AriaChessApp.getFEN())).includes(' w KQkq c6 ') && (await domVsState(p2)).length === 0);
+        await drag(p2, cdp2, 'b5', 'c6');
+        const st = await p2.evaluate(() => { const b = AriaChessApp.getState().board; return { c6: b[18], c5: b[26] }; });
+        ok(T + 'resume, then touch drag b5-c6: en passant works and the captured pawn is gone from state, DOM and tray', st.c6 === 'P' && st.c5 === 0 && (await sq(p2, 'c5').locator('.piece').count()) === 0 && (await domVsState(p2)).length === 0 && (await trayCount(p2, 'w', 'p')) === 1, st);
+        // resume again AFTER the capture: the replayed save must contain the capture
+        const p3 = await ctx.newPage(); await p3.goto(url); await p3.waitForSelector('#tKeep', { state: 'visible' }); await p3.click('#tKeep'); await idle(p3); await sleep(200);
+        ok(T + 'resume after the capture: pawn still gone (state, DOM, tray)', (await sq(p3, 'c5').locator('.piece').count()) === 0 && (await domVsState(p3)).length === 0 && (await trayCount(p3, 'w', 'p')) === 1 && (await log(p3)) === 'c7c5,b5c6');
+        await ctx.close(); }
+      // --- 5. resume when the ep chance has already passed: still rejected
+      { const {ctx,page,cdp} = await newTouch(vp, flip, EP_FEN);
+        await drag(page, cdp, 'c7', 'c5'); await drag(page, cdp, 'a2', 'a3'); await drag(page, cdp, 'a7', 'a6');
+        const p2 = await ctx.newPage(); await p2.goto(url); await p2.waitForSelector('#tKeep', { state: 'visible' }); await p2.click('#tKeep'); await idle(p2); await sleep(200);
+        const cdp2 = await ctx.newCDPSession(p2), f0 = await p2.evaluate(() => AriaChessApp.getFEN());
+        await touchDrag(p2, cdp2, 'b5', 'c6'); await sleep(450);
+        ok(T + 'resume after the ep chance passed: b5-c6 is still rejected', (await p2.evaluate(() => AriaChessApp.getFEN())) === f0 && (await sq(p2, 'c5').locator('.piece').count()) === 1 && (await domVsState(p2)).length === 0);
+        await ctx.close(); }
+    }
+    // --- 6. Black captures en passant (board turned to Black's side in flip mode): works with the lifted-piece drop offset
+    for (const flip of [false, true]) {
+      const {ctx,page,cdp} = await newTouch({ width: 1180, height: 820 }, flip, 'rnbqkbnr/ppp1pppp/8/8/3p4/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+      await drag(page, cdp, 'e2', 'e4');
+      const o = await page.evaluate(() => AriaChessApp.getOrient());
+      await drag(page, cdp, 'd4', 'e3');
+      const b = await page.evaluate(() => AriaChessApp.getState().board);
+      ok('ep Black captures en passant d4xe3 by touch drag' + (flip ? ' (board turned, orientation ' + o + ')' : '') + ': white e4 pawn gone from state, DOM and tray', b[sqIdx('e3')] === 'p' && b[sqIdx('e4')] === 0 && (await sq(page, 'e4').locator('.piece').count()) === 0 && (await domVsState(page)).length === 0 && (await trayCount(page, 'b', 'p')) === 1, { fen: await page.evaluate(() => AriaChessApp.getFEN()) });
+      await ctx.close();
+    }
+  }
+
   await browser.close();
   console.log('\nconsole problems:',errors.length?errors:'none');
   ok('no console errors or warnings (phone, desktop, iPad)',errors.length===0);
