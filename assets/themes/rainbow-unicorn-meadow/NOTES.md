@@ -7,14 +7,14 @@
 - a8 light (cream, ~#F8E2B8), a1 dark (lavender, ~#C4AEE8), h1 light. Grid is drawn in code (exact); the generated frame is scaled so its opening sits 14 px outside the grid on every side.
 - Frame: puffy pastel rainbow cushion on a lavender quilted base with gold stars (thicker quilted edge at the bottom). Frame occupies x 81-1964, y 19-1977; 12.4% of the image is transparent (outside the frame only).
 - Fractions of image: origin 0.11328, 0.08691; square 0.096680
-- Draw each 512 piece image at 95% of the square (188 px), centred in the square.
+- Pieces are drawn by PIECE_FIT in src/themes.js (king visible height = 1.2 of a square, same scale for every piece, width <= 0.95, base 3% above the bottom edge); they may rise above the top of their square.
 
 ## Pieces (12 x 512x512 RGBA, chubby kawaii proportions)
 - Margin 12 px. Baseline: base bottom at y=500 (last opaque row 499) in all 12. Centred horizontally (centre x = 256).
 - Heights (same for both colours): K 488 (top y=12), Q 468, B 440, N 430, R 380, P 310
-- Widths (w/b): K 400/400, Q 377/376, R 314/319, B 338/337, N 306/301, P 375/374
-- Pawns are the fuller version: 375 px wide = 69.5% of the 198 px square when drawn at 95% (137.7 px).
-- Generated on flat #00FF00, chroma-keyed with edge despill; sprites were widened horizontally by up to 1.3x (all the tall pieces are at the 1.3x limit), pawns 1.29-1.3x.
+- Widths (w/b): K 312/311, Q 290/288, R 242/245, B 260/259, N 235/232, P 297/288 (true proportions, see below)
+- TRUE PROPORTIONS (piece-aspect rebuild): the sprites are the generated art scaled uniformly (same factor in x and y, no horizontal stretch), re-keyed from the original raw generations with the same chroma key + despill. Earlier versions widened the sprites horizontally by 1.0-1.45x to reach target widths; that distortion is gone. Pipeline: tools/rebuild-pieces.py (mode "true").
+- Heights set the rank: K 488 > Q 468 > B 440 > N 430 > R 380 > P 310 px of the 512 canvas (this theme); the game scales every piece by the same factor, so the king shows at 1.2 of a square and the pawn at about 0.76; tall pieces rise above the top of their square and the piece nearer the viewer draws over the one behind it (see PIECE_FIT in src/themes.js).
 - Fully transparent pixels are RGBA(0,0,0,0). No shadow, no painted checkerboard.
 - White: cream with gold; black: dark charcoal-purple with silver. Knights are winged unicorns (horn + wing + mane), queen's crown is a ring of pastel flowers, king has a crown with a cross, bishop is a tall pointed mitre with slit and finial ball, rook is a battlement tower, pawn is a wide squat dome.
 

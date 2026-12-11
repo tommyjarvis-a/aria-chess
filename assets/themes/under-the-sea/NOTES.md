@@ -7,16 +7,16 @@
 - a8 light (cream), a1 dark (aqua blue), h1 light. Grid drawn in code (exact), with a thin gold/cream piping line around it.
 - Grid is not vertically centred (centre y=970 vs image centre 1024) because the bottom frame edge with the big scallop shell is thicker. Horizontal centre = 1024.
 - Fractions of image: origin 0.11328, 0.08691; square 0.096680
-- Draw each 512 piece image at 95% of the square (188 px), centred in the square.
+- Pieces are drawn by PIECE_FIT in src/themes.js (king visible height = 1.2 of a square, same scale for every piece, width <= 0.95, base 3% above the bottom edge); they may rise above the top of their square.
 - Frame: cream/gold scallop shells, pearls in gold settings, coral beads. The AI-generated frame was stretched ~1.09x taller than wide to make its opening fit the fixed grid; the grid layer is drawn over the frame's inner lip.
 - Frame outer extent: x 96-1957, y 22-2036; everything outside is RGBA (0,0,0,0).
 
 ## Pieces (12 x 512x512 RGBA, chubby kawaii proportions)
 - Margin 12 px. Baseline: base bottom at y=500 (last opaque row 499) in all 12. Centred horizontally (centre x = 256, +-0.5 for odd widths).
 - Heights (same both colours): K 488 (top y=12), Q 468, B 440, N 430, R 380, P 312
-- Widths (w/b): K 385/344, Q 347/370, R 348/326, B 345/308, N 320/318, P 375/375
-- Pawns are fuller: 375 px wide of 512 = 73% of the 512 canvas; at 95% of a square this is ~70% of the square width (139 px of 198).
-- Generated as chubby toys on flat #00FF00, chroma-keyed with edge despill; sprites were widened horizontally by 1.23-1.30x (max 1.3).
+- Widths (w/b): K 301/265, Q 267/301, R 268/251, B 279/237, N 246/245, P 295/293 (true proportions, see below)
+- TRUE PROPORTIONS (piece-aspect rebuild): the sprites are the generated art scaled uniformly (same factor in x and y, no horizontal stretch), re-keyed from the original raw generations with the same chroma key + despill. Earlier versions widened the sprites horizontally by 1.0-1.45x to reach target widths; that distortion is gone. Pipeline: tools/rebuild-pieces.py (mode "true").
+- Heights set the rank: K 488 > Q 468 > B 440 > N 430 > R 380 > P 312 px of the 512 canvas (this theme); the game scales every piece by the same factor, so the king shows at 1.2 of a square and the pawn at about 0.77; tall pieces rise above the top of their square and the piece nearer the viewer draws over the one behind it (see PIECE_FIT in src/themes.js).
 - Fully transparent pixels are RGBA(0,0,0,0). No shadow, no painted checkerboard.
 - White: pearly cream with gold; Black: navy blue with silver and pearls; knights are seahorses; queen crown has a scallop shell on top, king crown has a cross; bishop has a mitre notch; rook is a sandcastle-style tower; pawn is a round dome.
 

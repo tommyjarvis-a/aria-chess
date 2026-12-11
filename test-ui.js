@@ -283,7 +283,7 @@ async function mouseDrag(page,from,to,mid){
     const g=await page.evaluate(()=>{const ww=document.getElementById('boardwrap').getBoundingClientRect().width,b=document.getElementById('board').getBoundingClientRect(),t=document.getElementById('topbar').getBoundingClientRect(),p=document.querySelector('.piece').getBoundingClientRect(),s=document.querySelector('.sq').getBoundingClientRect();return{fills:__fills().list,fillsOk:__fills().ok,ww,bx:b.left,bw:b.width,bh:b.height,by:b.top,tx:t.left,ty:t.top,tw:t.width,pw:p.width,sw:s.width,vw:innerWidth,vh:innerHeight}});
     ok('ipad '+name+': squares >= 90px ('+g.sw.toFixed(1)+')',g.sw>=90,g);
     ok('ipad '+name+': board image fills the screen ('+g.ww.toFixed(0)+' of '+Math.min(g.vw,g.vh)+')',land?g.ww>=g.vh-36:g.ww>=g.vw-24,g);
-    ok('ipad '+name+': pieces (visible art) fill the square: '+JSON.stringify(g.fills),g.fillsOk);
+    ok('ipad '+name+': pieces (true proportions): king ~1.2 of the square and tallest, pawns ~0.8 and smallest, width <= 0.95, shared baseline: '+JSON.stringify(g.fills),g.fillsOk);
     if(land) ok('ipad '+name+': landscape = board left, panel right',g.bx<g.tx&&g.tx>g.bx+g.bw-1,g); else ok('ipad '+name+': portrait = bars above/below the board',g.ty<g.by);
     const css=await page.evaluate(()=>{const b=document.getElementById('board');const cs=getComputedStyle(b);const h=getComputedStyle(document.documentElement);return{ta:cs.touchAction,us:cs.userSelect,co:cs.webkitTouchCallout||'',ob:h.overscrollBehaviorY,hta:h.touchAction,bodyUs:getComputedStyle(document.body).userSelect,vp:document.querySelector('meta[name=viewport]').content,cap:document.querySelector('meta[name=apple-mobile-web-app-capable]').content,icon:!!document.querySelector('link[rel=apple-touch-icon]')}});
     ok('ipad '+name+': touch-action none on the board, no selection/callout, no overscroll',css.ta==='none'&&css.us==='none'&&css.ob==='none'&&css.hta==='manipulation',css);
@@ -358,7 +358,7 @@ async function mouseDrag(page,from,to,mid){
       ok('art '+name+': all 64 squares sit on the painted grid (max error '+a.worst.toFixed(2)+'px)',a.worst<=1.0,a);
       ok('art '+name+': #board is the 8x8 painted grid ('+a.bw.toFixed(1)+' vs '+a.gridExpect.toFixed(1)+')',Math.abs(a.bw-a.gridExpect)<=1.5);
       ok('art '+name+': pieces are the 12-WebP art (32 imgs, no svg), natural 512px',a.imgs===32&&a.svgs===0&&a.nat===512&&a.srcs.length===12&&a.srcs.every(s=>/^assets\/themes\/candy-castle\/[wb][KQRBNP]\.webp$/.test(s)),a.srcs);
-      ok('art '+name+': pieces (visible art) fill 92-95% of the square height, pawns ~80%, bottom-aligned on a shared baseline: '+JSON.stringify(a.fills),a.fillsOk);
+      ok('art '+name+': pieces (true proportions): visible king 1.15-1.25 of the square height and tallest, others by rank, pawns 0.70-0.85 and smallest, width <= 0.95, bottom-aligned on a shared baseline: '+JSON.stringify(a.fills),a.fillsOk);
       const wantBg=vp.width>vp.height?'bg-landscape':'bg-portrait';
       ok('art '+name+': backdrop matches the orientation ('+wantBg+')',a.sbg.includes(wantBg+'.webp'),a.sbg);
       const avail=Math.min(a.vw,a.vh);
@@ -419,6 +419,32 @@ async function mouseDrag(page,from,to,mid){
       ok('generic loader: space folder with board + backdrop but no pieces -> painted board with SVG pieces',info.space.art&&info.space.imgs===0&&info.space.svgs===32&&info.space.bg,info.space);
       ok('generic loader: empty folder -> plain CSS/SVG theme',!info.meadow.art&&info.meadow.imgs===0&&info.meadow.svgs===32&&!info.meadow.bg,info.meadow);
       ok('generic loader: no page errors',errs.length===0,errs);
+      await ctx.close(); }
+  }
+
+  // ===== 8b. tall pieces rise above their square: the rank nearer the viewer draws over the one behind (normal, flipped, selected, dragging) =====
+  { const zs = (page) => page.evaluate(() => { const o = AriaChessApp.getOrient(), out = []; for (const q of document.querySelectorAll('#board .sq')) { out.push({ sq: q.dataset.sq, row: parseInt(q.style.gridRow, 10), z: Number(q.style.zIndex), sel: q.classList.contains('sel') }); } return { o, out }; });
+    const zOrder = (r) => r.out.filter((v) => !v.sel).every((v) => r.out.filter((w) => !w.sel && w.row < v.row).every((w) => w.z < v.z));
+    { const {ctx,page}=await ctxPage(browser,{width:1180,height:820},{reducedMotion:'reduce'}); await startTwo(page, true);
+      let r = await zs(page); ok('z-order: white at the bottom: every square nearer the viewer (lower on screen) stacks above the ones behind it', r.o==='w' && zOrder(r), r.out.slice(0,3));
+      ok('z-order: a2 (white pawn row) stacks above a8 and below a1', r.out.find(v=>v.sq==='a2').z > r.out.find(v=>v.sq==='a8').z && r.out.find(v=>v.sq==='a1').z > r.out.find(v=>v.sq==='a2').z);
+      await sq(page,'e2').click(); await sleep(150);
+      r = await zs(page); const e2 = r.out.find(v=>v.sq==='e2'), e1 = r.out.find(v=>v.sq==='e1'), e3 = r.out.find(v=>v.sq==='e3');
+      ok('z-order: the selected square is lifted above its own row but stays under the row nearer the viewer', e2.sel && e2.z > r.out.find(v=>v.sq==='d2').z && e2.z < e1.z && e2.z > e3.z, {e2,e1,e3});
+      await sq(page,'e4').click(); await idle(page); await sleep(900);   // two players + flip: black to move, board turns round
+      r = await zs(page);
+      ok('z-order: flipped board (black at the bottom): the rank 8 side now stacks above rank 1, order follows the screen rows', r.o==='b' && zOrder(r) && r.out.find(v=>v.sq==='a8').z > r.out.find(v=>v.sq==='a1').z, {o:r.o, a8:r.out.find(v=>v.sq==='a8'), a1:r.out.find(v=>v.sq==='a1')});
+      await ctx.close(); }
+    { const {ctx,page}=await ctxPage(browser,{width:1180,height:820},{reducedMotion:'reduce'}); await startTwo(page, false);
+      const a = await center(page,'e2'); await page.mouse.move(a.x,a.y); await page.mouse.down(); await page.mouse.move(a.x,a.y-a.w*1.1,{steps:6}); await sleep(150);
+      const d = await page.evaluate(() => { const dp = document.querySelector('.drag-piece'); const rk = [...document.querySelectorAll('#board .sq')].map(q=>Number(q.style.zIndex)); return { dz: dp ? Number(getComputedStyle(dp).zIndex) : 0, maxSq: Math.max(...rk), ghost: !!document.querySelector('.sq .piece.ghost') }; });
+      ok('z-order: a dragged piece floats above every square (z '+d.dz+' > '+d.maxSq+'), ghost stays on its square', d.dz > d.maxSq && d.ghost, d);
+      await page.mouse.up(); await sleep(400); await ctx.close(); }
+    for (const th of ['candy','forest','meadow','space','sea']) {
+      const {ctx,page}=await ctxPage(browser,{width:1180,height:820},{reducedMotion:'reduce'}); await startTwo(page, false);
+      await page.evaluate((t)=>AriaChessApp.applyTheme(t,false),th); await page.evaluate(()=>AriaChessApp.artReady); await sleep(600);
+      const c = await page.evaluate(() => { const w = document.getElementById('boardwrap').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect(); let art = 1e9; for (const img of document.querySelectorAll('#board .piece img.fit')) { const r = img.getBoundingClientRect(), bx = PIECE_BOXES[THEMES[AriaChessApp.getTheme()].slug][img.getAttribute('src').match(/([wb][KQRBNP])\.webp/)[1]], k = r.width / bx[0]; art = Math.min(art, r.top + bx[3] * k); } return { wrapTop: w.top, boardTop: b.top, art, sq: b.width / 8, ov: getComputedStyle(document.getElementById('board')).overflow }; });
+      ok('art '+th+': the tallest piece (a rank 8 king) rises '+((c.boardTop-c.art)/c.sq).toFixed(2)+' of a square above the grid, still inside the board frame (not clipped by #board or the frame)', c.art < c.boardTop - 0.1*c.sq && c.art >= c.wrapTop - 0.5 && c.ov === 'visible', c);
       await ctx.close(); }
   }
 

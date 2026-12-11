@@ -7,13 +7,14 @@
 - a8 light (pink), a1 dark (mint), h1 light
 - Grid is not vertically centred (centre y=970 vs image centre 1024) because the bottom frame edge with the heart is thicker. Horizontal centre = 1024.
 - Fractions of image: origin 0.11328, 0.08691; square 0.096680
-- Draw each 512 piece image at 95% of the square (188 px), centred in the square.
+- Pieces are drawn by PIECE_FIT in src/themes.js (king visible height = 1.2 of a square, same scale for every piece, width <= 0.95, base 3% above the bottom edge); they may rise above the top of their square.
 
 ## Pieces (12 x 512x512 RGBA, chubby kawaii proportions)
 - Margin 12 px. Baseline: base bottom at y=500 (last opaque row 499) in all 12. Centred horizontally (centre x = 256).
 - Heights: K 488 (top y=12), Q 468, B 440, N 430, R 380, P 312 (same for both colours)
-- Widths (w/b): K 385/385, Q 365/365, R 355/338, B 320/320, N 312/312, P 297/290
-- Generated as chubby toys; sprites were widened horizontally by 1.2-1.3x to reach target widths.
+- Widths (w/b): K 314/307, Q 294/301, R 287/260, B 255/263, N 244/260, P 229/223 (true proportions, see below)
+- TRUE PROPORTIONS (piece-aspect rebuild): the sprites are the generated art scaled uniformly (same factor in x and y, no horizontal stretch), re-keyed from the original raw generations with the same chroma key + despill. Earlier versions widened the sprites horizontally by 1.0-1.45x to reach target widths; that distortion is gone. Pipeline: tools/rebuild-pieces.py (mode "true").
+- Heights set the rank: K 488 > Q 468 > B 440 > N 430 > R 380 > P 312 px of the 512 canvas (this theme); the game scales every piece by the same factor, so the king shows at 1.2 of a square and the pawn at about 0.77; tall pieces rise above the top of their square and the piece nearer the viewer draws over the one behind it (see PIECE_FIT in src/themes.js).
 - Fully transparent pixels are RGBA(0,0,0,0). No shadow, no painted checkerboard.
 
 ## Backdrops

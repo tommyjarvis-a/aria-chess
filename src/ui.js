@@ -51,6 +51,8 @@
   }
   for (const c of ['base', 'ambient']) { const l = document.createElement('div'); l.className = 'fxlight ' + c; l.setAttribute('aria-hidden', 'true'); boardEl.appendChild(l); }
   { const f = document.createElement('div'); f.id = 'lightflash'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); }
+  // stacking by screen row (0 = top): row r -> 2r+2, the selected square +1 (above its own row, still under the row nearer the viewer)
+  function rankZ(dr, sel) { return 2 * dr + 2 + (sel ? 1 : 0); }
   function dispPos(s) { const r = s >> 3, c = s & 7; return orient === 'w' ? [r, c] : [7 - r, 7 - c]; }
   function sqAtPoint(x, y) {
     const r = boardEl.getBoundingClientRect();
@@ -78,6 +80,7 @@
     for (let s = 0; s < 64; s++) {
       const el = sqEls[s], p = state.board[s], [dr, dc] = dispPos(s);
       el.style.gridRow = dr + 1; el.style.gridColumn = dc + 1;
+      el.style.zIndex = rankZ(dr, s === selected);   // pieces can be taller than their square: the rank nearer the viewer (lower on screen) draws over the one behind, whichever side is at the bottom
       el._rk.textContent = String(8 - (s >> 3)); el._rk.style.display = dc === 0 ? '' : 'none';
       el._fl.textContent = 'abcdefgh'[s & 7]; el._fl.style.display = dr === 7 ? '' : 'none';
       el.classList.toggle('sel', s === selected);
@@ -640,7 +643,7 @@
     THEME_ORDER.forEach((id) => {
       const t = THEMES[id], v = t.vars, c = document.createElement('button');
       c.className = 'tcard' + (id === themeId ? ' on' : ''); c.dataset.theme = id;
-      let sq = ''; for (let i = 0; i < 12; i++) { const r = i >> 2, cc = i & 3; sq += '<div style="background:' + (((r + cc) & 1) ? v['--dark'] : v['--light']) + '">' + (i === 5 ? pieceMarkup('wN', t) : i === 6 ? pieceMarkup('bP', t) : '') + '</div>'; }
+      let sq = ''; for (let i = 0; i < 12; i++) { const r = i >> 2, cc = i & 3; sq += '<div style="background:' + (((r + cc) & 1) ? v['--dark'] : v['--light']) + '">' + (i === 5 ? pieceMarkup('wN', t, true) : i === 6 ? pieceMarkup('bP', t, true) : '') + '</div>'; }
       const ab = t.art && t.art.board, tbg = t.art && t.art.bgLandscape ? 'url(&quot;' + t.art.bgLandscape + '&quot;) center/cover' : v['--bg'];
       c.innerHTML = '<div class="thumb" style="background:' + tbg + '">' + (ab ? '<img class="tboard" alt="" src="' + t.art.board + '">' : '<div class="mini" style="--sq-edge:' + v['--sq-edge'] + '">' + sq + '</div>') + '</div><div>' + t.emoji + ' ' + t.name + '</div>';
       c.addEventListener('click', () => { if (id !== themeId) AriaSfx.theme_switch(); applyTheme(id); buildThemeGrid(); });
@@ -658,7 +661,7 @@
     pendingPromo = ms; const col = state.turn, box = $('promoChoices'); box.innerHTML = '';
     for (const t of ['q', 'r', 'b', 'n']) {
       const b = document.createElement('button'); b.className = 'choice'; b.dataset.promo = t;
-      b.innerHTML = '<div class="pic">' + pieceMarkup(col + t.toUpperCase()) + '</div><span>' + NAMES[t][0].toUpperCase() + NAMES[t].slice(1) + '</span>';
+      b.innerHTML = '<div class="pic">' + pieceMarkup(col + t.toUpperCase(), null, true) + '</div><span>' + NAMES[t][0].toUpperCase() + NAMES[t].slice(1) + '</span>';
       b.addEventListener('click', (e) => { e.stopPropagation(); const m = ms.find((x) => x.promo === t); pendingPromo = null; $('promo').classList.add('hidden'); playMove(m); });
       box.appendChild(b);
     }

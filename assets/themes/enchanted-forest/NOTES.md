@@ -6,7 +6,7 @@
 - a8 light (tan parchment), a1 dark (moss green), h1 light. Grid is fully opaque and drawn in code (exact).
 - Frame: AI-generated moss + stone + wildflower frame with toadstool corners, remapped piecewise so its opening matches the grid; a code-drawn moss mat and a thin parchment/dark piping sit between frame and grid.
 - Fractions of image: origin 0.11328, 0.08691; square 0.096680
-- Draw each 512 piece image at 95% of the square (188 px), centred in the square.
+- Pieces are drawn by PIECE_FIT in src/themes.js (king visible height = 1.2 of a square, same scale for every piece, width <= 0.95, base 3% above the bottom edge); they may rise above the top of their square.
 - Colours: light ~ (204,172,112) parchment with fibre noise; dark ~ (74,114,50) moss. Slightly darker tan than the first try so cream white pieces stand out.
 
 ## Pieces (12 x 512x512 RGBA, chubby toy proportions, every piece has a face)
@@ -15,9 +15,9 @@
   bK walnut bell king (silver crown + cross, door, cream face patch); bQ bear queen (silver tiara); bR walnut stump tower (silver battlements, door); bB hedgehog with silver acorn mitre; bN wolf-pup knight with silver leaf mane; bP round mouse.
 - Black pieces: dark walnut (darkened ~20% on saturated brown pixels for a darker look), lighter tan face patch so faces read.
 - Heights (w/b same): K 488 (top y=12), Q 468, B 440, N 430, R 380, P 312
-- Widths (w/b): K 375/372, Q 329/342, R 329/327, B 320/320, N 300/300, P 375/375
-- Pawns are fuller than Candy: 375 px wide = 73% of 512, i.e. 375*188/512 = 138 px = 70% of a 198 px square.
-- Horizontal stretch applied to generated sprites: K 1.30/1.30, Q 1.40/1.40, R 1.30/1.30, B 1.26/1.28, N 1.45/1.41, wP 1.36, bP 1.20.
+- Widths (w/b): K 288/286, Q 235/245, R 253/251, B 254/249, N 207/212, P 276/312 (true proportions, see below)
+- TRUE PROPORTIONS (piece-aspect rebuild): the sprites are the generated art scaled uniformly (same factor in x and y, no horizontal stretch), re-keyed from the original raw generations with the same chroma key + despill + dark-brown tint for black. Earlier versions widened the sprites horizontally by 1.0-1.45x to reach target widths; that distortion is gone. Pipeline: tools/rebuild-pieces.py (mode "true").
+- Heights set the rank: K 488 > Q 468 > B 440 > N 430 > R 380 > P 312 px of the 512 canvas (this theme); the game scales every piece by the same factor, so the king shows at 1.2 of a square and the pawn at about 0.77; tall pieces rise above the top of their square and the piece nearer the viewer draws over the one behind it (see PIECE_FIT in src/themes.js).
 - Fully transparent pixels are RGBA(0,0,0,0). No shadow, no painted checkerboard, no green fringe.
 
 ## Backdrops

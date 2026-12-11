@@ -185,11 +185,13 @@ function loadThemeArt(t) {
   })();
   return t.artLoad;
 }
-// ===== PIECE FIT: scale each PNG so its *visible* art (opaque bounding box) fills the square =====
-// Target: visible height ~93.5% of the square (pawns ~80%, so the size difference still reads), visible width <= 95%.
-// All pieces stand on one shared baseline a little above the bottom edge of the square.
+// ===== PIECE FIT: scale each piece image from its *visible* art (opaque bounding box) =====
+// The sprites are true-proportion (never stretched), drawn at fixed relative heights (K tallest ... P smallest). Every piece of a theme
+// is scaled by the same factor, so the king's visible height = PIECE_FIT.king of a square and the others follow their sprite height.
+// Tall pieces may rise above the top of their square (the piece nearer the viewer draws over the one behind: see rankZ in ui.js);
+// visible width is capped at PIECE_FIT.maxWidth. All pieces stand on one shared baseline a little above the bottom edge of the square.
 const TRAY_FIT = 0.94, TRAY_FIT_W = 0.98;   // captured-piece tray: visible art fills ~94% of the slot (width <= 98%)
-const PIECE_FIT = { height: 0.935, pawnHeight: 0.80, maxWidth: 0.95, baseline: 0.03 };   // baseline = gap under the piece, fraction of the square
+const PIECE_FIT = { king: 1.2, maxWidth: 0.95, baseline: 0.03 };   // king = visible king height as a fraction of the square; baseline = gap under the piece, fraction of the square
 const PIECE_FIT_CACHE = {};
 function pieceSrc(code, theme) { const t = theme || CURRENT_THEME; return (t.pieces && t.pieces[code]) || PIECE_IMAGES[code] || null; }
 // Returns {w, h, l, t}: image size and offset as fractions of the square. null -> no box known (SVG placeholder / unknown art).
@@ -199,7 +201,8 @@ function pieceFit(code, theme, tray) {
   const key = t.slug + code + (tray ? ':tray' : '');
   if (PIECE_FIT_CACHE[key]) return PIECE_FIT_CACHE[key];
   const [iw, ih, x0, y0, x1, y1] = b, bw = x1 - x0, bh = y1 - y0;
-  let s = (tray ? TRAY_FIT : code[1] === 'P' ? PIECE_FIT.pawnHeight : PIECE_FIT.height) * ih / bh;      // tray: every captured piece fills its slot      // displayed image height / square
+  const kb = boxes[code[0] + 'K'], refH = kb ? kb[5] - kb[3] : bh;                   // same-colour king = the size reference
+  let s = tray ? TRAY_FIT * ih / bh : PIECE_FIT.king * ih / refH;      // tray: every captured piece fills its slot      // displayed image height / square
   const maxW = tray ? TRAY_FIT_W : PIECE_FIT.maxWidth;
   if (s * bw / ih > maxW) s = maxW * ih / bw;                                          // wide pieces: cap the visible width
   const w = s * iw / ih, h = s;
@@ -226,6 +229,8 @@ window.__fills=()=>{
     const ir=img.getBoundingClientRect(), sr=q.getBoundingClientRect(), k=ir.width/b[0];
     list.push({code,h:+(((b[5]-b[3])*k)/sr.height).toFixed(3),w:+(((b[4]-b[2])*k)/sr.width).toFixed(3),base:+((sr.bottom-(ir.top+b[5]*k))/sr.height).toFixed(3),cx:+((((ir.left+(b[2]+b[4])/2*k))-(sr.left+sr.width/2))/sr.width).toFixed(3)});
   }
-  const ok=list.length>0&&list.every(v=>{const pawn=v.code[1]==='P';return (pawn?(v.h>=0.76&&v.h<=0.82):(v.h>=0.92&&v.h<=0.95))&&v.w<=0.955&&Math.abs(v.base-0.03)<0.012&&Math.abs(v.cx)<0.012;});
+  // intended fit: king 1.15-1.25 of the square and the tallest piece, pawns <= 0.85 and clearly smaller than every other piece, width <= 0.955, shared baseline, centred
+  const hMax=(f)=>Math.max(...list.filter(f).map(x=>x.h),0), hMin=(f)=>Math.min(...list.filter(f).map(x=>x.h),9);
+  const ok=list.length>0&&list.every(v=>{const king=v.code[1]==='K',pawn=v.code[1]==='P';return (king?(v.h>=1.15&&v.h<=1.25):pawn?(v.h>=0.7&&v.h<=0.85):(v.h>=0.85&&v.h<1.2))&&v.w<=0.955&&Math.abs(v.base-0.03)<0.012&&Math.abs(v.cx)<0.012;})&&hMin(x=>x.code[1]==='K')>=hMax(x=>x.code[1]!=='K')&&hMax(x=>x.code[1]==='P')+0.08<=hMin(x=>x.code[1]!=='P');
   return {list:list.map(v=>v.code+':h'+(v.h*100).toFixed(0)+' w'+(v.w*100).toFixed(0)).filter((v,i,a)=>a.indexOf(v)===i),ok};
 };

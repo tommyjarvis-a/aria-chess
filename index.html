@@ -108,7 +108,7 @@ img,svg{-webkit-user-drag:none;user-select:none}
 .sq{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;touch-action:none}
 .sq.light{background:var(--light)} .sq.dark{background:var(--dark)}
 .sq.last::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:var(--last);opacity:.62}
-.sq.sel{background:var(--sel)!important;animation:glow 1.4s ease-in-out infinite;z-index:4}
+.sq.sel{background:var(--sel)!important;animation:glow 1.4s ease-in-out infinite}
 @keyframes glow{0%,100%{box-shadow:inset 0 0 0 4px var(--selring),0 0 10px 2px var(--selglow)}50%{box-shadow:inset 0 0 0 4px var(--selring),0 0 22px 7px var(--selglow)}}
 .sq.sel .piece{animation:hop 1s ease-in-out infinite}
 @keyframes hop{50%{transform:translateY(-4%) scale(1.04)}}
@@ -194,7 +194,7 @@ body.artboard .sq.sel{background:#ffe27a99!important}
 body.artboard .sq.last::before{opacity:.5}
 body.artboard .sq .coord{display:none}
 .thumb img.tboard{height:100%;width:auto;display:block;filter:drop-shadow(0 3px 4px #0005)}
-/* ---------- piece fit: PNG art scaled so its visible (opaque) bounding box fills the square; see PIECE FIT in themes.js ---------- */
+/* ---------- piece fit: art scaled from its visible (opaque) bounding box, king 1.2 of a square, tall pieces rise above their square (rank z-index set in ui.js); see PIECE FIT in themes.js ---------- */
 .sq>.piece:has(>img.fit),.drag-piece:has(>img.fit){position:absolute;top:0;right:0;bottom:0;left:0;width:auto;height:auto}
 .tray .cap,.choice .pic{position:relative;overflow:hidden}
 .drag-piece:has(>img.fit){display:block}
@@ -1739,11 +1739,11 @@ const AriaAudio = (function () {
 // Opaque bounding boxes of the theme piece WebP images (canvas pixel reads are blocked on file:// in Chromium/WebKit, so they are precomputed).
 // [imgW, imgH, x0, y0, x1, y1] in image px, alpha >= 8. Regenerate: python3 tools/measure-pieces.py
 const PIECE_BOXES = {
-  'candy-castle': { wK:[512,512,63,12,448,500], wQ:[512,512,73,32,438,500], wR:[512,512,78,120,433,500], wB:[512,512,96,60,416,500], wN:[512,512,100,70,412,500], wP:[512,512,107,188,404,500], bK:[512,512,63,12,448,500], bQ:[512,512,73,32,438,500], bR:[512,512,87,120,425,500], bB:[512,512,96,60,416,500], bN:[512,512,100,70,412,500], bP:[512,512,111,188,401,500] },
-  'enchanted-forest': { wK:[512,512,68,12,443,500], wQ:[512,512,91,32,420,500], wR:[512,512,91,120,420,500], wB:[512,512,96,60,416,500], wN:[512,512,106,70,406,500], wP:[512,512,68,188,443,500], bK:[512,512,70,12,442,499], bQ:[512,512,85,32,427,500], bR:[512,512,92,120,419,500], bB:[512,512,96,60,416,500], bN:[512,512,106,70,406,500], bP:[512,512,68,188,442,500] },
-  'rainbow-unicorn-meadow': { wK:[512,512,56,12,456,500], wQ:[512,512,67,32,444,500], wR:[512,512,99,120,413,500], wB:[512,512,87,60,425,500], wN:[512,512,103,70,409,500], wP:[512,512,68,190,443,500], bK:[512,512,56,12,456,500], bQ:[512,512,68,32,443,500], bR:[512,512,96,120,415,500], bB:[512,512,87,60,424,500], bN:[512,512,105,70,405,499], bP:[512,512,69,190,443,500] },
-  'starry-night-space': { wK:[512,512,63,12,448,500], wQ:[512,512,63,32,448,500], wR:[512,512,95,120,417,500], wB:[512,512,96,60,416,500], wN:[512,512,103,70,409,500], wP:[512,512,68,160,443,500], bK:[512,512,64,12,448,500], bQ:[512,512,73,32,438,500], bR:[512,512,104,120,408,500], bB:[512,512,96,60,416,500], bN:[512,512,100,70,412,500], bP:[512,512,68,160,443,500] },
-  'under-the-sea': { wK:[512,512,63,12,448,500], wQ:[512,512,82,32,428,500], wR:[512,512,82,120,430,500], wB:[512,512,83,60,428,500], wN:[512,512,96,70,416,500], wP:[512,512,68,188,443,500], bK:[512,512,84,12,428,500], bQ:[512,512,71,32,441,500], bR:[512,512,93,120,419,500], bB:[512,512,102,60,410,500], bN:[512,512,97,70,415,500], bP:[512,512,68,188,443,500] },
+  'candy-castle': { wK:[512,512,99,12,413,500], wQ:[512,512,109,32,403,500], wR:[512,512,112,120,399,500], wB:[512,512,128,60,383,500], wN:[512,512,134,70,378,500], wP:[512,512,141,188,370,500], bK:[512,512,102,12,409,500], bQ:[512,512,105,32,406,500], bR:[512,512,126,120,386,500], bB:[512,512,124,60,387,500], bN:[512,512,126,70,386,500], bP:[512,512,144,188,367,500] },
+  'enchanted-forest': { wK:[512,512,112,12,400,500], wQ:[512,512,138,32,373,500], wR:[512,512,129,120,382,500], wB:[512,512,129,60,383,500], wN:[512,512,152,70,359,500], wP:[512,512,118,188,394,500], bK:[512,512,113,12,399,499], bQ:[512,512,133,32,378,500], bR:[512,512,130,120,381,500], bB:[512,512,131,60,380,500], bN:[512,512,150,70,362,500], bP:[512,512,99,188,411,500] },
+  'rainbow-unicorn-meadow': { wK:[512,512,100,12,412,500], wQ:[512,512,111,32,401,500], wR:[512,512,135,120,377,500], wB:[512,512,126,60,386,500], wN:[512,512,138,70,373,500], wP:[512,512,107,190,404,500], bK:[512,512,100,12,411,500], bQ:[512,512,112,32,400,500], bR:[512,512,133,120,378,500], bB:[512,512,126,60,385,500], bN:[512,512,140,70,372,499], bP:[512,512,112,190,400,500] },
+  'starry-night-space': { wK:[512,512,97,12,415,500], wQ:[512,512,63,32,448,500], wR:[512,512,132,120,379,500], wB:[512,512,108,60,403,500], wN:[512,512,138,70,374,500], wP:[512,512,109,160,402,500], bK:[512,512,106,12,405,500], bQ:[512,512,81,32,430,500], bR:[512,512,139,120,373,500], bB:[512,512,128,60,384,500], bN:[512,512,135,70,377,500], bP:[512,512,110,160,401,500] },
+  'under-the-sea': { wK:[512,512,105,12,406,500], wQ:[512,512,122,32,389,500], wR:[512,512,122,120,390,500], wB:[512,512,116,60,395,500], wN:[512,512,133,70,379,500], wP:[512,512,108,188,403,500], bK:[512,512,123,12,388,500], bQ:[512,512,105,32,406,500], bR:[512,512,130,120,381,500], bB:[512,512,137,60,374,500], bN:[512,512,133,70,378,500], bP:[512,512,109,188,402,500] },
 };
 </script>
 <script id="themes">
@@ -1934,11 +1934,13 @@ function loadThemeArt(t) {
   })();
   return t.artLoad;
 }
-// ===== PIECE FIT: scale each PNG so its *visible* art (opaque bounding box) fills the square =====
-// Target: visible height ~93.5% of the square (pawns ~80%, so the size difference still reads), visible width <= 95%.
-// All pieces stand on one shared baseline a little above the bottom edge of the square.
+// ===== PIECE FIT: scale each piece image from its *visible* art (opaque bounding box) =====
+// The sprites are true-proportion (never stretched), drawn at fixed relative heights (K tallest ... P smallest). Every piece of a theme
+// is scaled by the same factor, so the king's visible height = PIECE_FIT.king of a square and the others follow their sprite height.
+// Tall pieces may rise above the top of their square (the piece nearer the viewer draws over the one behind: see rankZ in ui.js);
+// visible width is capped at PIECE_FIT.maxWidth. All pieces stand on one shared baseline a little above the bottom edge of the square.
 const TRAY_FIT = 0.94, TRAY_FIT_W = 0.98;   // captured-piece tray: visible art fills ~94% of the slot (width <= 98%)
-const PIECE_FIT = { height: 0.935, pawnHeight: 0.80, maxWidth: 0.95, baseline: 0.03 };   // baseline = gap under the piece, fraction of the square
+const PIECE_FIT = { king: 1.2, maxWidth: 0.95, baseline: 0.03 };   // king = visible king height as a fraction of the square; baseline = gap under the piece, fraction of the square
 const PIECE_FIT_CACHE = {};
 function pieceSrc(code, theme) { const t = theme || CURRENT_THEME; return (t.pieces && t.pieces[code]) || PIECE_IMAGES[code] || null; }
 // Returns {w, h, l, t}: image size and offset as fractions of the square. null -> no box known (SVG placeholder / unknown art).
@@ -1948,7 +1950,8 @@ function pieceFit(code, theme, tray) {
   const key = t.slug + code + (tray ? ':tray' : '');
   if (PIECE_FIT_CACHE[key]) return PIECE_FIT_CACHE[key];
   const [iw, ih, x0, y0, x1, y1] = b, bw = x1 - x0, bh = y1 - y0;
-  let s = (tray ? TRAY_FIT : code[1] === 'P' ? PIECE_FIT.pawnHeight : PIECE_FIT.height) * ih / bh;      // tray: every captured piece fills its slot      // displayed image height / square
+  const kb = boxes[code[0] + 'K'], refH = kb ? kb[5] - kb[3] : bh;                   // same-colour king = the size reference
+  let s = tray ? TRAY_FIT * ih / bh : PIECE_FIT.king * ih / refH;      // tray: every captured piece fills its slot      // displayed image height / square
   const maxW = tray ? TRAY_FIT_W : PIECE_FIT.maxWidth;
   if (s * bw / ih > maxW) s = maxW * ih / bw;                                          // wide pieces: cap the visible width
   const w = s * iw / ih, h = s;
@@ -1975,7 +1978,9 @@ window.__fills=()=>{
     const ir=img.getBoundingClientRect(), sr=q.getBoundingClientRect(), k=ir.width/b[0];
     list.push({code,h:+(((b[5]-b[3])*k)/sr.height).toFixed(3),w:+(((b[4]-b[2])*k)/sr.width).toFixed(3),base:+((sr.bottom-(ir.top+b[5]*k))/sr.height).toFixed(3),cx:+((((ir.left+(b[2]+b[4])/2*k))-(sr.left+sr.width/2))/sr.width).toFixed(3)});
   }
-  const ok=list.length>0&&list.every(v=>{const pawn=v.code[1]==='P';return (pawn?(v.h>=0.76&&v.h<=0.82):(v.h>=0.92&&v.h<=0.95))&&v.w<=0.955&&Math.abs(v.base-0.03)<0.012&&Math.abs(v.cx)<0.012;});
+  // intended fit: king 1.15-1.25 of the square and the tallest piece, pawns <= 0.85 and clearly smaller than every other piece, width <= 0.955, shared baseline, centred
+  const hMax=(f)=>Math.max(...list.filter(f).map(x=>x.h),0), hMin=(f)=>Math.min(...list.filter(f).map(x=>x.h),9);
+  const ok=list.length>0&&list.every(v=>{const king=v.code[1]==='K',pawn=v.code[1]==='P';return (king?(v.h>=1.15&&v.h<=1.25):pawn?(v.h>=0.7&&v.h<=0.85):(v.h>=0.85&&v.h<1.2))&&v.w<=0.955&&Math.abs(v.base-0.03)<0.012&&Math.abs(v.cx)<0.012;})&&hMin(x=>x.code[1]==='K')>=hMax(x=>x.code[1]!=='K')&&hMax(x=>x.code[1]==='P')+0.08<=hMin(x=>x.code[1]!=='P');
   return {list:list.map(v=>v.code+':h'+(v.h*100).toFixed(0)+' w'+(v.w*100).toFixed(0)).filter((v,i,a)=>a.indexOf(v)===i),ok};
 };
 </script>
@@ -2350,6 +2355,8 @@ const AriaTitleFx = (function () {
   }
   for (const c of ['base', 'ambient']) { const l = document.createElement('div'); l.className = 'fxlight ' + c; l.setAttribute('aria-hidden', 'true'); boardEl.appendChild(l); }
   { const f = document.createElement('div'); f.id = 'lightflash'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); }
+  // stacking by screen row (0 = top): row r -> 2r+2, the selected square +1 (above its own row, still under the row nearer the viewer)
+  function rankZ(dr, sel) { return 2 * dr + 2 + (sel ? 1 : 0); }
   function dispPos(s) { const r = s >> 3, c = s & 7; return orient === 'w' ? [r, c] : [7 - r, 7 - c]; }
   function sqAtPoint(x, y) {
     const r = boardEl.getBoundingClientRect();
@@ -2377,6 +2384,7 @@ const AriaTitleFx = (function () {
     for (let s = 0; s < 64; s++) {
       const el = sqEls[s], p = state.board[s], [dr, dc] = dispPos(s);
       el.style.gridRow = dr + 1; el.style.gridColumn = dc + 1;
+      el.style.zIndex = rankZ(dr, s === selected);   // pieces can be taller than their square: the rank nearer the viewer (lower on screen) draws over the one behind, whichever side is at the bottom
       el._rk.textContent = String(8 - (s >> 3)); el._rk.style.display = dc === 0 ? '' : 'none';
       el._fl.textContent = 'abcdefgh'[s & 7]; el._fl.style.display = dr === 7 ? '' : 'none';
       el.classList.toggle('sel', s === selected);
@@ -2939,7 +2947,7 @@ const AriaTitleFx = (function () {
     THEME_ORDER.forEach((id) => {
       const t = THEMES[id], v = t.vars, c = document.createElement('button');
       c.className = 'tcard' + (id === themeId ? ' on' : ''); c.dataset.theme = id;
-      let sq = ''; for (let i = 0; i < 12; i++) { const r = i >> 2, cc = i & 3; sq += '<div style="background:' + (((r + cc) & 1) ? v['--dark'] : v['--light']) + '">' + (i === 5 ? pieceMarkup('wN', t) : i === 6 ? pieceMarkup('bP', t) : '') + '</div>'; }
+      let sq = ''; for (let i = 0; i < 12; i++) { const r = i >> 2, cc = i & 3; sq += '<div style="background:' + (((r + cc) & 1) ? v['--dark'] : v['--light']) + '">' + (i === 5 ? pieceMarkup('wN', t, true) : i === 6 ? pieceMarkup('bP', t, true) : '') + '</div>'; }
       const ab = t.art && t.art.board, tbg = t.art && t.art.bgLandscape ? 'url(&quot;' + t.art.bgLandscape + '&quot;) center/cover' : v['--bg'];
       c.innerHTML = '<div class="thumb" style="background:' + tbg + '">' + (ab ? '<img class="tboard" alt="" src="' + t.art.board + '">' : '<div class="mini" style="--sq-edge:' + v['--sq-edge'] + '">' + sq + '</div>') + '</div><div>' + t.emoji + ' ' + t.name + '</div>';
       c.addEventListener('click', () => { if (id !== themeId) AriaSfx.theme_switch(); applyTheme(id); buildThemeGrid(); });
@@ -2957,7 +2965,7 @@ const AriaTitleFx = (function () {
     pendingPromo = ms; const col = state.turn, box = $('promoChoices'); box.innerHTML = '';
     for (const t of ['q', 'r', 'b', 'n']) {
       const b = document.createElement('button'); b.className = 'choice'; b.dataset.promo = t;
-      b.innerHTML = '<div class="pic">' + pieceMarkup(col + t.toUpperCase()) + '</div><span>' + NAMES[t][0].toUpperCase() + NAMES[t].slice(1) + '</span>';
+      b.innerHTML = '<div class="pic">' + pieceMarkup(col + t.toUpperCase(), null, true) + '</div><span>' + NAMES[t][0].toUpperCase() + NAMES[t].slice(1) + '</span>';
       b.addEventListener('click', (e) => { e.stopPropagation(); const m = ms.find((x) => x.promo === t); pendingPromo = null; $('promo').classList.add('hidden'); playMove(m); });
       box.appendChild(b);
     }
