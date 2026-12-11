@@ -67,6 +67,13 @@
   function render() {
     const kingSq = status.check && status.status !== 'draw' ? Chess.kingSquare(state.board, state.turn) : -1;
     const tmap = new Map(targets.map((m) => [m.to, m]));
+    // Move hints: dots on quiet squares, capture rings on the piece that would be taken. For en passant the captured pawn
+    // sits beside the empty target square, so the ring goes on that pawn (m.capSq) and the empty square gets no hint.
+    const hmap = new Map();
+    for (const m of targets) {
+      if (m.flag === 'ep' && m.capSq >= 0) hmap.set(m.capSq, 'ring');
+      else if (!hmap.has(m.to) || m.capture) hmap.set(m.to, m.capture ? 'ring' : 'dot');
+    }
     const act = interactive();
     for (let s = 0; s < 64; s++) {
       const el = sqEls[s], p = state.board[s], [dr, dc] = dispPos(s);
@@ -89,8 +96,8 @@
         pe.classList.remove('ghost'); pe.style.visibility = '';
       }
       el.querySelectorAll('.dot,.ring').forEach((n) => n.remove());
-      const m = tmap.get(s);
-      if (m) { const h = document.createElement('div'); h.className = m.capture ? 'ring' : 'dot'; el.appendChild(h); }
+      const hint = hmap.get(s);
+      if (hint) { const h = document.createElement('div'); h.className = hint; el.appendChild(h); }
       el.setAttribute('aria-label', Chess.sqName(s) + (p === 0 ? ', empty' : ', ' + (Chess.colorOf(p) === 'w' ? 'white ' : 'black ') + NAMES[p.toLowerCase()]));
     }
   }

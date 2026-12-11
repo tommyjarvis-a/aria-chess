@@ -77,7 +77,7 @@ async function mouseDrag(page,from,to,mid){
     await sq(page,'e1').click(); ok(name+' king shows castle squares',await sq(page,'c1').locator('.dot').count()===1&&await sq(page,'g1').locator('.dot').count()===1);
     await sq(page,'g1').click(); await idle(page); ok(name+' castled kingside',(await fen(page)).startsWith('r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R4RK1 b kq'));
     await page.evaluate(()=>AriaChessApp.loadFEN('rnbqkbnr/ppp1pppp/8/8/3pP3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 3'));
-    await sq(page,'d4').click(); ok(name+' ep square shows capture ring',await sq(page,'e3').locator('.ring').count()===1);
+    await sq(page,'d4').click(); ok(name+' en passant: capture ring is on the White pawn on e4 (the pawn that would be captured), not on the empty e3 square',await sq(page,'e4').locator('.ring').count()===1&&await sq(page,'e3').locator('.ring,.dot').count()===0);
     await sq(page,'e3').click(); await idle(page); ok(name+' ep removed pawn',(await fen(page)).startsWith('rnbqkbnr/ppp1pppp/8/8/8/4p3/PPPP1PPP/RNBQKBNR w'));
     await page.evaluate(()=>AriaChessApp.loadFEN('4k3/P7/8/8/8/8/8/4K3 w - - 0 1'));
     await sq(page,'a7').click(); await sq(page,'a8').click();
@@ -1377,7 +1377,7 @@ async function mouseDrag(page,from,to,mid){
         await drag(page, cdp, 'c7', 'c5');
         ok(T + 'Black double-steps c7-c5 (touch drag)', (await log(page)) === 'c7c5' && (await page.evaluate(() => AriaChessApp.getFEN())).includes(' w KQkq c6 '));
         await idle(page); await sq(page, 'b5').click(); await sleep(100);
-        ok(T + 'b5 pawn shows a capture ring on the empty c6 square (en passant offered)', (await sq(page, 'c6').locator('.ring').count()) === 1 && (await sq(page, 'c6').locator('.piece').count()) === 0);
+        ok(T + 'b5 pawn selected: the capture ring is on the Black pawn on c5 (en passant victim), not on the empty c6 target square', (await sq(page, 'c5').locator('.ring').count()) === 1 && (await sq(page, 'c5').locator('.piece').count()) === 1 && (await sq(page, 'c6').locator('.ring,.dot').count()) === 0 && (await sq(page, 'c6').locator('.piece').count()) === 0);
         await sq(page, 'b5').click(); await sleep(100);
         await drag(page, cdp, 'b5', 'c6');
         const st = await page.evaluate(() => { const b = AriaChessApp.getState().board; return { c6: b[16 + 2], c5: b[24 + 2], b5: b[24 + 1], fen: AriaChessApp.getFEN() }; });
@@ -1447,6 +1447,55 @@ async function mouseDrag(page,from,to,mid){
       ok('ep Black captures en passant d4xe3 by touch drag' + (flip ? ' (board turned, orientation ' + o + ')' : '') + ': white e4 pawn gone from state, DOM and tray', b[sqIdx('e3')] === 'p' && b[sqIdx('e4')] === 0 && (await sq(page, 'e4').locator('.piece').count()) === 0 && (await domVsState(page)).length === 0 && (await trayCount(page, 'b', 'p')) === 1, { fen: await page.evaluate(() => AriaChessApp.getFEN()) });
       await ctx.close();
     }
+  }
+
+  // ===== En passant hint ring: on the pawn that would be captured, never on the empty target square =====
+  { const rings = (page) => page.evaluate(() => [...document.querySelectorAll('.sq')].filter((e) => e.querySelector(':scope > .ring')).map((e) => e.dataset.sq).sort().join());
+    const dots = (page) => page.evaluate(() => [...document.querySelectorAll('.sq')].filter((e) => e.querySelector(':scope > .dot')).map((e) => e.dataset.sq).sort().join());
+    const setup = async (fenStr, flip, bot) => {
+      const {ctx,page} = await ctxPage(browser, { width: 1180, height: 820 }, { hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+      if (bot) { await startBot(page, 'easy', 'w'); } else await startTwo(page, flip);
+      await page.evaluate((f) => AriaChessApp.loadFEN(f), fenStr); await idle(page);
+      return { ctx, page };
+    };
+    const click = async (page, n) => { await sq(page, n).click(); await sleep(120); };
+    // White to move: White pawn e5, Black just double-stepped d7-d5 -> en passant e5xd6, victim on d5
+    const W_EP = 'rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3';
+    // Black to move: Black pawn d4, White just double-stepped e2-e4 -> en passant d4xe3, victim on e4
+    const B_EP = 'rnbqkbnr/pppp1ppp/8/8/3pP3/8/PPP1PPPP/RNBQKBNR b KQkq e3 0 3';
+    // same pieces, but the en passant chance has passed (no ep square)
+    const W_LATE = 'rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 4';
+    const B_LATE = 'rnbqkbnr/pppp1ppp/8/8/3pP3/8/PPP1PPPP/RNBQKBNR b KQkq - 0 4';
+    for (const [mode, flip] of [['two players', false], ['two players, board flips', true], ['vs bot', false]]) {
+      for (const [who, F, LATE, pawn, victim, target, fwd] of [['White', W_EP, W_LATE, 'e5', 'd5', 'd6', 'e6'], ['Black', B_EP, B_LATE, 'd4', 'e4', 'e3', 'd3']]) {
+        if (mode === 'vs bot' && who === 'Black') continue;          // the bot (Black) plays its own moves; the human only selects White pieces
+        const T = 'ep ring ' + mode + ', ' + who + ' pawn: ';
+        { const {ctx,page} = await setup(F, flip, mode === 'vs bot');
+          ok(T + 'nothing selected: no rings on the board', (await rings(page)) === '', await rings(page));
+          await click(page, pawn);
+          ok(T + 'selecting ' + pawn + ': exactly one capture ring, on the enemy pawn ' + victim, (await rings(page)) === victim, await rings(page));
+          ok(T + 'the ring is on a pawn (the square has a piece) and the empty en passant target ' + target + ' has no ring or dot', (await sq(page, victim).locator('.piece').count()) === 1 && (await sq(page, target).locator('.piece').count()) === 0 && (await sq(page, target).locator('.ring,.dot').count()) === 0);
+          ok(T + 'the forward push ' + fwd + ' still shows its dot', (await dots(page)) === fwd, await dots(page));
+          await click(page, pawn);
+          ok(T + 'tapping ' + pawn + ' again deselects it: the ring is gone', (await rings(page)) === '' && !(await sq(page, pawn).evaluate((e) => e.classList.contains('sel'))), await rings(page));
+          await click(page, pawn);
+          ok(T + 'selecting it again brings the ring back on ' + victim, (await rings(page)) === victim, await rings(page));
+          await click(page, 'a1');
+          ok(T + 'tapping an empty square clears the selection and the ring', (await rings(page)) === '', await rings(page));
+          await ctx.close(); }
+        { const {ctx,page} = await setup(LATE, flip, mode === 'vs bot');
+          await click(page, pawn);
+          ok(T + 'en passant chance has passed: selecting ' + pawn + ' shows no ring on ' + victim + ' (and none on ' + target + ')', (await rings(page)) === '' && (await sq(page, target).locator('.dot').count()) === 0, await rings(page));
+          await ctx.close(); }
+      }
+    }
+    // ordinary captures keep their ring on the captured piece; selecting another piece moves/clears the ring
+    { const {ctx,page} = await setup('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', false, false);
+      await click(page, 'e4');
+      ok('ep ring: normal pawn capture e4xd5 still rings the captured pawn on d5', (await rings(page)) === 'd5', await rings(page));
+      await click(page, 'g1');
+      ok('ep ring: switching the selection to the g1 knight replaces the e4 hints (dots on e2/f3/h3, no ring)', (await rings(page)) === '' && (await dots(page)) === 'e2,f3,h3', { rings: await rings(page), dots: await dots(page) });
+      await ctx.close(); }
   }
 
   await browser.close();
