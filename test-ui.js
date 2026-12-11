@@ -1498,6 +1498,84 @@ async function mouseDrag(page,from,to,mid){
       await ctx.close(); }
   }
 
+  // ===== En passant: tapping or dropping on the ringed enemy pawn plays the capture (like a normal capture) =====
+  { const sqIdx = (n) => 'abcdefgh'.indexOf(n[0]) + (8 - Number(n[1])) * 8;
+    const board = (page) => page.evaluate(() => AriaChessApp.getState().board);
+    const log = (page) => page.evaluate(() => AriaChessApp.getMoveLog().join());
+    const selSq = (page) => page.evaluate(() => { const e = document.querySelector('.sq.sel'); return e ? e.dataset.sq : ''; });
+    const rings = (page) => page.evaluate(() => [...document.querySelectorAll('.sq')].filter((e) => e.querySelector(':scope > .ring')).map((e) => e.dataset.sq).sort().join());
+    const setup = async (fenStr, flip, bot) => {
+      const {ctx,page} = await ctxPage(browser, { width: 1180, height: 820 }, { hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+      const cdp = await ctx.newCDPSession(page);
+      if (bot) { await startBot(page, 'easy', 'w'); } else await startTwo(page, flip);
+      await page.evaluate((f) => AriaChessApp.loadFEN(f), fenStr); await idle(page);
+      return { ctx, page, cdp };
+    };
+    const tap = async (page, n) => { await sq(page, n).tap(); await sleep(150); };
+    // White: e5 pawn, Black d5 pawn just double-stepped -> e5xd6 e.p., victim d5.   Black: d4 pawn, White e4 pawn just double-stepped -> d4xe3 e.p., victim e4.
+    const W_EP = 'rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3';
+    const B_EP = 'rnbqkbnr/pppp1ppp/8/8/3pP3/8/PPP1PPPP/RNBQKBNR b KQkq e3 0 3';
+    const W_LATE = 'rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 4';
+    const B_LATE = 'rnbqkbnr/pppp1ppp/8/8/3pP3/8/PPP1PPPP/RNBQKBNR b KQkq - 0 4';
+    const cases = [['White', W_EP, W_LATE, 'e5', 'd5', 'd6', 'P', 'p'], ['Black', B_EP, B_LATE, 'd4', 'e4', 'e3', 'p', 'P']];
+    const captured = async (page, pawn, victim, target, mine, theirs, uci) => {
+      const b = await board(page), lg = await log(page);
+      return { ok: lg.split(',')[0] === uci && b[sqIdx(target)] === mine && b[sqIdx(victim)] === 0 && b[sqIdx(pawn)] === 0 && (await sq(page, victim).locator('.piece').count()) === 0, info: { lg, target: b[sqIdx(target)], victim: b[sqIdx(victim)] } };
+    };
+    for (const [mode, flip] of [['two players', false], ['two players, board flips', true], ['vs bot', false]]) {
+      for (const [who, F, LATE, pawn, victim, target, mine, theirs] of cases) {
+        if (mode === 'vs bot' && who === 'Black') continue;
+        const uci = pawn + target;
+        const T = 'ep tap-ring ' + mode + ', ' + who + ': ';
+        // 1. tap the ringed pawn
+        { const {ctx,page} = await setup(F, flip, mode === 'vs bot');
+          await tap(page, pawn);
+          ok(T + 'ring is on ' + victim + ' before the tap', (await rings(page)) === victim, await rings(page));
+          await tap(page, victim); await idle(page); await sleep(300);
+          const c = await captured(page, pawn, victim, target, mine, theirs, uci);
+          ok(T + 'tap ' + pawn + ', then tap the ringed pawn ' + victim + ': en passant ' + uci + ' is played, the captured pawn is gone (state + DOM)', c.ok, c.info);
+          await ctx.close(); }
+        // 2. tap the empty target square still works
+        { const {ctx,page} = await setup(F, flip, mode === 'vs bot');
+          await tap(page, pawn); await tap(page, target); await idle(page); await sleep(300);
+          const c = await captured(page, pawn, victim, target, mine, theirs, uci);
+          ok(T + 'tap ' + pawn + ', then tap the empty target ' + target + ': en passant still works', c.ok, c.info);
+          await ctx.close(); }
+        // 3. drag the pawn onto the ringed pawn (touch, lifted-piece offset compensated by the helper)
+        { const {ctx,page,cdp} = await setup(F, flip, mode === 'vs bot');
+          await touchDrag(page, cdp, pawn, victim); await idle(page); await sleep(450);
+          const c = await captured(page, pawn, victim, target, mine, theirs, uci);
+          ok(T + 'touch drag ' + pawn + ' onto the ringed pawn ' + victim + ': en passant ' + uci + ' is played, captured pawn gone', c.ok, c.info);
+          ok(T + 'no drag clone or ghost left behind', (await page.locator('.drag-piece').count()) === 0 && (await page.locator('.piece.ghost').count()) === 0);
+          await ctx.close(); }
+        // 4. enemy pawn with no ring (en passant chance passed): tapping it still just deselects, nothing moves
+        { const {ctx,page} = await setup(LATE, flip, mode === 'vs bot');
+          const f0 = await page.evaluate(() => AriaChessApp.getFEN());
+          await tap(page, pawn);
+          ok(T + 'no ring on ' + victim + ' when the chance has passed', (await rings(page)) === '' && (await selSq(page)) === pawn, { rings: await rings(page), sel: await selSq(page) });
+          await tap(page, victim); await idle(page); await sleep(200);
+          ok(T + 'tapping the un-ringed enemy pawn ' + victim + ' is still rejected: position unchanged, nothing selected', (await page.evaluate(() => AriaChessApp.getFEN())) === f0 && (await log(page)) === '' && (await selSq(page)) === '', { fen: await page.evaluate(() => AriaChessApp.getFEN()), sel: await selSq(page) });
+          await ctx.close(); }
+      }
+    }
+    // 5. mouse drag onto the ringed pawn
+    { const {ctx,page} = await setup(W_EP, false, false);
+      await mouseDrag(page, 'e5', 'd5'); await idle(page); await sleep(450);
+      const c = await captured(page, 'e5', 'd5', 'd6', 'P', 'p', 'e5d6');
+      ok('ep tap-ring mouse drag e5 onto the ringed pawn d5: en passant e5d6 is played, captured pawn gone', c.ok, c.info);
+      await ctx.close(); }
+    // 6. normal capture by tapping the ringed piece is unchanged; tapping a non-capturable enemy piece still deselects
+    { const {ctx,page} = await setup('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', false, false);
+      await tap(page, 'e4'); await tap(page, 'd5'); await idle(page); await sleep(300);
+      const b = await board(page);
+      ok('ep tap-ring: normal capture by tapping the ringed pawn (e4xd5) still works', (await log(page)) === 'e4d5' && b[sqIdx('d5')] === 'P');
+      await ctx.close(); }
+    { const {ctx,page} = await setup('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', false, false);
+      await tap(page, 'g1'); await tap(page, 'b8'); await sleep(200);
+      ok('ep tap-ring: knight g1 selected then tapping the enemy knight b8 (no ring) still deselects without moving', (await log(page)) === '' && (await selSq(page)) === '', { sel: await selSq(page) });
+      await ctx.close(); }
+  }
+
   await browser.close();
   console.log('\nconsole problems:',errors.length?errors:'none');
   ok('no console errors or warnings (phone, desktop, iPad)',errors.length===0);

@@ -2971,8 +2971,14 @@ const AriaTitleFx = (function () {
   let drag = null;
   const isMine = (s) => { const p = state.board[s]; return p !== 0 && Chess.colorOf(p) === state.turn; };
 
+  // Moves of the selected piece that a tap or drop on square s stands for: the moves that land on s, plus (for en passant)
+  // the en passant capture whose ring is drawn on the enemy pawn on s, so tapping or dropping on that ringed pawn plays it.
+  function movesAt(s) {
+    const direct = targets.filter((m) => m.to === s);
+    return direct.length ? direct : targets.filter((m) => m.flag === 'ep' && m.capSq === s);
+  }
   function tryMoveTo(s, dragEl) {
-    const ms = targets.filter((m) => m.to === s);
+    const ms = movesAt(s);
     if (!ms.length) return false;
     if (ms.length > 1 || ms[0].promo) { if (dragEl) dragEl.remove(); askPromotion(ms); return true; }
     playMove(ms[0], { dragEl }); return true;
@@ -3021,7 +3027,7 @@ const AriaTitleFx = (function () {
       drag.shadow.style.opacity = (0.9 - 0.5 * lift).toFixed(2);
     }
     const s = sqAtPoint(x, y);
-    if (s !== drag.hover) { if (drag.hover >= 0 && drag.hover != null) sqEls[drag.hover].classList.remove('drophover'); drag.hover = s; if (s >= 0 && targets.some((m) => m.to === s)) sqEls[s].classList.add('drophover'); }
+    if (s !== drag.hover) { if (drag.hover >= 0 && drag.hover != null) sqEls[drag.hover].classList.remove('drophover'); drag.hover = s; if (s >= 0 && movesAt(s).length) sqEls[s].classList.add('drophover'); }
   }
   function endPointer(e, cancelled) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -3032,8 +3038,10 @@ const AriaTitleFx = (function () {
     sqEls.forEach((q) => q.classList.remove('drophover'));
     if (d.active) {
       const target = cancelled ? -1 : sqAtPoint(e.clientX, e.clientY - d.off);
-      if (target >= 0 && target !== d.sq && targets.some((m) => m.to === target)) {
-        const r = sqEls[target].getBoundingClientRect();     // snap the lifted piece onto the square
+      const dropMoves = target >= 0 ? movesAt(target) : [];
+      if (target >= 0 && target !== d.sq && dropMoves.length) {
+        const land = dropMoves[0].to;                          // en passant dropped on the ringed pawn: the piece lands on the empty square behind it
+        const r = sqEls[land].getBoundingClientRect();     // snap the lifted piece onto the square
         d.el.style.transform = 'translate3d(' + (r.left + r.width / 2 - d.size / 2) + 'px,' + (r.top + r.height / 2 - d.size / 2) + 'px,0)';
         d.el.style.transition = 'transform .09s ease-out'; d.el.style.width = d.el.style.height = r.width * 1.0 + 'px';
         d.el.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0)';
