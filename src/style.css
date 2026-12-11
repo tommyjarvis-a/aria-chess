@@ -169,14 +169,14 @@ button.big:disabled{opacity:.45;filter:grayscale(.5);pointer-events:none}
 .poof{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--c,#fff);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 3px #fff)}
 .toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fffffff0;color:var(--ink);font-weight:800;padding:10px 20px;border-radius:999px;box-shadow:0 6px 20px #0004;z-index:80}
 /* ---------- painted-board themes (assets/themes/<slug>/board.webp): the WebP image is the board + frame; squares are transparent hit-areas laid exactly over the painted grid ---------- */
-body.artboard .boardwrap{padding:0;border-radius:0;background:var(--boardimg) var(--bgx,0) var(--bgy,0)/var(--bgs,100%) var(--bgs,100%) no-repeat;box-shadow:none;overflow:hidden;width:var(--aw);height:var(--aw);filter:drop-shadow(0 6px 8px #3a1f5a55)}
+body.artboard .boardwrap{padding:0;border-radius:0;background:var(--boardimg) var(--bgx,0) var(--bgy,0)/var(--bgs,100%) var(--bgs,100%) no-repeat;box-shadow:none;overflow:visible;margin-top:var(--ovh,0px);width:var(--aw);height:var(--aw);filter:drop-shadow(0 6px 8px #3a1f5a55)}
 body.artboard #board{position:absolute;left:var(--bx);top:var(--by);width:var(--bs);height:var(--bs);overflow:visible;border-radius:0;box-shadow:none}
 body.artboard .sq.light,body.artboard .sq.dark{background:transparent}
 body.artboard .sq.sel{background:#ffe27a99!important}
 body.artboard .sq.last::before{opacity:.5}
 body.artboard .sq .coord{display:none}
 .thumb img.tboard{height:100%;width:auto;display:block;filter:drop-shadow(0 3px 4px #0005)}
-/* ---------- piece fit: art scaled from its visible (opaque) bounding box, king 1.2 of a square, tall pieces rise above their square (rank z-index set in ui.js); see PIECE FIT in themes.js ---------- */
+/* ---------- piece fit: art scaled from its visible (opaque) bounding box, each piece as wide as its square (height follows), tall pieces rise above their square (rank z-index set in ui.js); see PIECE FIT in themes.js ---------- */
 .sq>.piece:has(>img.fit),.drag-piece:has(>img.fit){position:absolute;top:0;right:0;bottom:0;left:0;width:auto;height:auto}
 .tray .cap,.choice .pic{position:relative;overflow:hidden}
 .drag-piece:has(>img.fit){display:block}

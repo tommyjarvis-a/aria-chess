@@ -180,9 +180,13 @@
     const t = CURRENT_THEME, art = t.art && t.art.board ? t.art : null;
     if (art) {                                           // painted board: crop board.webp to the grid + a thin band of frame (ART_BAND) so the grid gets the space
       const g = t.grid || ART_GRID, grid = 8 * g.sq, m = grid * ART_BAND, crop = grid + 2 * m;
-      const W = Math.max(120, Math.min(cw, ch) - 2);      // the cropped board image, as big as the stage allows
-      const k = W / crop;                                // screen px per board-image px
-      if (!land) { st.style.flex = 'none'; st.style.height = (Math.ceil(W) + 4) + 'px'; }
+      // Every piece is as wide as its square, so tall ones (king, queen) rise above their square; rank 8 (or rank 1 on a flipped board) reaches above the board image.
+      // Reserve that headroom above the board (--ovh) so nothing is clipped by the viewport, the trays or the frame: ovhR = headroom / board image size.
+      const rise = pieceRise(t) + 0.1, ovhR = Math.max(0, rise * g.sq - m) / crop;   // +0.1 square: slack for the selected piece's hop and the drag lift
+      const W = Math.max(120, Math.min(cw - 2, (ch - 2) / (1 + ovhR)));   // the cropped board image, as big as the stage allows (board + headroom)
+      const k = W / crop, ovh = Math.ceil(ovhR * W);     // screen px per board-image px; headroom in px
+      root.style.setProperty('--ovh', ovh + 'px');
+      if (!land) { st.style.flex = 'none'; st.style.height = (Math.ceil(W) + ovh + 4) + 'px'; }
       const bw = $('boardwrap').style, cx = g.x - m, cy = g.y - m;
       root.style.setProperty('--aw', W.toFixed(2) + 'px');
       bw.setProperty('--bgs', (g.size * k).toFixed(2) + 'px'); bw.setProperty('--bgx', (-cx * k).toFixed(2) + 'px'); bw.setProperty('--bgy', (-cy * k).toFixed(2) + 'px');
@@ -191,6 +195,7 @@
       root.style.setProperty('--cap', Math.round(Math.min(46, Math.max(26, g.sq * k * 0.42))) + 'px');
       return;
     }
+    root.style.setProperty('--ovh', '0px');
     const frame = parseFloat(getComputedStyle($('boardwrap')).paddingLeft) || 6;
     const bs = Math.max(160, Math.floor((Math.min(cw, ch - 10) - 2 * frame) / 8) * 8);
     if (!land) { st.style.flex = 'none'; st.style.height = (bs + 2 * frame + 10) + 'px'; }   // portrait: trays hug the board

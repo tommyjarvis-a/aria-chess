@@ -186,12 +186,12 @@ function loadThemeArt(t) {
   return t.artLoad;
 }
 // ===== PIECE FIT: scale each piece image from its *visible* art (opaque bounding box) =====
-// The sprites are true-proportion (never stretched), drawn at fixed relative heights (K tallest ... P smallest). Every piece of a theme
-// is scaled by the same factor, so the king's visible height = PIECE_FIT.king of a square and the others follow their sprite height.
-// Tall pieces may rise above the top of their square (the piece nearer the viewer draws over the one behind: see rankZ in ui.js);
-// visible width is capped at PIECE_FIT.maxWidth. All pieces stand on one shared baseline a little above the bottom edge of the square.
+// The sprites are true-proportion (never stretched). EVERY piece is scaled on its own, uniformly, so its visible (opaque) width fills
+// PIECE_FIT.width of the square; its height then follows from the sprite's natural aspect ratio, so tall pieces (king, queen) rise well
+// above their square (the piece nearer the viewer draws over the one behind: see rankZ in ui.js; the board frame reserves room for the
+// tallest piece: see pieceRise / fit() in ui.js). All pieces stand on one shared baseline a little above the bottom edge of the square.
 const TRAY_FIT = 0.94, TRAY_FIT_W = 0.98;   // captured-piece tray: visible art fills ~94% of the slot (width <= 98%)
-const PIECE_FIT = { king: 1.2, maxWidth: 0.95, baseline: 0.03 };   // king = visible king height as a fraction of the square; baseline = gap under the piece, fraction of the square
+const PIECE_FIT = { width: 0.95, baseline: 0.03 };   // width = visible piece width as a fraction of the square; baseline = gap under the piece, fraction of the square
 const PIECE_FIT_CACHE = {};
 function pieceSrc(code, theme) { const t = theme || CURRENT_THEME; return (t.pieces && t.pieces[code]) || PIECE_IMAGES[code] || null; }
 // Returns {w, h, l, t}: image size and offset as fractions of the square. null -> no box known (SVG placeholder / unknown art).
@@ -201,14 +201,18 @@ function pieceFit(code, theme, tray) {
   const key = t.slug + code + (tray ? ':tray' : '');
   if (PIECE_FIT_CACHE[key]) return PIECE_FIT_CACHE[key];
   const [iw, ih, x0, y0, x1, y1] = b, bw = x1 - x0, bh = y1 - y0;
-  const kb = boxes[code[0] + 'K'], refH = kb ? kb[5] - kb[3] : bh;                   // same-colour king = the size reference
-  let s = tray ? TRAY_FIT * ih / bh : PIECE_FIT.king * ih / refH;      // tray: every captured piece fills its slot      // displayed image height / square
-  const maxW = tray ? TRAY_FIT_W : PIECE_FIT.maxWidth;
-  if (s * bw / ih > maxW) s = maxW * ih / bw;                                          // wide pieces: cap the visible width
+  let s = tray ? TRAY_FIT * ih / bh : PIECE_FIT.width * ih / bw;      // displayed image height / square. board: visible width = PIECE_FIT.width, height follows; tray: contained, every captured piece fills its slot
+  if (tray && s * bw / ih > TRAY_FIT_W) s = TRAY_FIT_W * ih / bw;                      // tray: wide pieces cap the visible width
   const w = s * iw / ih, h = s;
   // board: shared baseline a little above the square's bottom; tray: visible art centred vertically in the slot
   const top = tray ? 0.5 - ((y0 + y1) / 2) / ih * h : (1 - PIECE_FIT.baseline) - y1 / ih * h;
   return (PIECE_FIT_CACHE[key] = { w, h, l: 0.5 - ((x0 + x1) / 2) / iw * w, t: top, box: b });
+}
+// Tallest rise of a piece's visible art above the top of its square, in squares (rank 8 pieces rise this far above the grid): max over the theme's pieces.
+function pieceRise(theme) {
+  const t = theme || CURRENT_THEME; let m = 0;
+  for (const c of ['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP']) { const f = pieceFit(c, t); if (f) m = Math.max(m, -(f.t + f.h * f.box[3] / f.box[1])); }   // visible top edge = t + h*y0/imgH, measured down from the square's top
+  return m;
 }
 const PIECE_IMAGES = {};   // global override map (rarely needed); theme.pieces wins
 // Returns markup for a piece code ('wK'..'bP'). Theme image -> global override -> SVG placeholder.
@@ -219,7 +223,8 @@ function pieceMarkup(code, theme, tray) {
   return '<img src="' + src + '" alt="" draggable="false" decoding="sync" loading="eager"' + (f ? ' class="fit" style="width:' + pc(f.w) + ';height:' + pc(f.h) + ';left:' + pc(f.l) + ';top:' + pc(f.t) + '"' : '') + '>';
 }
 
-// visible (opaque) art of every piece on the board, as a fraction of its square: {code,h,w,base,cx}
+// visible (opaque) art of every piece on the board, as a fraction of its square: {code,h,w,base,cx,asp,clip}
+// (asp = displayed aspect / natural aspect = 1 when uniformly scaled; clip = true when an overflow-clipping ancestor or the viewport cuts the visible art)
 window.__fills=()=>{
   const list=[];
   for(const q of document.querySelectorAll('#board .sq')){
@@ -227,10 +232,13 @@ window.__fills=()=>{
     const code=img.getAttribute('src').match(/([wb][KQRBNP])\.webp/)[1];
     const slug=THEMES[AriaChessApp.getTheme()].slug, b=(PIECE_BOXES[slug]||{})[code]; if(!b) continue;
     const ir=img.getBoundingClientRect(), sr=q.getBoundingClientRect(), k=ir.width/b[0];
-    list.push({code,h:+(((b[5]-b[3])*k)/sr.height).toFixed(3),w:+(((b[4]-b[2])*k)/sr.width).toFixed(3),base:+((sr.bottom-(ir.top+b[5]*k))/sr.height).toFixed(3),cx:+((((ir.left+(b[2]+b[4])/2*k))-(sr.left+sr.width/2))/sr.width).toFixed(3)});
+    const vx0=ir.left+b[2]*k, vx1=ir.left+b[4]*k, vy0=ir.top+b[3]*k, vy1=ir.top+b[5]*k;
+    let clip=vx0<-0.5||vy0<-0.5||vx1>innerWidth+0.5||vy1>innerHeight+0.5;
+    for(let e=img.parentElement;e&&e!==document.body&&!clip;e=e.parentElement){const o=getComputedStyle(e);if(o.overflowX!=='visible'||o.overflowY!=='visible'){const r=e.getBoundingClientRect();if(vx0<r.left-0.5||vy0<r.top-0.5||vx1>r.right+0.5||vy1>r.bottom+0.5)clip=true;}}
+    list.push({code,h:+(((b[5]-b[3])*k)/sr.height).toFixed(3),w:+(((b[4]-b[2])*k)/sr.width).toFixed(3),base:+((sr.bottom-(ir.top+b[5]*k))/sr.height).toFixed(3),cx:+((((ir.left+(b[2]+b[4])/2*k))-(sr.left+sr.width/2))/sr.width).toFixed(3),asp:+((ir.width/ir.height)/(b[0]/b[1])).toFixed(3),clip});
   }
-  // intended fit: king 1.15-1.25 of the square and the tallest piece, pawns <= 0.85 and clearly smaller than every other piece, width <= 0.955, shared baseline, centred
-  const hMax=(f)=>Math.max(...list.filter(f).map(x=>x.h),0), hMin=(f)=>Math.min(...list.filter(f).map(x=>x.h),9);
-  const ok=list.length>0&&list.every(v=>{const king=v.code[1]==='K',pawn=v.code[1]==='P';return (king?(v.h>=1.15&&v.h<=1.25):pawn?(v.h>=0.7&&v.h<=0.85):(v.h>=0.85&&v.h<1.2))&&v.w<=0.955&&Math.abs(v.base-0.03)<0.012&&Math.abs(v.cx)<0.012;})&&hMin(x=>x.code[1]==='K')>=hMax(x=>x.code[1]!=='K')&&hMax(x=>x.code[1]==='P')+0.08<=hMin(x=>x.code[1]!=='P');
-  return {list:list.map(v=>v.code+':h'+(v.h*100).toFixed(0)+' w'+(v.w*100).toFixed(0)).filter((v,i,a)=>a.indexOf(v)===i),ok};
+  // intended fit: EVERY piece's visible width = 0.95 of the square (+-0.01), uniform scale (displayed aspect = natural aspect), nothing clipped,
+  // height follows the sprite (so the tall pieces rise above their square), shared baseline, centred
+  const ok=list.length>0&&list.every(v=>Math.abs(v.w-0.95)<=0.01&&Math.abs(v.asp-1)<=0.01&&!v.clip&&Math.abs(v.base-0.03)<0.012&&Math.abs(v.cx)<0.012);
+  return {list:list.map(v=>v.code+':h'+(v.h*100).toFixed(0)+' w'+(v.w*100).toFixed(0)).filter((v,i,a)=>a.indexOf(v)===i),ok,raw:list};
 };
